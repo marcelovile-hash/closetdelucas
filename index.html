@@ -645,12 +645,6 @@
       </section>
 
       <section class="grid" id="productGrid"></section>
-
-      <footer class="store-footer">
-        <span>Closet de Lucas</span>
-        <span>·</span>
-        <button class="owner-lock-btn" onclick="openOwnerEntry()">Acceso Dueña</button>
-      </footer>
     </main>
 
     <!-- ================= PANEL DUEÑA (SOLO AUTENTICADA) ================= -->
@@ -1929,6 +1923,8 @@
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); }
     });
+
+    window.addEventListener("hashchange", openDeepLinkedProduct);
 
     (async function boot() {
       const { data: { session } } = await sb.auth.getSession();
