@@ -861,7 +861,7 @@
       <div class="field"><label for="loginEmail">Correo electrónico</label><input type="email" id="loginEmail" placeholder="tu-correo@gmail.com" /></div>
       <div class="field"><label for="loginPass">Contraseña</label><input type="password" id="loginPass" placeholder="••••••••" /></div>
       <div id="loginError" class="eco-alert danger" hidden></div>
-      <button class="btn btn-primary" style="width:100%;" onclick="submitOwnerLogin()">Ingresar al Panel</button>
+      <button class="btn btn-primary" id="btnLoginSubmit" style="width:100%;" onclick="submitOwnerLogin()">Ingresar al Panel</button>
     </div>
   </div>
 
@@ -1128,25 +1128,87 @@
       }
     }
 
-    /* ================= AUTENTICACIÓN DUEÑA ================= */
+    /* ================= AUTENTICACIÓN DUEÑA (BLOQUEO 3 FALLOS = 10 MIN) ================= */
+    const MAX_LOGIN_ATTEMPTS = 3;
+    const LOCKOUT_MS = 10 * 60 * 1000;
+    let lockCountdownTimer = null;
+
+    function getLoginGuard() {
+      try {
+        const raw = JSON.parse(localStorage.getItem("cdl_login_guard") || "{}");
+        return { fails: Number(raw.fails) || 0, lockedUntil: Number(raw.lockedUntil) || 0 };
+      } catch (_) { return { fails: 0, lockedUntil: 0 }; }
+    }
+    function setLoginGuard(state) {
+      try { localStorage.setItem("cdl_login_guard", JSON.stringify(state)); } catch (_) {}
+    }
+    function refreshLoginLockUI() {
+      const guard = getLoginGuard();
+      const errEl = document.getElementById("loginError");
+      const btn = document.getElementById("btnLoginSubmit");
+      const remainingMs = guard.lockedUntil - Date.now();
+      if (remainingMs > 0) {
+        const totalSec = Math.ceil(remainingMs / 1000);
+        const mm = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const ss = String(totalSec % 60).padStart(2, "0");
+        btn.disabled = true;
+        errEl.textContent = `Acceso bloqueado por 3 intentos fallidos. Vuelve a intentar en ${mm}:${ss}.`;
+        errEl.hidden = false;
+        return true;
+      }
+      if (guard.lockedUntil > 0) {
+        setLoginGuard({ fails: 0, lockedUntil: 0 });
+      }
+      btn.disabled = false;
+      clearInterval(lockCountdownTimer);
+      lockCountdownTimer = null;
+      return false;
+    }
+    function startLockCountdown() {
+      clearInterval(lockCountdownTimer);
+      if (refreshLoginLockUI()) {
+        lockCountdownTimer = setInterval(() => {
+          if (!refreshLoginLockUI()) {
+            document.getElementById("loginError").hidden = true;
+          }
+        }, 1000);
+      }
+    }
+
     function openOwnerEntry() {
       if (currentUser) { switchView("admin"); return; }
       document.getElementById("loginError").hidden = true;
       document.getElementById("loginModal").classList.add("open");
+      startLockCountdown();
     }
-    function closeLoginModal() { document.getElementById("loginModal").classList.remove("open"); }
+    function closeLoginModal() {
+      clearInterval(lockCountdownTimer);
+      lockCountdownTimer = null;
+      document.getElementById("loginModal").classList.remove("open");
+    }
 
     async function submitOwnerLogin() {
+      if (refreshLoginLockUI()) { startLockCountdown(); return; }
       const email = document.getElementById("loginEmail").value.trim();
       const password = document.getElementById("loginPass").value;
       const errEl = document.getElementById("loginError");
       errEl.hidden = true;
       const { data, error } = await sb.auth.signInWithPassword({ email, password });
       if (error) {
-        errEl.textContent = "Correo o contraseña incorrectos.";
-        errEl.hidden = false;
+        const guard = getLoginGuard();
+        const nextFails = guard.fails + 1;
+        if (nextFails >= MAX_LOGIN_ATTEMPTS) {
+          setLoginGuard({ fails: nextFails, lockedUntil: Date.now() + LOCKOUT_MS });
+          startLockCountdown();
+        } else {
+          setLoginGuard({ fails: nextFails, lockedUntil: 0 });
+          const left = MAX_LOGIN_ATTEMPTS - nextFails;
+          errEl.textContent = `Correo o contraseña incorrectos. Te ${left === 1 ? "queda 1 intento" : "quedan " + left + " intentos"} antes del bloqueo de 10 min.`;
+          errEl.hidden = false;
+        }
         return;
       }
+      setLoginGuard({ fails: 0, lockedUntil: 0 });
       currentUser = data.user;
       closeLoginModal();
       document.getElementById("ownerBar").hidden = false;
