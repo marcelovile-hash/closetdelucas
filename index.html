@@ -486,6 +486,33 @@
       padding: 6px 10px; border-radius: 8px;
     }
 
+    /* Pie legal Bolivia, casillas separadas y modal legal */
+    .legal-footer {
+      margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--border);
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 14px; font-size: 12.5px;
+    }
+    .legal-link {
+      background: transparent; border: 0; color: var(--ink-muted); font-family: var(--font-body);
+      font-size: 12.5px; font-weight: 700; cursor: pointer; text-decoration: underline;
+      text-underline-offset: 3px; padding: 2px 4px;
+    }
+    .legal-link:hover { color: var(--accent); }
+    .consent-box {
+      display: flex; flex-direction: column; gap: 9px; padding: 12px;
+      border-radius: var(--radius-sm); box-shadow: var(--neu-in); margin-bottom: 12px; font-size: 13px;
+    }
+    .consent-row { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; line-height: 1.35; }
+    .consent-row input[type="checkbox"] {
+      width: 19px; height: 19px; margin-top: 1px; accent-color: var(--accent); flex-shrink: 0; cursor: pointer;
+    }
+    .consent-inline-link {
+      color: var(--accent); font-weight: 800; text-decoration: underline; cursor: pointer;
+      background: none; border: 0; font-family: var(--font-body); font-size: 13px; padding: 0;
+    }
+    .legal-doc-body { font-size: 14px; line-height: 1.55; color: var(--ink); display: flex; flex-direction: column; gap: 10px; }
+    .legal-doc-body h4 { font-family: var(--font-head); font-size: 15px; margin-top: 4px; color: var(--accent); }
+    .legal-doc-body ul { padding-left: 18px; display: flex; flex-direction: column; gap: 5px; }
+
     /* ================= VERSIÓN CELULAR AUTOMÁTICA (<= 768px) ================= */
     @media (max-width: 768px) {
       .container { padding: 12px 12px 104px; }
@@ -645,6 +672,13 @@
       </section>
 
       <section class="grid" id="productGrid"></section>
+
+      <footer class="legal-footer" aria-label="Información legal">
+        <button type="button" class="legal-link" onclick="openLegalModal('terms')">Términos y Condiciones</button>
+        <button type="button" class="legal-link" onclick="openLegalModal('privacy')">Política de Privacidad</button>
+        <button type="button" class="legal-link" onclick="openLegalModal('refunds')">Cambios y Reembolsos</button>
+        <button type="button" class="legal-link" onclick="openLegalModal('cookies')">Política de Cookies</button>
+      </footer>
     </main>
 
     <!-- ================= PANEL DUEÑA (SOLO AUTENTICADA) ================= -->
@@ -826,6 +860,15 @@
               </div>
               <div class="eco-table-wrap" id="ecoBaleHistory"></div>
             </div>
+
+            <div class="panel-box">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+                <h2 style="margin:0;">Registro de Aceptaciones (VDDUC / Bolivia)</h2>
+                <button class="btn btn-sm" onclick="exportConsentsCsv()">Exportar prueba (CSV)</button>
+              </div>
+              <p style="font-size:12.5px; color:var(--ink-muted); margin-bottom:10px;">Respaldo trazable de cada cliente que marcó ambas casillas y pasó a QR/WhatsApp (vinculado por código <strong>ACEPT-XXXX</strong>).</p>
+              <div class="eco-table-wrap" id="adminConsentsTable"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -890,12 +933,22 @@
         <div style="margin-top:8px;"><button class="btn btn-sm" onclick="downloadQr()">Descargar QR para tu app del banco</button></div>
       </div>
       <div class="wa-preview" id="modalMsg"></div>
+      <div class="consent-box">
+        <label class="consent-row">
+          <input type="checkbox" id="chkAcceptTerms" onchange="updateCheckoutConsentState()" />
+          <span>Acepto los <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('terms')">Términos y Condiciones</button> y la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('refunds')">Política de Cambios y Reembolsos</button> (v1.0).</span>
+        </label>
+        <label class="consent-row">
+          <input type="checkbox" id="chkAcceptPrivacy" onchange="updateCheckoutConsentState()" />
+          <span>Acepto la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('privacy')">Política de Privacidad</button> (v1.0).</span>
+        </label>
+      </div>
       <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="btn btn-primary" id="btnWaPaid" onclick="confirmWhatsAppAction('paid')">
+        <button class="btn btn-primary" id="btnWaPaid" disabled onclick="confirmWhatsAppAction('paid')">
           <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
           Ya pagué · Enviar comprobante por WhatsApp
         </button>
-        <button class="btn" onclick="confirmWhatsAppAction('ask')">
+        <button class="btn" id="btnWaAsk" disabled onclick="confirmWhatsAppAction('ask')">
           <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
           Solo consultar / reservar por WhatsApp
         </button>
@@ -970,6 +1023,17 @@
     </div>
   </div>
 
+  <!-- Modal Documentos Legales (Normativa Bolivia) -->
+  <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" style="z-index:460;" onclick="if(event.target===this) closeLegalModal()">
+    <div class="modal" style="max-width:540px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+        <h3 id="legalModalTitle" style="margin:0;">Documento Legal</h3>
+        <button class="btn btn-sm" onclick="closeLegalModal()">Cerrar</button>
+      </div>
+      <div id="legalModalBody" class="legal-doc-body"></div>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
 
@@ -985,6 +1049,7 @@
     let products = [];
     let bales = [];
     let sales = [];
+    let consentLogs = [];
     let currentUser = null;
 
     let selectedCategory = "Todas";
@@ -1076,18 +1141,21 @@
 
     async function loadOwnerData() {
       if (!currentUser) return;
-      const [{ data: bData }, { data: sData }, { data: allProds }] = await Promise.all([
+      const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }] = await Promise.all([
         sb.from("bales").select("*").order("id", { ascending: false }),
         sb.from("sales").select("*").order("id", { ascending: false }),
-        sb.from("products").select("*").order("id", { ascending: false })
+        sb.from("products").select("*").order("id", { ascending: false }),
+        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(200)
       ]);
       bales = bData || [];
       sales = sData || [];
+      consentLogs = cData || [];
       if (allProds) products = allProds;
       fillConfigInputs();
       fillBaleInputs();
       renderAdmin();
       renderEconomy();
+      renderConsentLogs();
     }
 
     function fillConfigInputs() {
@@ -1437,6 +1505,7 @@
         ? "Esta polera está reservada en este momento. Consulta por WhatsApp por si se libera."
         : (qrVisible ? `Escanea o descarga el QR para pagar Bs ${p.price}, y luego toca el botón de abajo para enviar tu comprobante al ${storeConfig.phone}.`
                      : `Toca abajo para confirmar disponibilidad y pedir el QR de pago por WhatsApp al ${storeConfig.phone}.`);
+      resetCheckoutConsent();
       document.getElementById("waModal").classList.add("open");
     }
 
@@ -1464,6 +1533,7 @@
       document.getElementById("modalMsg").textContent = qrVisible
         ? `Paga el total (Bs ${total}) por QR o consulta por promociones antes de transferir al ${storeConfig.phone}.`
         : `Envía tu pedido por WhatsApp al ${storeConfig.phone} para confirmar y coordinar el pago.`;
+      resetCheckoutConsent();
       document.getElementById("waModal").classList.add("open");
     }
 
@@ -1473,21 +1543,138 @@
       if (!bagIds.length) closeModal(); else openBagCheckout();
     }
 
-    function confirmWhatsAppAction(type) {
+    /* ================= DOCUMENTOS LEGALES Y REGISTRO TRAZABLE (BOLIVIA) ================= */
+    const LEGAL_DOCS = {
+      terms: {
+        title: "Términos y Condiciones (v1.0 — Bolivia)",
+        html: `
+          <p><strong>Titular:</strong> Ivanna Carrasco — <strong>Closet de Lucas</strong> · Santa Cruz de la Sierra, Bolivia (envíos a nivel nacional). Contacto: WhatsApp <strong>69312877</strong>.</p>
+          <h4>1. Naturaleza de las prendas (Ley N.º 453 y D.S. 2130)</h4>
+          <p>Todas las poleras publicadas son <strong>prendas usadas de pieza única</strong>. En cumplimiento del derecho a la información veraz, cada prenda indica su talle, medidas en cm cuando estén disponibles, una calificación de estado del <strong>1/10 al 10/10</strong> y, cuando corresponda, el detalle visible (mancha, craquelado, desgaste o decoloración) y fotos de acercamiento.</p>
+          <h4>2. Precios, disponibilidad y reservas</h4>
+          <ul>
+            <li>Los precios están expresados en <strong>bolivianos (Bs)</strong> y no incluyen costo de envío salvo promoción expresa.</li>
+            <li>Al ser piezas únicas, la disponibilidad se confirma al momento de verificar el pago por QR o la reserva vía WhatsApp.</li>
+          </ul>
+          <h4>3. Envíos a nivel nacional</h4>
+          <p>Se realizan entregas en Santa Cruz de la Sierra y envíos a todo el país mediante flota o encomienda a coordinar por WhatsApp con el cliente.</p>
+          <h4>4. Validez digital (Ley N.º 164)</h4>
+          <p>La aceptación electrónica de estos términos y el comprobante enviado por WhatsApp constituyen constancia válida de la operación comercial.</p>
+        `
+      },
+      privacy: {
+        title: "Política de Privacidad (v1.0 — Bolivia)",
+        html: `
+          <p><strong>Responsable:</strong> Ivanna Carrasco (Closet de Lucas, Santa Cruz de la Sierra, Bolivia). Marco: <strong>Constitución Política del Estado (Art. 21.2 y Arts. 130–131 Acción de Protección de Privacidad)</strong> y <strong>Ley N.º 164</strong>.</p>
+          <h4>1. Minimización de datos</h4>
+          <p>Esta página web <strong>no exige crear cuenta ni solicita tarjetas ni direcciones en línea</strong>. Solo registramos la constancia técnica de aceptación de términos (fecha, hora, código de referencia y prenda consultada) para respaldo ante eventuales consultas del cliente o del VDDUC.</p>
+          <h4>2. Uso de datos en WhatsApp</h4>
+          <p>Los datos que el cliente comparta voluntariamente por WhatsApp (nombre, comprobante QR o datos de envío) se usan <strong>exclusivamente</strong> para entregar su pedido y nunca se venden ni ceden a terceros.</p>
+          <h4>3. Derechos del titular</h4>
+          <p>Puedes solicitar en cualquier momento conocer, corregir o eliminar cualquier registro tuyo escribiendo al WhatsApp <strong>69312877</strong>.</p>
+        `
+      },
+      refunds: {
+        title: "Política de Cambios y Reembolsos (v1.0 — Bolivia)",
+        html: `
+          <p>En concordancia con la <strong>Ley N.º 453</strong> y bajo supervisión del <strong>VDDUC</strong>:</p>
+          <ul>
+            <li><strong>Detalles informados:</strong> Por tratarse de prendas usadas de pieza única, no proceden devoluciones por desgaste o detalles que ya figuraban informados en la ficha (puntaje 1–10, texto de detalle o fotos).</li>
+            <li><strong>Defecto no informado o error de envío (48 horas):</strong> Si la polera llega con un daño grave no avisado, talla distinta a la ofertada o prenda equivocada, tienes <strong>48 horas</strong> desde la recepción para escribir al WhatsApp <strong>69312877</strong> con foto. Podrás elegir <strong>cambio por otra prenda</strong> o <strong>devolución total del monto pagado en Bs</strong>.</li>
+            <li><strong>Doble pago por QR:</strong> Si dos personas pagaran por error la misma pieza única antes de marcarse vendida, se realiza el <strong>reembolso inmediato por QR</strong> al segundo comprador.</li>
+          </ul>
+        `
+      },
+      cookies: {
+        title: "Política de Cookies (v1.0 — Bolivia)",
+        html: `
+          <p><strong>Closet de Lucas NO utiliza cookies de publicidad, analítica ni rastreo de terceros.</strong></p>
+          <p>El navegador únicamente guarda datos técnicos mínimos (almacenamiento local) para recordar tu pedido temporal o mantener la sesión privada de la administradora. Al no existir rastreo comercial ni perfiles publicitarios, no se requiere banner invasivo de consentimiento de cookies bajo la normativa vigente en Bolivia.</p>
+        `
+      }
+    };
+
+    function openLegalModal(key) {
+      const doc = LEGAL_DOCS[key];
+      if (!doc) return;
+      document.getElementById("legalModalTitle").textContent = doc.title;
+      document.getElementById("legalModalBody").innerHTML = doc.html;
+      document.getElementById("legalModal").classList.add("open");
+    }
+    function closeLegalModal() { document.getElementById("legalModal").classList.remove("open"); }
+
+    function resetCheckoutConsent() {
+      const c1 = document.getElementById("chkAcceptTerms");
+      const c2 = document.getElementById("chkAcceptPrivacy");
+      if (c1) c1.checked = false;
+      if (c2) c2.checked = false;
+      updateCheckoutConsentState();
+    }
+    function updateCheckoutConsentState() {
+      const ok = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
+      document.getElementById("btnWaPaid").disabled = !ok;
+      document.getElementById("btnWaAsk").disabled = !ok;
+    }
+
+    function renderConsentLogs() {
+      const box = document.getElementById("adminConsentsTable");
+      if (!box) return;
+      if (!consentLogs.length) {
+        box.innerHTML = `<div style="font-size:13px; color:var(--ink-muted); padding:8px 0;">Aún no hay aceptaciones registradas.</div>`;
+        return;
+      }
+      box.innerHTML = `
+        <table class="eco-table tabular">
+          <tr><th>Código</th><th>Fecha y hora</th><th>Prenda(s)</th><th>Acción</th><th>Versiones</th></tr>
+          ${consentLogs.map(c => `
+            <tr>
+              <td><strong>${c.ref_code}</strong></td>
+              <td>${new Date(c.accepted_at).toLocaleString("es-BO", { hour12: false })}</td>
+              <td>${c.items_summary}</td>
+              <td>${c.action_type}</td>
+              <td>Términos ${c.terms_version} · Priv. ${c.privacy_version}</td>
+            </tr>
+          `).join("")}
+        </table>
+      `;
+    }
+
+    function exportConsentsCsv() {
+      const rows = [["Codigo", "Fecha_Hora_ISO", "Prendas", "Accion", "Terminos", "Privacidad", "Navegador"]];
+      consentLogs.forEach(c => rows.push([c.ref_code, c.accepted_at, c.items_summary, c.action_type, c.terms_version, c.privacy_version, (c.user_agent || "").replace(/,/g, " ")]));
+      const a = document.createElement("a");
+      a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.join(",")).join("\n"));
+      a.download = "registro-aceptaciones-closetdelucas.csv";
+      a.click();
+    }
+
+    async function confirmWhatsAppAction(type) {
+      const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
+      let itemsSummary = "Consulta general";
       let msg = "Hola Closet de Lucas, vengo del catálogo web y quiero hacer una consulta.";
       if (isBagCheckoutMode) {
         const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
         const total = items.reduce((s, p) => s + Number(p.price), 0);
+        itemsSummary = items.map(p => p.code).join(" + ") + ` (Bs ${total})`;
         const list = items.map(p => `${p.code} (${p.title}, Talle ${p.size} - Bs ${p.price})`).join(" + ");
         msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR mi pedido de ${items.length} poleras: ${list}. Total Bs ${total}. Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por estas ${items.length} poleras: ${list} (Total Bs ${total}). ¿Siguen disponibles?`;
+          ? `Hola Closet de Lucas, acabo de pagar por QR mi pedido de ${items.length} poleras: ${list}. Total Bs ${total}. [${refCode}] Te envío mi comprobante:`
+          : `Hola Closet de Lucas, quiero reservar/consultar por estas ${items.length} poleras: ${list} (Total Bs ${total}). [${refCode}] ¿Siguen disponibles?`;
       } else if (activeModalProduct) {
         const p = activeModalProduct;
+        itemsSummary = `${p.code} (Bs ${p.price})`;
         msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR la polera ${p.code} (${p.title}, Talle ${p.size} - Bs ${p.price}). Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por la polera ${p.code} (${p.title}, Talle ${p.size} - Bs ${p.price}). ¿Sigue disponible?`;
+          ? `Hola Closet de Lucas, acabo de pagar por QR la polera ${p.code} (${p.title}, Talle ${p.size} - Bs ${p.price}). [${refCode}] Te envío mi comprobante:`
+          : `Hola Closet de Lucas, quiero reservar/consultar por la polera ${p.code} (${p.title}, Talle ${p.size} - Bs ${p.price}). [${refCode}] ¿Sigue disponible?`;
       }
+      sb.from("consent_logs").insert({
+        ref_code: refCode,
+        items_summary: itemsSummary,
+        action_type: type === "paid" ? "Pago QR / WhatsApp" : "Consulta / Reserva",
+        terms_version: "v1.0",
+        privacy_version: "v1.0",
+        user_agent: (navigator.userAgent || "").slice(0, 180)
+      }).then(() => {});
       closeModal();
       window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
@@ -1983,7 +2170,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); }
+      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); }
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
