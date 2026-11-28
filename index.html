@@ -949,6 +949,22 @@
         <div style="margin-top:8px;"><button class="btn btn-sm" onclick="downloadQr()">Descargar QR para tu app del banco</button></div>
       </div>
       <div class="wa-preview" id="modalMsg"></div>
+      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="chkCustName">Nombre y apellido *</label>
+          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" />
+        </div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <div class="field" style="margin-bottom:0;">
+            <label for="chkCustPhone">Celular / WhatsApp *</label>
+            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="updateCheckoutConsentState()" style="width:100%; min-width:0; max-width:100%; min-height:44px; padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); font-family:var(--font-body); font-size:15px; background:var(--surface); color:var(--ink); box-shadow:var(--neu-in);" />
+          </div>
+          <div class="field" style="margin-bottom:0;">
+            <label for="chkCustCity">Ciudad / Entrega (opc.)</label>
+            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" />
+          </div>
+        </div>
+      </div>
       <div class="consent-box">
         <label class="consent-row">
           <input type="checkbox" id="chkAcceptTerms" onchange="updateCheckoutConsentState()" />
@@ -1612,7 +1628,7 @@
         html: `
           <p><strong>Responsable:</strong> Ivanna Carrasco (Closet de Lucas, Santa Cruz de la Sierra, Bolivia). Marco: <strong>Constitución Política del Estado (Art. 21.2 y Arts. 130–131 Acción de Protección de Privacidad)</strong> y <strong>Ley N.º 164</strong>.</p>
           <h4>1. Minimización de datos</h4>
-          <p>Esta página web <strong>no exige crear cuenta ni solicita tarjetas ni direcciones en línea</strong>. Solo registramos la constancia técnica de aceptación de términos (fecha, hora, código de referencia y prenda consultada) para respaldo ante eventuales consultas del cliente o del VDDUC.</p>
+          <p>Esta página web <strong>no exige crear cuenta ni solicita tarjetas bancarias</strong>. Únicamente solicitamos tu <strong>nombre y apellido</strong>, <strong>número de celular/WhatsApp</strong> y opcionalmente tu <strong>ciudad o referencia de entrega</strong> al confirmar el carrito, junto con la constancia técnica de aceptación (fecha, hora y código de referencia) para coordinar la entrega y contar con respaldo ante consultas del cliente o del VDDUC.</p>
           <h4>2. Uso de datos en WhatsApp</h4>
           <p>Los datos que el cliente comparta voluntariamente por WhatsApp (nombre, comprobante QR o datos de envío) se usan <strong>exclusivamente</strong> para entregar su pedido y nunca se venden ni ceden a terceros.</p>
           <h4>3. Derechos del titular</h4>
@@ -1649,7 +1665,27 @@
     }
     function closeLegalModal() { document.getElementById("legalModal").classList.remove("open"); }
 
+    function saveCustDraft() {
+      try {
+        localStorage.setItem("cdl_cust_info", JSON.stringify({
+          name: (document.getElementById("chkCustName").value || "").trim(),
+          phone: (document.getElementById("chkCustPhone").value || "").trim(),
+          city: (document.getElementById("chkCustCity").value || "").trim()
+        }));
+      } catch (_) {}
+    }
+
+    function loadCustDraft() {
+      try {
+        const d = JSON.parse(localStorage.getItem("cdl_cust_info") || "{}");
+        if (d.name) document.getElementById("chkCustName").value = d.name;
+        if (d.phone) document.getElementById("chkCustPhone").value = d.phone;
+        if (d.city) document.getElementById("chkCustCity").value = d.city;
+      } catch (_) {}
+    }
+
     function resetCheckoutConsent() {
+      loadCustDraft();
       const c1 = document.getElementById("chkAcceptTerms");
       const c2 = document.getElementById("chkAcceptPrivacy");
       if (c1) c1.checked = false;
@@ -1657,9 +1693,14 @@
       updateCheckoutConsentState();
     }
     function updateCheckoutConsentState() {
-      const ok = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
-      document.getElementById("btnWaPaid").disabled = !ok;
-      document.getElementById("btnWaAsk").disabled = !ok;
+      saveCustDraft();
+      const nameOk = (document.getElementById("chkCustName").value || "").trim().length >= 2;
+      const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
+      const phoneOk = phoneDigits.length >= 7;
+      const checksOk = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
+      const ready = nameOk && phoneOk && checksOk;
+      document.getElementById("btnWaPaid").disabled = !ready;
+      document.getElementById("btnWaAsk").disabled = !ready;
     }
 
     function renderConsentLogs() {
@@ -1671,14 +1712,15 @@
       }
       box.innerHTML = `
         <table class="eco-table tabular">
-          <tr><th>Código</th><th>Fecha y hora</th><th>Prenda(s)</th><th>Acción</th><th>Versiones</th></tr>
+          <tr><th>Código</th><th>Cliente</th><th>Celular</th><th>Ciudad</th><th>Fecha</th><th>Prenda(s)</th></tr>
           ${consentLogs.map(c => `
             <tr>
               <td><strong>${c.ref_code}</strong></td>
+              <td>${c.customer_name || "—"}</td>
+              <td>${c.customer_phone || "—"}</td>
+              <td>${c.customer_city || "—"}</td>
               <td>${new Date(c.accepted_at).toLocaleString("es-BO", { hour12: false })}</td>
               <td>${c.items_summary}</td>
-              <td>${c.action_type}</td>
-              <td>Términos ${c.terms_version} · Priv. ${c.privacy_version}</td>
             </tr>
           `).join("")}
         </table>
@@ -1686,8 +1728,11 @@
     }
 
     function exportConsentsCsv() {
-      const rows = [["Codigo", "Fecha_Hora_ISO", "Prendas", "Accion", "Terminos", "Privacidad", "Navegador"]];
-      consentLogs.forEach(c => rows.push([c.ref_code, c.accepted_at, c.items_summary, c.action_type, c.terms_version, c.privacy_version, (c.user_agent || "").replace(/,/g, " ")]));
+      const rows = [["Codigo", "Cliente", "Celular", "Ciudad", "Fecha_Hora_ISO", "Prendas", "Accion", "Terminos", "Privacidad"]];
+      consentLogs.forEach(c => rows.push([
+        c.ref_code, (c.customer_name || "").replace(/,/g, " "), c.customer_phone || "", (c.customer_city || "").replace(/,/g, " "),
+        c.accepted_at, c.items_summary, c.action_type, c.terms_version, c.privacy_version
+      ]));
       const a = document.createElement("a");
       a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.join(",")).join("\n"));
       a.download = "registro-aceptaciones-closetdelucas.csv";
@@ -1695,26 +1740,33 @@
     }
 
     async function confirmWhatsAppAction(type) {
+      const custName = (document.getElementById("chkCustName").value || "").trim();
+      const custPhone = (document.getElementById("chkCustPhone").value || "").trim();
+      const custCity = (document.getElementById("chkCustCity").value || "").trim();
       const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
+      const clientMeta = `Cliente: ${custName} · Cel: ${custPhone}${custCity ? " · Ciudad/Entrega: " + custCity : ""}`;
       let itemsSummary = "Consulta general";
-      let msg = "Hola Closet de Lucas, vengo del catálogo web y quiero hacer una consulta.";
+      let msg = `Hola Closet de Lucas, soy ${custName} (${custPhone}). Quiero hacer una consulta.`;
       if (isBagCheckoutMode) {
         const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
         const total = items.reduce((s, p) => s + Number(p.price), 0);
         itemsSummary = items.map(p => p.code).join(" + ") + ` (Bs ${total})`;
         const list = items.map(p => `${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price})`).join(" + ");
         msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR mi pedido de ${items.length} poleras: ${list}. Total Bs ${total}. [${refCode}] Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por estas ${items.length} poleras: ${list} (Total Bs ${total}). [${refCode}] ¿Siguen disponibles?`;
+          ? `Hola Closet de Lucas, acabo de pagar por QR mi carrito de ${items.length} ${items.length === 1 ? "polera" : "poleras"}: ${list}. Total Bs ${total}. ${clientMeta}. [${refCode}] Te envío mi comprobante:`
+          : `Hola Closet de Lucas, quiero reservar/consultar por mi carrito (${items.length} ${items.length === 1 ? "polera" : "poleras"}): ${list} (Total Bs ${total}). ${clientMeta}. [${refCode}] ¿Siguen disponibles?`;
       } else if (activeModalProduct) {
         const p = activeModalProduct;
         itemsSummary = `${p.code} (Bs ${p.price})`;
         msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). [${refCode}] Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). [${refCode}] ¿Sigue disponible?`;
+          ? `Hola Closet de Lucas, acabo de pagar por QR la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). ${clientMeta}. [${refCode}] Te envío mi comprobante:`
+          : `Hola Closet de Lucas, quiero reservar/consultar por la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). ${clientMeta}. [${refCode}] ¿Sigue disponible?`;
       }
       sb.from("consent_logs").insert({
         ref_code: refCode,
+        customer_name: custName,
+        customer_phone: custPhone,
+        customer_city: custCity,
         items_summary: itemsSummary,
         action_type: type === "paid" ? "Pago QR / WhatsApp" : "Consulta / Reserva",
         terms_version: "v1.0",
