@@ -742,17 +742,17 @@
                   <option value="10">10 / 10 — Como nueva</option><option value="9" selected>9 / 10 — Impecable</option>
                   <option value="8">8 / 10 — Muy buena</option><option value="7">7 / 10 — Buena</option>
                   <option value="6">6 / 10 — Aceptable</option><option value="5">5 / 10 — Con desgaste</option>
-                  <option value="4">4 / 10 — Varios detallas</option><option value="3">3 / 10 — Muy usada</option>
+                  <option value="4">4 / 10 — Varios detalles</option><option value="3">3 / 10 — Muy usada</option>
                   <option value="2">2 / 10 — Para trabajo/casa</option><option value="1">1 / 10 — Daño visible</option>
                 </select>
               </div>
-              <div class="field"><label for="newCondNote">Detalla del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
+              <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div class="field"><label for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
                 <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
               </div>
               <div class="field">
-                <label for="fileUpload2">2.ª foto opcional (detalla, espalda o etiqueta)</label>
+                <label for="fileUpload2">2.ª foto opcional (detalle, espalda o etiqueta)</label>
                 <input type="file" id="fileUpload2" accept="image/*" />
               </div>
               <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
@@ -1015,14 +1015,14 @@
     <div class="modal zoom-modal">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
         <div>
-          <h3 id="zoomModalTitle" style="margin:0; font-size:17px;">Detalla</h3>
+          <h3 id="zoomModalTitle" style="margin:0; font-size:17px;">Detalle</h3>
           <div id="zoomModalSub" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-top:2px;"></div>
         </div>
         <button class="btn btn-sm" onclick="closeZoomModal()">Cerrar</button>
       </div>
       <div id="zoomPhotoTabs" style="display:none; gap:8px; justify-content:center; margin-bottom:10px;">
         <button class="chip active" id="btnZoomPhoto1" onclick="selectZoomPhoto(1)">Foto 1 (Frente)</button>
-        <button class="chip" id="btnZoomPhoto2" onclick="selectZoomPhoto(2)">Foto 2 (Detalla)</button>
+        <button class="chip" id="btnZoomPhoto2" onclick="selectZoomPhoto(2)">Foto 2 (Detalle)</button>
       </div>
       <div class="zoom-viewport" id="zoomViewport"><img id="zoomImg" src="" alt="Vista ampliada" /></div>
       <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:8px;" hidden></div>
@@ -1605,14 +1605,17 @@
         html: `
           <p><strong>Titular:</strong> Ivanna Carrasco — <strong>Closet de Lucas</strong> · Santa Cruz de la Sierra, Bolivia (envíos a nivel nacional). Contacto: WhatsApp <strong>69312877</strong>.</p>
           <h4>1. Naturaleza de las prendas (Ley N.º 453 y D.S. 2130)</h4>
-          <p>Todas las poleras publicadas son <strong>prendas usadas de pieza única</strong>. En cumplimiento del derecho a la información veraz, cada prenda indica su talla, medidas en cm cuando estén disponibles, una calificación de estado del <strong>1/10 al 10/10</strong> y, cuando corresponda, el detalla visible (mancha, craquelado, desgaste o decoloración) y fotos de acercamiento.</p>
+          <p>Todas las poleras publicadas son <strong>prendas usadas de pieza única</strong>. En cumplimiento del derecho a la información veraz, cada prenda indica su talla, medidas en cm cuando estén disponibles, una calificación de estado del <strong>1/10 al 10/10</strong> y, cuando corresponda, el detalle visible (mancha, craquelado, desgaste o decoloración) y fotos de acercamiento.</p>
           <h4>2. Precios, disponibilidad y reservas</h4>
           <ul>
-            <li>Los precios están expresados en <strong>bolivianos (Bs)</strong> y no incluyen costo de envío salvo promoción expresa.</li>
+            <li>Los precios están expresados en <strong>bolivianos (Bs)</strong> y no incluyen costos de envío ni entrega, salvo promoción expresa.</li>
             <li>Al ser piezas únicas, la disponibilidad se confirma al momento de verificar el pago por QR o la reserva vía WhatsApp.</li>
           </ul>
-          <h4>3. Envíos a nivel nacional</h4>
-          <p>Se realizan entregas en Santa Cruz de la Sierra y envíos a todo el país mediante flota o encomienda a coordinar por WhatsApp con el cliente.</p>
+          <h4>3. Envíos, entregas y costos asociados</h4>
+          <ul>
+            <li><strong>Envíos nacionales y provinciales:</strong> Realizamos despachos a todo el país y provincias mediante flota, courier o encomienda. El medio de envío y su tarifa se coordinan previamente con el cliente vía WhatsApp, siendo el costo total del envío <strong>asumido íntegramente por el cliente</strong>.</li>
+            <li><strong>Envíos dentro de Santa Cruz de la Sierra:</strong> Si el cliente solicita el envío de su pedido dentro de la ciudad utilizando cualquier medio de entrega (delivery, mensajería, moto o transporte), dicho servicio será coordinado previamente y <strong>todos los gastos asociados correrán por cuenta del cliente</strong>.</li>
+          </ul>
           <h4>4. Horarios de atención (consultas, aclaraciones y soporte)</h4>
           <p>Las consultas, aclaraciones, coordinación de envíos o cualquier reclamo se atienden vía WhatsApp <strong>69312877</strong> (hora de Bolivia) en los siguientes horarios:</p>
           <ul>
@@ -1640,7 +1643,7 @@
         html: `
           <p>En concordancia con la <strong>Ley N.º 453</strong> y bajo supervisión del <strong>VDDUC</strong>:</p>
           <ul>
-            <li><strong>Detallas informados:</strong> Por tratarse de prendas usadas de pieza única, no proceden devoluciones por desgaste o detallas que ya figuraban informados en la ficha (puntaje 1–10, texto de detalla o fotos).</li>
+            <li><strong>Detalles informados:</strong> Por tratarse de prendas usadas de pieza única, no proceden devoluciones por desgaste o detalles que ya figuraban informados en la ficha (puntaje 1–10, texto de detalle o fotos).</li>
             <li><strong>Defecto no informado o error de envío (48 horas):</strong> Si la polera llega con un daño grave no avisado, talla distinta a la ofertada o prenda equivocada, tienes <strong>48 horas</strong> desde la recepción para escribir al WhatsApp <strong>69312877</strong> con foto. Podrás elegir <strong>cambio por otra prenda</strong> o <strong>devolución total del monto pagado en Bs</strong>.</li>
             <li><strong>Doble pago por QR:</strong> Si dos personas pagaran por error la misma pieza única antes de marcarse vendida, se realiza el <strong>reembolso inmediato por QR</strong> al segundo comprador.</li>
             <li><strong>Horarios de atención de consultas o reclamos:</strong> Lunes a viernes de <strong>7:00 PM a 10:00 PM</strong>; fines de semana y feriados de <strong>10:00 AM a 10:00 PM</strong> (vía WhatsApp <strong>69312877</strong>).</li>
@@ -1837,7 +1840,7 @@
       document.getElementById("btnZoomPhoto2").classList.remove("active");
       const noteBox = document.getElementById("zoomNoteBox");
       noteBox.hidden = !p.note;
-      if (p.note) noteBox.textContent = `Detalla: ${p.note}`;
+      if (p.note) noteBox.textContent = `Detalle: ${p.note}`;
       const buyBtn = document.getElementById("zoomBuyBtn");
       const inBag = bagIds.includes(p.id);
       buyBtn.disabled = p.status === "vendida";
