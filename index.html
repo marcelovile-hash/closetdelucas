@@ -423,10 +423,24 @@
 
     .field { margin-bottom: 12px; min-width: 0; }
     .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-muted); margin-bottom: 5px; }
-    .field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="date"], .field select {
+    .field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="date"], .field input[type="tel"], .field select {
       width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid transparent;
       border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 16px;
       background: var(--surface); color: var(--ink); box-shadow: var(--neu-in);
+    }
+    input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:focus, input:-webkit-autofill:active {
+      -webkit-box-shadow: 0 0 0 1000px var(--surface) inset !important;
+      -webkit-text-fill-color: var(--ink) !important;
+      caret-color: var(--ink);
+      transition: background-color 9999s ease-in-out 0s;
+    }
+    .pending-orders-box {
+      background: var(--surface); border: 2px solid var(--warn); border-radius: var(--radius);
+      padding: 14px; box-shadow: var(--neu-out); margin-bottom: 16px;
+    }
+    .order-card {
+      padding: 12px; border-radius: var(--radius-sm); background: var(--surface);
+      box-shadow: var(--neu-in); margin-top: 10px; display: flex; flex-direction: column; gap: 8px;
     }
     .upload-zone {
       display: block; border: 2px dashed var(--upload-dash); border-radius: var(--radius-sm);
@@ -778,6 +792,14 @@
       </div>
 
       <div id="adminTabInv">
+        <div id="pendingOrdersBox" class="pending-orders-box" hidden>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+            <h2 style="margin:0; font-size:17px; color:var(--warn);" id="pendingOrdersTitle">Pedidos por confirmar (0)</h2>
+            <span style="font-size:12px; color:var(--ink-muted); font-weight:700;">Prendas bloqueadas como Reservadas</span>
+          </div>
+          <div id="pendingOrdersList"></div>
+        </div>
+
         <div class="kpi-row tabular" id="adminKpis"></div>
 
         <div class="admin-grid">
@@ -1059,16 +1081,16 @@
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
           <label for="chkCustName">Nombre y apellido *</label>
-          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" />
+          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=this.value.trim().replace(/\s+/g,' '); updateCheckoutConsentState();" />
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="updateCheckoutConsentState()" style="width:100%; min-width:0; max-width:100%; min-height:44px; padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); font-family:var(--font-body); font-size:16px; background:var(--surface); color:var(--ink); box-shadow:var(--neu-in);" />
+            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); updateCheckoutConsentState()" />
           </div>
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustCity">Ciudad / Entrega (opc.)</label>
-            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" />
+            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" onblur="this.value=this.value.trim().replace(/\s+/g,' '); saveCustDraft();" />
           </div>
         </div>
       </div>
@@ -1417,6 +1439,7 @@
     let bales = [];
     let sales = [];
     let consentLogs = [];
+    let orders = [];
     let currentUser = null;
 
     let selectedCategory = "Todas";
@@ -1508,20 +1531,23 @@
 
     async function loadOwnerData() {
       if (!currentUser) return;
-      const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }] = await Promise.all([
+      const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }, { data: oData }] = await Promise.all([
         sb.from("bales").select("*").order("id", { ascending: false }),
         sb.from("sales").select("*").order("id", { ascending: false }),
         sb.from("products").select("*").order("id", { ascending: false }),
-        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(200)
+        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(200),
+        sb.from("orders").select("*").order("id", { ascending: false }).limit(100)
       ]);
       bales = bData || [];
       sales = sData || [];
       consentLogs = cData || [];
+      orders = oData || [];
       if (allProds) products = allProds;
       fillConfigInputs();
       refreshBaleSelectors();
       restoreUploadSourcePref();
       fillBaleInputs();
+      renderPendingOrders();
       renderAdmin();
       renderEconomy();
       renderConsentLogs();
@@ -2122,29 +2148,170 @@
       a.click();
     }
 
-    async function confirmWhatsAppAction(type) {
-      const custName = (document.getElementById("chkCustName").value || "").trim();
-      const custPhone = (document.getElementById("chkCustPhone").value || "").trim();
-      const custCity = (document.getElementById("chkCustCity").value || "").trim();
-      const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
-      const clientMeta = `Cliente: ${custName} · Cel: ${custPhone}${custCity ? " · Ciudad/Entrega: " + custCity : ""}`;
-      let itemsSummary = "Consulta general";
-      let msg = `Hola Closet de Lucas, soy ${custName} (${custPhone}). Quiero hacer una consulta.`;
-      if (isBagCheckoutMode) {
-        const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
-        const total = items.reduce((s, p) => s + Number(p.price), 0);
-        itemsSummary = items.map(p => p.code).join(" + ") + ` (Bs ${total})`;
-        const list = items.map(p => `${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price})`).join(" + ");
-        msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR mi carrito de ${items.length} ${items.length === 1 ? "polera" : "poleras"}: ${list}. Total Bs ${total}. ${clientMeta}. [${refCode}] Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por mi carrito (${items.length} ${items.length === 1 ? "polera" : "poleras"}): ${list} (Total Bs ${total}). ${clientMeta}. [${refCode}] ¿Siguen disponibles?`;
-      } else if (activeModalProduct) {
-        const p = activeModalProduct;
-        itemsSummary = `${p.code} (Bs ${p.price})`;
-        msg = type === "paid"
-          ? `Hola Closet de Lucas, acabo de pagar por QR la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). ${clientMeta}. [${refCode}] Te envío mi comprobante:`
-          : `Hola Closet de Lucas, quiero reservar/consultar por la polera ${p.code} (${p.title}, Talla ${p.size} - Bs ${p.price}). ${clientMeta}. [${refCode}] ¿Sigue disponible?`;
+    function cleanPhoneInput(el) {
+      if (!el) return;
+      const cleaned = el.value.replace(/[^\d+]/g, "");
+      if (el.value !== cleaned) el.value = cleaned;
+    }
+
+    function renderPendingOrders() {
+      const box = document.getElementById("pendingOrdersBox");
+      const list = document.getElementById("pendingOrdersList");
+      const title = document.getElementById("pendingOrdersTitle");
+      const navBtn = document.getElementById("btnViewAdmin");
+      const pending = orders.filter(o => o.status === "pendiente");
+      if (navBtn) navBtn.textContent = pending.length ? `Panel Dueña (${pending.length})` : "Panel Dueña";
+      if (!box || !list) return;
+      if (!pending.length) {
+        box.hidden = true;
+        list.innerHTML = "";
+        return;
       }
+      box.hidden = false;
+      title.textContent = `🔔 Pedidos por confirmar (${pending.length})`;
+      list.innerHTML = pending.map(o => {
+        const dt = new Date(o.created_at).toLocaleString("es-BO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+        const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
+        const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+        return `
+          <div class="order-card">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+              <div>
+                <strong style="font-size:15px;">${o.customer_name}</strong>
+                <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">
+                  📱 ${o.customer_phone}${o.customer_city ? " · 📍 " + o.customer_city : ""} · ${dt}
+                </div>
+              </div>
+              <span class="size-pill tabular" style="color:var(--accent); font-size:14px;">Total Bs ${o.total_bs}</span>
+            </div>
+            <div style="font-size:13px; line-height:1.4;">
+              <strong>Prendas:</strong> ${o.items_summary}
+            </div>
+            <div style="font-size:11.5px; color:var(--ink-muted);">Ref. términos: <strong>${o.ref_code}</strong></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+              <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
+              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
+              ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>` : ""}
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function confirmPendingOrder(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      if (!confirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas y se sumarán a Económico.`)) return;
+      try {
+        const ids = Array.isArray(o.product_ids) ? o.product_ids : [];
+        const activeBale = getActiveBale();
+        for (const pid of ids) {
+          const p = products.find(x => Number(x.id) === Number(pid));
+          await sb.from("products").update({ status: "vendida" }).eq("id", pid);
+          if (p) {
+            const isOc = p.source_type === "ocasion";
+            await sb.from("sales").insert({
+              product_id: p.id,
+              bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
+              source_type: isOc ? "ocasion" : "fardo",
+              unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
+              category: p.category,
+              sold_price: Number(p.price) || 0,
+              pay_method: "QR"
+            });
+          }
+        }
+        await sb.from("orders").update({ status: "confirmado", resolved_at: new Date().toISOString() }).eq("id", o.id);
+        await loadOwnerData();
+        showToast(`Pedido de ${o.customer_name} confirmado (Bs ${o.total_bs})`);
+      } catch (err) {
+        showToast("Error confirmando pedido: " + (err.message || "revisa conexión"));
+      }
+    }
+
+    async function rejectPendingOrder(orderId) {
+      const o = orders.find(x => x.id === orderId);
+      if (!o) return;
+      if (!confirm(`¿Rechazar el pedido de ${o.customer_name} y liberar sus prendas de vuelta a Disponible?`)) return;
+      try {
+        const ids = Array.isArray(o.product_ids) ? o.product_ids : [];
+        if (ids.length) {
+          await sb.from("products").update({ status: "disponible" }).in("id", ids).eq("status", "reservada");
+        }
+        await sb.from("orders").update({ status: "rechazado", resolved_at: new Date().toISOString() }).eq("id", o.id);
+        await loadOwnerData();
+        showToast(`Pedido liberado: prendas disponibles de nuevo`);
+      } catch (err) {
+        showToast("Error liberando pedido: " + (err.message || "revisa conexión"));
+      }
+    }
+
+    async function confirmWhatsAppAction(type) {
+      const nameEl = document.getElementById("chkCustName");
+      const phoneEl = document.getElementById("chkCustPhone");
+      const cityEl = document.getElementById("chkCustCity");
+      const custName = (nameEl.value || "").trim().replace(/\s+/g, " ");
+      const custPhone = (phoneEl.value || "").replace(/[^\d+]/g, "");
+      const custCity = (cityEl.value || "").trim().replace(/\s+/g, " ");
+      nameEl.value = custName;
+      phoneEl.value = custPhone;
+      cityEl.value = custCity;
+      saveCustDraft();
+
+      const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
+      const selectedItems = isBagCheckoutMode
+        ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
+        : (activeModalProduct ? [activeModalProduct] : []);
+
+      const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
+      const itemsSummary = selectedItems.length
+        ? selectedItems.map(p => p.code).join(" + ") + ` (Bs ${total})`
+        : "Consulta general";
+
+      // Si el cliente tocó "Ya pagué por QR", reservamos automáticamente en Supabase y creamos el pedido pendiente
+      if (type === "paid" && selectedItems.length) {
+        const itemIds = selectedItems.map(p => p.id);
+        try {
+          const { data: rpcRes, error: rpcErr } = await sb.rpc("submit_qr_order", {
+            p_ref_code: refCode,
+            p_customer_name: custName,
+            p_customer_phone: custPhone,
+            p_customer_city: custCity,
+            p_product_ids: itemIds
+          });
+          if (!rpcErr && rpcRes && rpcRes.ok === false && rpcRes.reason === "none_available") {
+            showToast("¡Ups! Esta polera acaba de ser reservada por otra persona.");
+            await loadPublicData();
+            closeModal();
+            return;
+          }
+          if (!rpcErr && rpcRes && rpcRes.ok) {
+            const resIds = rpcRes.reserved_ids || itemIds;
+            products.forEach(p => { if (resIds.includes(p.id)) p.status = "reservada"; });
+            if (isBagCheckoutMode) bagIds = [];
+            renderClient();
+          }
+        } catch (_) {}
+      }
+
+      const plural = selectedItems.length === 1 ? "polera" : "poleras";
+      const bulletLines = selectedItems
+        .map(p => `• ${p.code} · ${(p.title || "").toUpperCase()} · Talla ${p.size} — *Bs ${p.price}*`)
+        .join("\n");
+
+      const headerLine = type === "paid"
+        ? `👋 ¡Hola *Closet de Lucas*!\nAcabo de pagar mi pedido por *QR* 💳`
+        : `👋 ¡Hola *Closet de Lucas*!\nQuiero *consultar / reservar* este pedido:`;
+
+      const cityLine = custCity ? `\n📍 *Ciudad / Entrega:* ${custCity}` : "";
+      const footerLine = type === "paid"
+        ? `\n✅ *Ref. términos:* ${refCode}\n📎 _Adjunto mi comprobante de pago:_`
+        : `\n✅ *Ref. términos:* ${refCode}`;
+
+      const msg = selectedItems.length
+        ? `${headerLine}\n\n👕 *Detalle del pedido (${selectedItems.length} ${plural}):*\n${bulletLines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${custName}\n📱 *WhatsApp:* ${custPhone}${cityLine}${footerLine}`
+        : `👋 ¡Hola *Closet de Lucas*!\nSoy *${custName}* (${custPhone}) y quiero hacer una consulta.`;
+
       sb.from("consent_logs").insert({
         ref_code: refCode,
         customer_name: custName,
@@ -2156,8 +2323,12 @@
         privacy_version: "v1.0",
         user_agent: (navigator.userAgent || "").slice(0, 180)
       }).then(() => {});
+
       closeModal();
-      window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
+      const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) window.location.href = waUrl;
+      else window.open(waUrl, "_blank", "noopener");
     }
 
     async function downloadQr() {
