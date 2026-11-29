@@ -1428,6 +1428,20 @@
       </div>
 
       <div class="field">
+        <label>Alertas de pedidos nuevos</label>
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
+          <div style="flex:1;">
+            <div id="pushStatus" style="font-size:13px; font-weight:800;">Alertas apagadas en este teléfono</div>
+            <div style="font-size:12px; color:var(--ink-muted);">Suena y vibra cuando un cliente toca «Ya pagué».</div>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:6px;">
+            <button type="button" class="btn btn-sm btn-primary" id="btnPushOn" onclick="enablePush()">Activar alertas</button>
+            <button type="button" class="btn btn-sm" id="btnPushTest" onclick="testPush()" hidden>Probar alerta</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
         <label>Respaldo de tus datos</label>
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
           <div style="flex:1;">
@@ -3252,6 +3266,7 @@
       fillConfigInputs();
       document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
       refreshBackupStatus();
+      refreshPushStatus();
       document.getElementById("settingsModal").classList.add("open");
     }
     function closeSettingsModal() { document.getElementById("settingsModal").classList.remove("open"); }
@@ -3888,6 +3903,79 @@
       a.click();
     }
 
+    /* ================= ALERTAS DE PEDIDOS (Web Push, solo la dueña) ================= */
+    const VAPID_PUBLIC = "BFq_XOTatfTiNcSjCyOkt0ripb9hQkaT-3Fp37eomYm2uKG--WZbX8oNxVPRA8WYSgo9fqlOkjNMR8kralOMBG0";
+    function b64urlToBytes(b64) {
+      const pad = "=".repeat((4 - (b64.length % 4)) % 4);
+      const raw = atob((b64 + pad).replace(/-/g, "+").replace(/_/g, "/"));
+      return Uint8Array.from(raw, c => c.charCodeAt(0));
+    }
+    function pushSupported() { return "serviceWorker" in navigator && "PushManager" in window && "Notification" in window; }
+    async function getPushSub() {
+      if (!pushSupported()) return null;
+      const reg = await navigator.serviceWorker.getRegistration("./");
+      return reg ? await reg.pushManager.getSubscription() : null;
+    }
+    async function refreshPushStatus() {
+      const st = document.getElementById("pushStatus"), on = document.getElementById("btnPushOn"), test = document.getElementById("btnPushTest");
+      if (!st) return;
+      if (!pushSupported()) {
+        st.textContent = "Este navegador no permite alertas. En iPhone, abre la tienda desde su ícono en la pantalla de inicio.";
+        on.hidden = true; test.hidden = true; return;
+      }
+      if (Notification.permission === "denied") {
+        st.textContent = "Bloqueadas: activa las notificaciones del navegador en los ajustes del teléfono.";
+        on.hidden = true; test.hidden = true; return;
+      }
+      let sub = null;
+      try { sub = await getPushSub(); } catch (_) {}
+      if (sub && Notification.permission === "granted") {
+        st.textContent = "Alertas ACTIVAS en este teléfono";
+        on.hidden = true; test.hidden = false;
+      } else {
+        st.textContent = "Alertas apagadas en este teléfono";
+        on.hidden = false; on.textContent = "Activar alertas"; test.hidden = true;
+      }
+    }
+    async function enablePush() {
+      if (!currentUser) { showToast("Entra al Panel para activar las alertas."); return; }
+      if (!pushSupported()) { refreshPushStatus(); return; }
+      const btn = document.getElementById("btnPushOn");
+      btn.disabled = true; btn.textContent = "Activando...";
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm !== "granted") { showToast("No se activaron: toca «Permitir» cuando el teléfono pregunte."); return; }
+        const reg = await navigator.serviceWorker.register("sw.js", { scope: "./" });
+        await navigator.serviceWorker.ready;
+        let sub = await reg.pushManager.getSubscription();
+        if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64urlToBytes(VAPID_PUBLIC) });
+        const j = sub.toJSON();
+        const { error } = await sb.from("push_subscriptions").upsert({
+          endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth, user_agent: (navigator.userAgent || "").slice(0, 200)
+        }, { onConflict: "endpoint" });
+        if (error) throw error;
+        showToast("Alertas activadas en este teléfono.");
+      } catch (err) {
+        showToast("No se pudieron activar: " + (err.message || "revisa tu conexión"));
+      } finally {
+        btn.disabled = false;
+        refreshPushStatus();
+      }
+    }
+    async function testPush() {
+      const btn = document.getElementById("btnPushTest");
+      btn.disabled = true; btn.textContent = "Enviando...";
+      try {
+        const { data, error } = await sb.rpc("push_test");
+        if (error) throw error;
+        showToast("Alerta de prueba enviada: debe sonar en unos segundos.");
+      } catch (err) {
+        showToast("No se pudo enviar la prueba: " + (err.message || "revisa tu conexión"));
+      } finally {
+        btn.disabled = false; btn.textContent = "Probar alerta";
+      }
+    }
+
     /* ================= RESPALDO (solo la dueña) ================= */
     async function fetchAllRows(table) {
       const rows = [];
@@ -3945,7 +4033,11 @@
     function closeModal() { document.getElementById("waModal").classList.remove("open"); releaseHold(); }
     function openDeepLinkedProduct() {
       const h = (window.location.hash || "").replace("#", "");
-      if (h === "admin") { openOwnerEntry(); return; }
+      if (h === "admin" || h === "pedidos") {
+        openOwnerEntry();
+        if (h === "pedidos" && currentUser) switchAdminTab("ord");
+        return;
+      }
       if (!h.startsWith("polera-")) return;
       const codeNum = "#" + h.replace("polera-", "");
       const found = products.find(x => (x.code || "").toLowerCase() === codeNum.toLowerCase());
