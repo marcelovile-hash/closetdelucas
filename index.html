@@ -852,8 +852,8 @@
                 <label for="newCondScore">Estado de la prenda (1 al 10)</label>
                 <select id="newCondScore">
                   <option value="10">10 / 10 — Como nueva</option>
-                  <option value="9">9 / 10 — Impecable</option>
-                  <option value="8" selected>8 / 10 — Muy buena</option>
+                  <option value="9" selected>9 / 10 — Impecable</option>
+                  <option value="8">8 / 10 — Muy buena</option>
                   <option value="7">7 / 10 — Buena</option>
                   <option value="6">6 / 10 — Aceptable</option>
                   <option value="5">5 / 10 — Con desgaste</option>
@@ -1299,8 +1299,8 @@
         <label for="edScore">Estado de la prenda (1 al 10)</label>
         <select id="edScore">
           <option value="10">10 / 10 — Como nueva</option>
-          <option value="9">9 / 10 — Impecable</option>
-          <option value="8" selected>8 / 10 — Muy buena</option>
+          <option value="9" selected>9 / 10 — Impecable</option>
+          <option value="8">8 / 10 — Muy buena</option>
           <option value="7">7 / 10 — Buena</option>
           <option value="6">6 / 10 — Aceptable</option>
           <option value="5">5 / 10 — Con desgaste</option>
@@ -2693,7 +2693,7 @@
           size: document.getElementById("newSize").value,
           width_cm: Number(document.getElementById("newWidthCm").value) || null,
           length_cm: Number(document.getElementById("newLengthCm").value) || null,
-          score: Number(document.getElementById("newCondScore").value) || 8,
+          score: Number(document.getElementById("newCondScore").value) || 9,
           note: document.getElementById("newCondNote").value.trim(),
           price: Number(document.getElementById("newPrice").value) || 25,
           status: "disponible",
