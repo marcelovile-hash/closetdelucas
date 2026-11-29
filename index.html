@@ -1294,7 +1294,7 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">Foto 2 (Espalda / Detalle)</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <label for="slotFile_img2_url" class="btn btn-sm btn-primary" id="slotBtn_img2_url" style="cursor:pointer;">+ Agregar foto</label>
+              <label for="slotFile_img2_url" class="btn btn-sm btn-primary" id="slotBtn_img2_url" style="cursor:pointer;">+ Subir foto</label>
               <input id="slotFile_img2_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img2_url')" />
               <button type="button" class="btn btn-sm btn-danger" id="slotDel_img2_url" hidden onclick="removeSlotPhoto('img2_url')">Quitar</button>
             </div>
@@ -1308,7 +1308,7 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">Foto 3 (Etiqueta / Extra)</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <label for="slotFile_img3_url" class="btn btn-sm btn-primary" id="slotBtn_img3_url" style="cursor:pointer;">+ Agregar foto</label>
+              <label for="slotFile_img3_url" class="btn btn-sm btn-primary" id="slotBtn_img3_url" style="cursor:pointer;">+ Subir foto</label>
               <input id="slotFile_img3_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img3_url')" />
               <button type="button" class="btn btn-sm btn-danger" id="slotDel_img3_url" hidden onclick="removeSlotPhoto('img3_url')">Quitar</button>
             </div>
@@ -1485,8 +1485,8 @@
         <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
         </svg>
-        <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
-        <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
+        <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Subir fotos (0/3)</div>
+        <p id="uploadPrimarySub">Elige hasta 3 fotos desde tu fototeca · Toca una miniatura para activar o desactivar su check</p>
         <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
       </label>
       <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
@@ -1608,8 +1608,8 @@
           <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
-          <div style="font-weight:800; margin-top:4px;" id="guideDropTitle">+ Sacar o subir foto del paquete</div>
-          <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
+          <div style="font-weight:800; margin-top:4px;" id="guideDropTitle">+ Tomar foto del paquete</div>
+          <p id="guideDropSub">Abre la cámara para fotografiar el paquete al entregarlo</p>
         </label>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
           <img id="guidePreviewImg" alt="Vista previa" />
@@ -3044,25 +3044,29 @@
       const gLbl = document.getElementById("guideLabel");
       const gTitle = document.getElementById("guideDropTitle");
       const gSub = document.getElementById("guideDropSub");
+      const gInp = document.getElementById("guideCameraInput");
       if (trackWrap) trackWrap.hidden = selectedDeliveryMethod !== "Envío por Yango";
       if (selectedDeliveryMethod === "Envío por flota") {
         if (noteLbl) noteLbl.textContent = "Flota y Nro. de guía (opcional)";
         if (inp) inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
         if (gLbl) gLbl.textContent = "Foto de la guía impresa (opcional)";
-        if (gTitle) gTitle.textContent = "+ Sacar o subir foto de la guía";
-        if (gSub) gSub.textContent = "Guarda la foto de la guía impresa con el número de encomienda";
+        if (gTitle) gTitle.textContent = "+ Tomar foto de la guía";
+        if (gSub) gSub.textContent = "Abre la cámara para fotografiar la guía impresa";
+        if (gInp) gInp.setAttribute("capture", "environment");
       } else if (selectedDeliveryMethod === "Envío por Yango") {
         if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
         if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
         if (gLbl) gLbl.textContent = "Captura de pantalla de Yango (opcional)";
-        if (gTitle) gTitle.textContent = "+ Subir captura o foto de Yango";
-        if (gSub) gSub.textContent = "Respaldo del envío en moto por Yango";
+        if (gTitle) gTitle.textContent = "+ Subir captura de Yango";
+        if (gSub) gSub.textContent = "Elige la captura desde tu fototeca";
+        if (gInp) gInp.removeAttribute("capture");
       } else {
         if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
         if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
         if (gLbl) gLbl.textContent = "Foto del paquete entregado (opcional)";
-        if (gTitle) gTitle.textContent = "+ Sacar o subir foto del paquete";
-        if (gSub) gSub.textContent = "Respaldo visual de seguridad al entregar en persona";
+        if (gTitle) gTitle.textContent = "+ Tomar foto del paquete";
+        if (gSub) gSub.textContent = "Abre la cámara para fotografiar el paquete al entregarlo";
+        if (gInp) gInp.setAttribute("capture", "environment");
       }
     }
 
@@ -3695,7 +3699,7 @@
       if (!pendingPhotos.length) {
         row.hidden = true;
         row.innerHTML = "";
-        lbl.textContent = "+ Agregar foto del celular (0/3)";
+        lbl.textContent = "+ Subir fotos (0/3)";
         if (btn && !btn.disabled) btn.textContent = "Publicar en el catálogo";
         return;
       }
@@ -3715,7 +3719,7 @@
       }).join("");
 
       lbl.textContent = pendingPhotos.length < 3
-        ? `+ Agregar otra foto (${pendingPhotos.length}/3)`
+        ? `+ Subir otra foto (${pendingPhotos.length}/3)`
         : `Máximo 3 fotos cargadas (${checkedCount} con ✓)`;
       if (btn && !btn.disabled) {
         btn.textContent = checkedCount
@@ -4066,14 +4070,6 @@
       }
     }
 
-    /* En Android 13/14+ accept="image/*" fuerza Photo Picker sin cámara; quitar accept abre el chooser nativo con Cámara + Galería */
-    if (/Android/i.test(navigator.userAgent || "")) {
-      ["fileUpload", "guideCameraInput", "slotFile_img_url", "slotFile_img2_url", "slotFile_img3_url"].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.removeAttribute("accept");
-      });
-    }
-
     function openUploadModal() {
       if (!currentUser) return;
       document.getElementById("uploadProductModal").classList.add("open");
@@ -4286,7 +4282,7 @@
           img.removeAttribute("src");
           img.hidden = true;
           emp.hidden = false;
-          btn.textContent = "+ Agregar foto";
+          btn.textContent = "+ Subir foto";
           if (del) del.hidden = true;
         }
       });
