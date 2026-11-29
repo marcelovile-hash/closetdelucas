@@ -475,6 +475,17 @@
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
     .batch-deliver-info { font-size: 13px; line-height: 1.35; color: var(--ink); }
+    .dest-filter-bar {
+      display: flex; flex-wrap: wrap; gap: 7px; margin: -4px 0 12px;
+      padding: 10px 10px; border-radius: 14px; background: var(--surface-alt); border: 1px solid var(--border);
+    }
+    .dest-filter-bar .chip { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
+    .dest-route-banner {
+      background: var(--surface-alt); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+      border-radius: 12px; padding: 9px 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+      font-size: 13px; font-weight: 700; color: var(--ink);
+    }
     .delivery-box {
       background: var(--ok-soft); color: var(--ok); border-radius: 12px;
       padding: 10px 12px; font-size: 12.5px; font-weight: 700;
@@ -902,6 +913,7 @@
             <button type="button" class="chip" data-of="rechazado" onclick="setOrderStatusFilter('rechazado', this)" id="ofBtnRechazado">Liberados (0)</button>
             <button type="button" class="chip" data-of="todos" onclick="setOrderStatusFilter('todos', this)" id="ofBtnTodos">Todos (0)</button>
           </div>
+          <div id="orderDestBar" class="dest-filter-bar" hidden></div>
           <div id="ordersModuleList"></div>
         </div>
       </div>
@@ -1073,9 +1085,13 @@
             <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
           </div>
           <div class="field" style="margin-bottom:0;">
-            <label for="chkCustCity">Ciudad / Entrega (opc.)</label>
-            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" onblur="this.value=normCity(this.value); saveCustDraft();" />
+            <label for="chkCustCity">Ciudad / Destino *</label>
+            <select id="chkCustCity" onchange="onCheckoutCityChange()"></select>
           </div>
+        </div>
+        <div class="field" id="chkCustCityOtherWrap" style="margin-bottom:0;" hidden>
+          <label for="chkCustCityOther">Escribe tu localidad o provincia *</label>
+          <input type="text" id="chkCustCityOther" placeholder="Ej. San Matías, Reyes, etc." oninput="updateCheckoutConsentState()" onblur="this.value=normCity(this.value); updateCheckoutConsentState();" />
         </div>
       </div>
       <div class="consent-box">
@@ -1573,6 +1589,29 @@
       <div style="display:flex; gap:8px; margin-top:8px;">
         <button type="button" class="btn" style="flex:1;" onclick="closeDeliverModal()">Cancelar</button>
         <button type="button" class="btn btn-primary" id="btnConfirmDeliver" style="flex:1.5;" onclick="confirmDeliveryCloud()">✓ Confirmar entrega</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Corregir / Asignar Destino de Pedido -->
+  <div class="modal-backdrop" id="editDestModal" role="dialog" aria-modal="true" style="z-index:456;" onclick="if(event.target===this) closeEditDestModal()">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">📍 Destino de envío / entrega</h3>
+        <button type="button" class="btn btn-sm" onclick="closeEditDestModal()">Cerrar</button>
+      </div>
+      <div id="editDestSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;"></div>
+      <div class="field">
+        <label for="editDestSelect">Selecciona el destino</label>
+        <select id="editDestSelect" onchange="onEditDestSelectChange()"></select>
+      </div>
+      <div class="field" id="editDestOtherWrap" hidden>
+        <label for="editDestOther">Escribe la localidad o provincia</label>
+        <input type="text" id="editDestOther" placeholder="Ej. San Matías" />
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" style="flex:1;" onclick="closeEditDestModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnSaveOrderDest" style="flex:1.4;" onclick="saveOrderDestCloud()">Guardar destino</button>
       </div>
     </div>
   </div>
@@ -2422,12 +2461,71 @@
     }
     function closeLegalModal() { document.getElementById("legalModal").classList.remove("open"); }
 
+    /* Catálogo oficial de destinos de Bolivia (departamentos y provincias principales) */
+    const BO_DESTINOS = [
+      { dept: "Santa Cruz", items: [
+        "Santa Cruz (local)", "Montero", "Warnes", "Cotoca", "La Guardia", "El Torno",
+        "Camiri", "San Ignacio de Velasco", "San José de Chiquitos", "Roboré",
+        "Puerto Suárez / Quijarro", "Vallegrande", "Samaipata", "Yapacaní",
+        "San Julián", "Ascensión de Guarayos", "Concepción", "Comarapa", "Mairana", "Portachuelo"
+      ]},
+      { dept: "Beni", items: [
+        "Trinidad", "Riberalta", "Guayaramerín", "San Borja", "Rurrenabaque",
+        "Santa Ana del Yacuma", "Reyes", "San Ignacio de Moxos"
+      ]},
+      { dept: "Pando", items: ["Cobija", "Porvenir", "Puerto Rico", "El Sena"] },
+      { dept: "Cochabamba", items: [
+        "Cochabamba", "Quillacollo", "Sacaba", "Villa Tunari", "Chimoré",
+        "Ivirgarzama", "Shinahota", "Punata", "Cliza", "Aiquile", "Mizque"
+      ]},
+      { dept: "La Paz", items: [
+        "La Paz", "El Alto", "Caranavi", "Coroico", "Copacabana",
+        "Patacamaya", "Viacha", "Achacachi", "Yucumo", "Guanay", "Mapiri"
+      ]},
+      { dept: "Tarija", items: ["Tarija", "Yacuiba", "Villamontes", "Bermejo", "San Lorenzo", "Entre Ríos"] },
+      { dept: "Chuquisaca", items: ["Sucre", "Monteagudo", "Camargo", "Padilla", "Tarabuco"] },
+      { dept: "Oruro", items: ["Oruro", "Challapata", "Huanuni", "Caracollo"] },
+      { dept: "Potosí", items: ["Potosí", "Uyuni", "Tupiza", "Villazón", "Llallagua", "Uncía", "Betanzos"] }
+    ];
+    const BO_DEST_ALL = BO_DESTINOS.flatMap(g => g.items);
+
+    function populateDestSelect(selectId, selectedVal = "") {
+      const sel = document.getElementById(selectId);
+      if (!sel) return;
+      const html = [
+        `<option value="">— Elige destino —</option>`,
+        ...BO_DESTINOS.map(g => `<optgroup label="${esc(g.dept)}">${g.items.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`),
+        `<optgroup label="Otros"><option value="__otra__">Otra localidad / provincia...</option></optgroup>`
+      ].join("");
+      sel.innerHTML = html;
+      if (selectedVal) {
+        if (BO_DEST_ALL.includes(selectedVal)) sel.value = selectedVal;
+        else sel.value = "__otra__";
+      }
+    }
+
+    function getCheckoutCityValue() {
+      const sel = document.getElementById("chkCustCity");
+      if (!sel) return "";
+      if (sel.value === "__otra__") return normCity(document.getElementById("chkCustCityOther")?.value || "");
+      return (sel.value || "").trim();
+    }
+
+    function onCheckoutCityChange() {
+      const sel = document.getElementById("chkCustCity");
+      const wrap = document.getElementById("chkCustCityOtherWrap");
+      const isOther = sel && sel.value === "__otra__";
+      if (wrap) wrap.hidden = !isOther;
+      if (isOther) setTimeout(() => document.getElementById("chkCustCityOther")?.focus(), 40);
+      updateCheckoutConsentState();
+    }
+
     function saveCustDraft() {
       try {
         localStorage.setItem("cdl_cust_info", JSON.stringify({
           name: (document.getElementById("chkCustName").value || "").trim(),
           phone: (document.getElementById("chkCustPhone").value || "").trim(),
-          city: (document.getElementById("chkCustCity").value || "").trim()
+          city: getCheckoutCityValue()
         }));
       } catch (_) {}
     }
@@ -2437,7 +2535,20 @@
         const d = JSON.parse(localStorage.getItem("cdl_cust_info") || "{}");
         if (d.name) document.getElementById("chkCustName").value = d.name;
         if (d.phone) document.getElementById("chkCustPhone").value = d.phone;
-        if (d.city) document.getElementById("chkCustCity").value = d.city;
+        const sel = document.getElementById("chkCustCity");
+        const wrap = document.getElementById("chkCustCityOtherWrap");
+        const oth = document.getElementById("chkCustCityOther");
+        if (sel && !sel.options.length) populateDestSelect("chkCustCity");
+        if (d.city && sel) {
+          if (BO_DEST_ALL.includes(d.city)) {
+            sel.value = d.city;
+            if (wrap) wrap.hidden = true;
+          } else {
+            sel.value = "__otra__";
+            if (wrap) wrap.hidden = false;
+            if (oth) oth.value = d.city;
+          }
+        }
       } catch (_) {}
     }
 
@@ -2454,8 +2565,9 @@
       const nameOk = (document.getElementById("chkCustName").value || "").trim().length >= 2;
       const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
       const phoneOk = phoneDigits.length >= 7;
+      const cityOk = getCheckoutCityValue().length >= 2;
       const checksOk = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
-      const ready = nameOk && phoneOk && checksOk;
+      const ready = nameOk && phoneOk && cityOk && checksOk;
       document.getElementById("btnWaPaid").disabled = !ready;
       document.getElementById("btnWaAsk").disabled = !ready;
     }
@@ -2503,16 +2615,33 @@
     }
 
     let orderStatusFilter = "pendiente";
+    let orderDestFilter = "todos";
     let highlightOrderId = null;
     let activeDeliverOrderIds = [];
+    let activeEditDestOrderId = null;
     let selectedDeliveryMethod = "Recoge en persona";
     let pendingGuideFile = null;
     let pendingGuidePreviewUrl = "";
 
+    /* Validación estricta para "Entregar juntos": mismo celular (últimos 8 dígitos) Y mismo nombre + apellido completos */
     function getCustomerGroupKey(o) {
       const digits = String(o.customer_phone || "").replace(/\D/g, "");
-      if (digits.length >= 7) return "p:" + digits.slice(-8);
-      return "n:" + String(o.customer_name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+      const normFullName = String(o.customer_name || "")
+        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase().trim().replace(/\s+/g, " ");
+      const words = normFullName.split(" ").filter(Boolean);
+      if (digits.length < 7 || words.length < 2) return null;
+      return `${digits.slice(-8)}|${normFullName}`;
+    }
+
+    function getOrderDestLabel(o) {
+      const raw = String(o.customer_city || "").trim();
+      return raw || "Sin destino";
+    }
+
+    function setOrderDestFilter(dest) {
+      orderDestFilter = dest;
+      renderOrdersModule();
     }
 
     function getOrderBucket(o) {
@@ -2531,6 +2660,7 @@
 
     function setOrderStatusFilter(status, el) {
       orderStatusFilter = status;
+      orderDestFilter = "todos";
       document.querySelectorAll("#orderFilterPills .chip").forEach(c => {
         c.classList.toggle("active", el ? c === el : c.dataset.of === status);
       });
@@ -2626,9 +2756,43 @@
       // La búsqueda ignora mayúsculas y tildes (Pérez = perez, Villafañe = villafane)
       const normTxt = v => String(v == null ? "" : v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
       const q = normTxt(document.getElementById("orderSearchInput")?.value || "").trim();
+
+      // Píldoras automáticas por destino en "Por entregar" (para organizar rutas de flotas)
+      const destBar = document.getElementById("orderDestBar");
+      const toDeliverList = orders.filter(o => getOrderBucket(o) === "por_entregar");
+      if (destBar) {
+        if (!q && orderStatusFilter === "por_entregar" && toDeliverList.length > 0) {
+          const destCounts = new Map();
+          toDeliverList.forEach(o => {
+            const d = getOrderDestLabel(o);
+            destCounts.set(d, (destCounts.get(d) || 0) + 1);
+          });
+          if (orderDestFilter !== "todos" && !destCounts.has(orderDestFilter)) orderDestFilter = "todos";
+          const sortedDests = Array.from(destCounts.entries()).sort((a, b) => {
+            if (a[0] === "Santa Cruz (local)") return -1;
+            if (b[0] === "Santa Cruz (local)") return 1;
+            if (a[0] === "Sin destino") return 1;
+            if (b[0] === "Sin destino") return -1;
+            return b[1] - a[1] || a[0].localeCompare(b[0], "es");
+          });
+          const jsArgD = s => esc(String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+          destBar.innerHTML = [
+            `<button type="button" class="chip ${orderDestFilter === "todos" ? "active" : ""}" onclick="setOrderDestFilter('todos')">Todos los destinos (${toDeliverList.length})</button>`,
+            ...sortedDests.map(([d, cnt]) => {
+              const ico = d === "Santa Cruz (local)" ? "📍" : (d === "Sin destino" ? "⚠️" : "🚌");
+              return `<button type="button" class="chip ${orderDestFilter === d ? "active" : ""}" onclick="setOrderDestFilter('${jsArgD(d)}')">${ico} ${esc(d)} (${cnt})</button>`;
+            })
+          ].join("");
+          destBar.hidden = false;
+        } else {
+          destBar.hidden = true;
+        }
+      }
+
       const filtered = orders.filter(o => {
         const b = getOrderBucket(o);
         if (!q && orderStatusFilter !== "todos" && b !== orderStatusFilter) return false;   // con texto escrito se busca en todos
+        if (!q && orderStatusFilter === "por_entregar" && orderDestFilter !== "todos" && getOrderDestLabel(o) !== orderDestFilter) return false;
         if (!q) return true;
         const items = getOrderItemsWithPhotos(o);
         const hay = normTxt([
@@ -2646,10 +2810,22 @@
       }
 
       const buscandoNota = q ? `<div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:8px;">Buscando en todos los pedidos (${filtered.length})</div>` : "";
+      let routeBannerHtml = "";
+      if (!q && orderStatusFilter === "por_entregar" && orderDestFilter !== "todos") {
+        const routePoleras = filtered.reduce((acc, x) => acc + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
+        const icoR = orderDestFilter === "Santa Cruz (local)" ? "📍" : (orderDestFilter === "Sin destino" ? "⚠️" : "🚌");
+        routeBannerHtml = `
+          <div class="dest-route-banner">
+            <span>${icoR} Destino: <strong>${esc(orderDestFilter)}</strong> · ${filtered.length} pedido(s) · ${routePoleras} polera(s)</span>
+            <button type="button" class="btn btn-sm" onclick="setOrderDestFilter('todos')">Ver todos</button>
+          </div>
+        `;
+      }
       const byCust = new Map();
       filtered.forEach(o => {
         if (getOrderBucket(o) !== "por_entregar") return;
         const k = getCustomerGroupKey(o);
+        if (!k) return;
         if (!byCust.has(k)) byCust.set(k, []);
         byCust.get(k).push(o);
       });
@@ -2668,7 +2844,7 @@
           </div>
         `;
       }).join("");
-      listEl.innerHTML = buscandoNota + batchBoxesHtml + filtered.map(o => {
+      listEl.innerHTML = buscandoNota + routeBannerHtml + batchBoxesHtml + filtered.map(o => {
         const b = getOrderBucket(o);
         const dt = new Date(o.created_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
@@ -2733,6 +2909,7 @@
               ` : ""}
               ${b === "por_entregar" ? `
                 <button type="button" class="btn btn-sm btn-primary" style="flex:1.5;" onclick="openDeliverModal(${o.id})">📦 Marcar entregado</button>
+                <button type="button" class="btn btn-sm" onclick="openEditDestModal(${o.id})" title="Cambiar o asignar destino">📍 Destino</button>
               ` : ""}
               ${b === "entregado" ? `
                 <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
@@ -2784,10 +2961,9 @@
       if (!list.length) return;
       activeDeliverOrderIds = list.map(x => Number(x.id));
       const first = list[0];
-      const cityLow = list.map(x => x.customer_city || "").join(" ").toLowerCase();
-      selectedDeliveryMethod = (cityLow.includes("flota") || cityLow.includes("cochabamba") || cityLow.includes("la paz") || cityLow.includes("sucre") || cityLow.includes("tarija") || cityLow.includes("oruro") || cityLow.includes("potosi") || cityLow.includes("trinidad") || cityLow.includes("cobija"))
-        ? "Envío por flota"
-        : "Recoge en persona";
+      const destMain = getOrderDestLabel(first);
+      const isLocalScz = destMain === "Santa Cruz (local)" || destMain === "Sin destino";
+      selectedDeliveryMethod = isLocalScz ? "Recoge en persona" : "Envío por flota";
       const totalBs = list.reduce((acc, x) => acc + (Number(x.total_bs) || 0), 0);
       if (list.length === 1) {
         document.getElementById("deliverSummary").innerHTML = `
@@ -2922,6 +3098,50 @@
       }
     }
 
+    function openEditDestModal(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      activeEditDestOrderId = o.id;
+      document.getElementById("editDestSummary").innerHTML = `👤 <strong>${esc(o.customer_name)}</strong> · Actual: <strong>${esc(o.customer_city || "Sin destino")}</strong>`;
+      populateDestSelect("editDestSelect", o.customer_city || "");
+      const isOther = document.getElementById("editDestSelect").value === "__otra__";
+      document.getElementById("editDestOtherWrap").hidden = !isOther;
+      document.getElementById("editDestOther").value = isOther ? (o.customer_city || "") : "";
+      document.getElementById("editDestModal").classList.add("open");
+    }
+
+    function closeEditDestModal() {
+      document.getElementById("editDestModal").classList.remove("open");
+      activeEditDestOrderId = null;
+    }
+
+    function onEditDestSelectChange() {
+      const isOther = document.getElementById("editDestSelect").value === "__otra__";
+      document.getElementById("editDestOtherWrap").hidden = !isOther;
+      if (isOther) setTimeout(() => document.getElementById("editDestOther")?.focus(), 40);
+    }
+
+    async function saveOrderDestCloud() {
+      const o = orders.find(x => Number(x.id) === Number(activeEditDestOrderId));
+      if (!o) return;
+      const selVal = document.getElementById("editDestSelect").value;
+      const newCity = selVal === "__otra__" ? normCity(document.getElementById("editDestOther").value) : selVal.trim();
+      if (!newCity || newCity.length < 2) { showToast("Elige o escribe un destino válido"); return; }
+      const btn = document.getElementById("btnSaveOrderDest");
+      btn.disabled = true; btn.textContent = "Guardando...";
+      try {
+        const { error } = await sb.from("orders").update({ customer_city: newCity }).eq("id", o.id);
+        if (error) throw error;
+        closeEditDestModal();
+        await loadOwnerData();
+        showToast(`Destino actualizado: ${newCity}`);
+      } catch (err) {
+        showToast("Error guardando destino: " + (err.message || "revisa conexión"));
+      } finally {
+        btn.disabled = false; btn.textContent = "Guardar destino";
+      }
+    }
+
     async function rejectPendingOrder(orderId) {
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
@@ -2939,13 +3159,11 @@
     async function confirmWhatsAppAction(type) {
       const nameEl = document.getElementById("chkCustName");
       const phoneEl = document.getElementById("chkCustPhone");
-      const cityEl = document.getElementById("chkCustCity");
       const custName = normName(nameEl.value);
       const custPhone = normPhone(phoneEl.value);
-      const custCity = normCity(cityEl.value);
+      const custCity = getCheckoutCityValue();
       nameEl.value = custName;
       phoneEl.value = custPhone;
-      cityEl.value = custCity;
       saveCustDraft();
 
       const refCode = "ACEPT-" + (() => {
