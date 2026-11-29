@@ -828,14 +828,20 @@
                 </div>
               </div>
               <div class="field">
-                <label for="newCondScore">Estado de la prenda (1 al 10)</label>
-                <select id="newCondScore">
-                  <option value="10">10 / 10 — Como nueva</option><option value="9" selected>9 / 10 — Impecable</option>
-                  <option value="8">8 / 10 — Muy buena</option><option value="7">7 / 10 — Buena</option>
-                  <option value="6">6 / 10 — Aceptable</option><option value="5">5 / 10 — Con desgaste</option>
-                  <option value="4">4 / 10 — Varios detalles</option><option value="3">3 / 10 — Muy usada</option>
-                  <option value="2">2 / 10 — Para trabajo/casa</option><option value="1">1 / 10 — Daño visible</option>
-                </select>
+                <label>Estado de la prenda: <span id="newCondScoreLabel" style="color:var(--accent); font-weight:800;">10 / 10 — Como nueva</span></label>
+                <input type="hidden" id="newCondScore" value="10" />
+                <div id="newScoreGrid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">
+                  <button type="button" class="chip active" data-score="10" onclick="setCondScore(10)">10</button>
+                  <button type="button" class="chip" data-score="9" onclick="setCondScore(9)">9</button>
+                  <button type="button" class="chip" data-score="8" onclick="setCondScore(8)">8</button>
+                  <button type="button" class="chip" data-score="7" onclick="setCondScore(7)">7</button>
+                  <button type="button" class="chip" data-score="6" onclick="setCondScore(6)">6</button>
+                  <button type="button" class="chip" data-score="5" onclick="setCondScore(5)">5</button>
+                  <button type="button" class="chip" data-score="4" onclick="setCondScore(4)">4</button>
+                  <button type="button" class="chip" data-score="3" onclick="setCondScore(3)">3</button>
+                  <button type="button" class="chip" data-score="2" onclick="setCondScore(2)">2</button>
+                  <button type="button" class="chip" data-score="1" onclick="setCondScore(1)">1</button>
+                </div>
               </div>
               <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1281,6 +1287,48 @@
         </div>
       </div>
       <div id="photosStatusMsg" style="font-size:12.5px; font-weight:800; color:var(--ok); text-align:center; margin-top:10px; min-height:18px;"></div>
+    </div>
+  </div>
+
+  <!-- Modal Editar Datos de Polera Publicada -->
+  <div class="modal-backdrop" id="editProdModal" role="dialog" aria-modal="true" style="z-index:453;" onclick="if(event.target===this) closeEditProdModal()">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Editar prenda <span id="editProdCode" class="tabular"></span></h3>
+        <button class="btn btn-sm" onclick="closeEditProdModal()">Cerrar</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
+        <div class="field"><label for="edTitle">Nombre / Marca</label><input type="text" id="edTitle" /></div>
+        <div class="field"><label for="edPrice">Precio (Bs)</label><input type="number" id="edPrice" min="1" /></div>
+      </div>
+      <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
+        <div class="field">
+          <label for="edCat">Categoría</label>
+          <select id="edCat"><option>Cuello Redondo</option><option>Cuello en V</option><option>Tipo Polo</option></select>
+        </div>
+        <div class="field">
+          <label for="edSize">Talla</label>
+          <select id="edSize"><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option></select>
+        </div>
+      </div>
+      <div class="field">
+        <label>Estado: <span id="edScoreLabel" style="color:var(--accent); font-weight:800;">10 / 10 — Como nueva</span></label>
+        <input type="hidden" id="edScore" value="10" />
+        <div id="edScoreGrid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">
+          <button type="button" class="chip" data-score="10" onclick="setEditScore(10)">10</button>
+          <button type="button" class="chip" data-score="9" onclick="setEditScore(9)">9</button>
+          <button type="button" class="chip" data-score="8" onclick="setEditScore(8)">8</button>
+          <button type="button" class="chip" data-score="7" onclick="setEditScore(7)">7</button>
+          <button type="button" class="chip" data-score="6" onclick="setEditScore(6)">6</button>
+          <button type="button" class="chip" data-score="5" onclick="setEditScore(5)">5</button>
+          <button type="button" class="chip" data-score="4" onclick="setEditScore(4)">4</button>
+          <button type="button" class="chip" data-score="3" onclick="setEditScore(3)">3</button>
+          <button type="button" class="chip" data-score="2" onclick="setEditScore(2)">2</button>
+          <button type="button" class="chip" data-score="1" onclick="setEditScore(1)">1</button>
+        </div>
+      </div>
+      <div class="field"><label for="edNote">Detalle del estado (opcional)</label><input type="text" id="edNote" /></div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveEditedProduct()">Guardar cambios</button>
     </div>
   </div>
 
@@ -2300,6 +2348,73 @@
       renderPendingPhotos();
     }
 
+    const SCORE_LABELS = {
+      10: "10 / 10 — Como nueva",
+      9: "9 / 10 — Impecable",
+      8: "8 / 10 — Muy buena",
+      7: "7 / 10 — Buena",
+      6: "6 / 10 — Aceptable",
+      5: "5 / 10 — Con desgaste",
+      4: "4 / 10 — Varios detalles",
+      3: "3 / 10 — Muy usada",
+      2: "2 / 10 — Para trabajo/casa",
+      1: "1 / 10 — Daño visible"
+    };
+
+    function setCondScore(val) {
+      const s = Math.max(1, Math.min(10, Number(val) || 10));
+      document.getElementById("newCondScore").value = String(s);
+      document.getElementById("newCondScoreLabel").textContent = SCORE_LABELS[s];
+      document.querySelectorAll("#newScoreGrid .chip").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.score) === s);
+      });
+    }
+
+    let activeEditProductId = null;
+    function setEditScore(val) {
+      const s = Math.max(1, Math.min(10, Number(val) || 10));
+      document.getElementById("edScore").value = String(s);
+      document.getElementById("edScoreLabel").textContent = SCORE_LABELS[s];
+      document.querySelectorAll("#edScoreGrid .chip").forEach(b => {
+        b.classList.toggle("active", Number(b.dataset.score) === s);
+      });
+    }
+
+    function openEditProdModal(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      activeEditProductId = id;
+      document.getElementById("editProdCode").textContent = p.code;
+      document.getElementById("edTitle").value = p.title || "";
+      document.getElementById("edPrice").value = p.price || 25;
+      document.getElementById("edCat").value = p.category || "Cuello Redondo";
+      document.getElementById("edSize").value = p.size || "M";
+      document.getElementById("edNote").value = p.note || "";
+      setEditScore(p.score || 10);
+      document.getElementById("editProdModal").classList.add("open");
+    }
+    function closeEditProdModal() { document.getElementById("editProdModal").classList.remove("open"); }
+
+    async function saveEditedProduct() {
+      const p = products.find(x => x.id === activeEditProductId);
+      if (!p) return;
+      const payload = {
+        title: document.getElementById("edTitle").value.trim() || p.title,
+        price: Math.max(1, Number(document.getElementById("edPrice").value) || 25),
+        category: document.getElementById("edCat").value,
+        size: document.getElementById("edSize").value,
+        score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 10)),
+        note: document.getElementById("edNote").value.trim()
+      };
+      const { error } = await sb.from("products").update(payload).eq("id", p.id);
+      if (error) { showToast("Error guardando cambios: " + error.message); return; }
+      Object.assign(p, payload);
+      closeEditProdModal();
+      renderAdmin();
+      renderClient();
+      showToast(`${p.code} actualizada (${payload.score}/10 · Bs ${payload.price})`);
+    }
+
     function setQuickPrice(v) {
       const inp = document.getElementById("newPrice");
       if (inp) inp.value = v;
@@ -2510,7 +2625,7 @@
           size: document.getElementById("newSize").value,
           width_cm: Number(document.getElementById("newWidthCm").value) || null,
           length_cm: Number(document.getElementById("newLengthCm").value) || null,
-          score: Number(document.getElementById("newCondScore").value) || 9,
+          score: Number(document.getElementById("newCondScore").value) || 10,
           note: document.getElementById("newCondNote").value.trim(),
           price: Number(document.getElementById("newPrice").value) || 25,
           status: "disponible",
@@ -2650,6 +2765,7 @@
             <button class="btn btn-sm ${p.status === "vendida" ? "btn-danger" : ""}" onclick="openSaleModal(${p.id})">Vendida</button>
             <button class="btn btn-sm ${p.status === "merma" ? "btn-danger" : ""}" onclick="setProductStatusCloud(${p.id}, 'merma')">Merma</button>
             <button class="btn btn-sm" onclick="openPhotosModal(${p.id})">Fotos (${photoCount}/3)</button>
+            <button class="btn btn-sm" onclick="openEditProdModal(${p.id})">Editar</button>
             <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">Oferta</button>
             <button class="btn btn-sm" onclick="openOriginModal(${p.id})">Origen</button>
             <button class="btn btn-sm btn-danger" onclick="deleteProductCloud(${p.id})">Borrar</button>
@@ -3140,7 +3256,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeLogoModal(); closePhotosModal(); }
+      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeLogoModal(); closePhotosModal(); closeEditProdModal(); }
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
