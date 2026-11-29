@@ -453,17 +453,18 @@
     .modal h3 { font-size: 18px; margin-bottom: 8px; }
     .wa-preview { background: var(--ok-soft); border-radius: var(--radius-sm); padding: 12px; font-size: 13.5px; margin: 10px 0; color: var(--ok); font-weight: 700; box-shadow: var(--neu-in); }
 
-    .zoom-modal { max-width: 540px; padding: 18px; }
+    .zoom-modal { max-width: 540px; padding: 16px; }
     .zoom-viewport {
-      position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 16px;
+      position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 60vh; border-radius: 16px;
       background: var(--surface-alt); box-shadow: var(--neu-in); overflow: hidden;
-      touch-action: none; cursor: zoom-in; user-select: none;
+      touch-action: none; -webkit-user-select: none; user-select: none; cursor: zoom-in;
     }
     .zoom-viewport.is-zoomed { cursor: grab; }
     .zoom-viewport.is-zoomed:active { cursor: grabbing; }
-    .zoom-viewport img { width: 100%; height: 100%; object-fit: contain; display: block; transform-origin: center center; transition: transform 180ms var(--ease-out); pointer-events: none; }
+    .zoom-viewport img { width: 100%; height: 100%; object-fit: contain; display: block; transform-origin: center center; transition: transform 180ms var(--ease-out); pointer-events: none; will-change: transform; }
     .zoom-viewport.dragging img { transition: none; }
-    .zoom-controls { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
+    .zoom-hint { text-align: center; font-size: 12px; color: var(--ink-muted); margin: 8px 0 10px; transition: opacity 180ms var(--ease-out); }
+    .zoom-hint.hidden-hint { opacity: 0.35; }
 
     /* Toast */
     .toast {
@@ -1026,12 +1027,7 @@
       </div>
       <div class="zoom-viewport" id="zoomViewport"><img id="zoomImg" src="" alt="Vista ampliada" /></div>
       <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:8px;" hidden></div>
-      <div class="zoom-controls">
-        <button class="btn btn-sm" onclick="stepZoom(-0.5)">− Alejar</button>
-        <span id="zoomLevelLabel" class="size-pill tabular">1.0×</span>
-        <button class="btn btn-sm" onclick="stepZoom(0.5)">+ Acercar</button>
-        <button class="btn btn-sm" onclick="resetZoom()">1× Normal</button>
-      </div>
+      <div id="zoomHint" class="zoom-hint">Pellizca con 2 dedos o toca dos veces para acercar</div>
       <div style="display:flex; gap:8px;">
         <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir link</button>
         <button class="btn btn-primary" id="zoomBuyBtn" style="flex:1.4;" onclick="buyFromZoom()">La quiero</button>
@@ -1802,22 +1798,27 @@
       }
     }
 
-    /* ================= ZOOM ================= */
-    let activeZoomProduct = null, zoomScale = 1, zoomX = 0, zoomY = 0, isDraggingZoom = false, dragStartX = 0, dragStartY = 0, dragMoved = false;
+    /* ================= ZOOM (PINCH 2 DEDOS + DOBLE TOQUE + ARRASTRE) ================= */
+    let activeZoomProduct = null, zoomScale = 1, zoomX = 0, zoomY = 0;
     function applyZoomTransform() {
       const vp = document.getElementById("zoomViewport");
       const img = document.getElementById("zoomImg");
-      if (zoomScale <= 1) { zoomScale = 1; zoomX = 0; zoomY = 0; }
+      const hint = document.getElementById("zoomHint");
+      if (zoomScale <= 1.02) { zoomScale = 1; zoomX = 0; zoomY = 0; }
       else {
-        const maxPan = (vp.clientWidth * (zoomScale - 1)) / 2;
-        zoomX = Math.max(-maxPan, Math.min(maxPan, zoomX));
-        zoomY = Math.max(-maxPan, Math.min(maxPan, zoomY));
+        const maxPanX = (vp.clientWidth * (zoomScale - 1)) / 2;
+        const maxPanY = (vp.clientHeight * (zoomScale - 1)) / 2;
+        zoomX = Math.max(-maxPanX, Math.min(maxPanX, zoomX));
+        zoomY = Math.max(-maxPanY, Math.min(maxPanY, zoomY));
       }
       vp.classList.toggle("is-zoomed", zoomScale > 1);
       img.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
-      document.getElementById("zoomLevelLabel").textContent = `${zoomScale.toFixed(1)}×`;
+      if (hint) {
+        hint.textContent = zoomScale > 1 ? "Arrastra para mover · Toca dos veces para volver" : "Pellizca con 2 dedos o toca dos veces para acercar";
+        hint.classList.toggle("hidden-hint", zoomScale > 1);
+      }
     }
-    function stepZoom(d) { zoomScale = Math.max(1, Math.min(3.5, zoomScale + d)); applyZoomTransform(); }
+    function stepZoom(d) { zoomScale = Math.max(1, Math.min(4, zoomScale + d)); applyZoomTransform(); }
     function resetZoom() { zoomScale = 1; zoomX = 0; zoomY = 0; applyZoomTransform(); }
     function selectZoomPhoto(num) {
       if (!activeZoomProduct) return;
@@ -1866,22 +1867,105 @@
 
     (function initZoomGestures() {
       const vp = document.getElementById("zoomViewport");
+      const pointers = new Map();
+      let dragStartX = 0, dragStartY = 0, downX = 0, downY = 0, moved = false, wasPinching = false;
+      let pinchStartDist = 0, pinchStartScale = 1, pinchStartMidX = 0, pinchStartMidY = 0, pinchStartX = 0, pinchStartY = 0;
+      let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
+
+      function getTwoPointers() {
+        const arr = Array.from(pointers.values());
+        return [arr[0], arr[1]];
+      }
+      function startPinch() {
+        const [a, b] = getTwoPointers();
+        pinchStartDist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+        pinchStartScale = zoomScale;
+        pinchStartMidX = (a.x + b.x) / 2;
+        pinchStartMidY = (a.y + b.y) / 2;
+        pinchStartX = zoomX;
+        pinchStartY = zoomY;
+        wasPinching = true;
+        vp.classList.add("dragging");
+      }
+
       vp.addEventListener("pointerdown", e => {
-        isDraggingZoom = true; dragMoved = false; dragStartX = e.clientX - zoomX; dragStartY = e.clientY - zoomY;
-        vp.setPointerCapture(e.pointerId); if (zoomScale > 1) vp.classList.add("dragging");
+        vp.setPointerCapture(e.pointerId);
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        if (pointers.size === 1) {
+          wasPinching = false; moved = false;
+          downX = e.clientX; downY = e.clientY;
+          dragStartX = e.clientX - zoomX;
+          dragStartY = e.clientY - zoomY;
+          if (zoomScale > 1) vp.classList.add("dragging");
+        } else if (pointers.size === 2) {
+          startPinch();
+        }
       });
+
       vp.addEventListener("pointermove", e => {
-        if (!isDraggingZoom || zoomScale <= 1) return;
-        const nx = e.clientX - dragStartX, ny = e.clientY - dragStartY;
-        if (Math.abs(nx - zoomX) > 3 || Math.abs(ny - zoomY) > 3) dragMoved = true;
-        zoomX = nx; zoomY = ny; applyZoomTransform();
+        if (!pointers.has(e.pointerId)) return;
+        pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+        if (pointers.size === 2) {
+          const [a, b] = getTwoPointers();
+          const dist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+          const midX = (a.x + b.x) / 2;
+          const midY = (a.y + b.y) / 2;
+          zoomScale = Math.max(1, Math.min(4, pinchStartScale * (dist / pinchStartDist)));
+          const ratio = zoomScale / (pinchStartScale || 1);
+          const rect = vp.getBoundingClientRect();
+          const cx = rect.left + rect.width / 2;
+          const cy = rect.top + rect.height / 2;
+          zoomX = (midX - cx) - ((pinchStartMidX - cx) - pinchStartX) * ratio;
+          zoomY = (midY - cy) - ((pinchStartMidY - cy) - pinchStartY) * ratio;
+          applyZoomTransform();
+        } else if (pointers.size === 1 && !wasPinching) {
+          if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) moved = true;
+          if (zoomScale > 1) {
+            vp.classList.add("dragging");
+            zoomX = e.clientX - dragStartX;
+            zoomY = e.clientY - dragStartY;
+            applyZoomTransform();
+          }
+        }
       });
-      vp.addEventListener("pointerup", () => {
-        vp.classList.remove("dragging");
-        if (isDraggingZoom && !dragMoved) { zoomScale = zoomScale === 1 ? 2.2 : 1; zoomX = 0; zoomY = 0; applyZoomTransform(); }
-        isDraggingZoom = false;
-      });
-      vp.addEventListener("wheel", e => { e.preventDefault(); stepZoom(e.deltaY < 0 ? 0.3 : -0.3); }, { passive: false });
+
+      function endPointer(e) {
+        if (!pointers.has(e.pointerId)) return;
+        pointers.delete(e.pointerId);
+        if (pointers.size === 1) {
+          const rem = Array.from(pointers.values())[0];
+          dragStartX = rem.x - zoomX;
+          dragStartY = rem.y - zoomY;
+          return;
+        }
+        if (pointers.size === 0) {
+          vp.classList.remove("dragging");
+          if (!wasPinching && !moved && e.type === "pointerup") {
+            const now = Date.now();
+            if (now - lastTapTime < 300 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 35) {
+              lastTapTime = 0;
+              if (zoomScale > 1.05) {
+                resetZoom();
+              } else {
+                const rect = vp.getBoundingClientRect();
+                const targetScale = 2.5;
+                zoomScale = targetScale;
+                zoomX = (rect.left + rect.width / 2 - e.clientX) * (targetScale - 1);
+                zoomY = (rect.top + rect.height / 2 - e.clientY) * (targetScale - 1);
+                applyZoomTransform();
+              }
+            } else {
+              lastTapTime = now; lastTapX = e.clientX; lastTapY = e.clientY;
+            }
+          }
+          wasPinching = false;
+        }
+      }
+
+      vp.addEventListener("pointerup", endPointer);
+      vp.addEventListener("pointercancel", endPointer);
+      vp.addEventListener("wheel", e => { e.preventDefault(); stepZoom(e.deltaY < 0 ? 0.35 : -0.35); }, { passive: false });
     })();
 
     /* ================= PANEL DUEÑA (SUBIR, EDITAR, CONFIG) ================= */
