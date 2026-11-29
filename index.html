@@ -1487,7 +1487,7 @@
         </svg>
         <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
         <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
-        <input type="file" id="fileUpload" accept="image/*" capture="environment" multiple hidden onchange="onPrimaryFilesChosen(event)" />
+        <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
       </label>
       <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
 
@@ -1603,7 +1603,7 @@
 
       <div class="field">
         <label id="guideLabel">Foto del paquete entregado (opcional)</label>
-        <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
+        <input type="file" id="guideCameraInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
         <label class="upload-zone" for="guideCameraInput" id="guideDropZone" style="margin-bottom:0;">
           <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
@@ -3160,6 +3160,10 @@
       const file = (e.target.files || [])[0];
       e.target.value = "";
       if (!file) return;
+      if (file.type && !file.type.startsWith("image/")) {
+        showToast("Elige una foto (JPG o PNG)");
+        return;
+      }
       if (pendingGuidePreviewUrl) { try { URL.revokeObjectURL(pendingGuidePreviewUrl); } catch (_) {} }
       pendingGuideFile = file;
       pendingGuidePreviewUrl = URL.createObjectURL(file);
@@ -4060,6 +4064,14 @@
         btn.disabled = false;
         renderPendingPhotos();
       }
+    }
+
+    /* En Android 13/14+ accept="image/*" fuerza Photo Picker sin cámara; quitar accept abre el chooser nativo con Cámara + Galería */
+    if (/Android/i.test(navigator.userAgent || "")) {
+      ["fileUpload", "guideCameraInput", "slotFile_img_url", "slotFile_img2_url", "slotFile_img3_url"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.removeAttribute("accept");
+      });
     }
 
     function openUploadModal() {
