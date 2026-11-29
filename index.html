@@ -1591,11 +1591,15 @@
 
       <div class="field">
         <label id="guideLabel">Foto del paquetito entregado (opcional)</label>
+        <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
         <input type="file" id="guideFileInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
-        <label class="upload-zone" for="guideFileInput" id="guideDropZone" style="margin-bottom:0;">
-          <div style="font-weight:800;" id="guideDropTitle">📷 Foto del paquetito entregado</div>
-          <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
-        </label>
+        <div id="guideDropZone">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <label class="btn btn-sm btn-primary" for="guideCameraInput" style="cursor:pointer;">📷 Tomar foto</label>
+            <label class="btn btn-sm" for="guideFileInput" style="cursor:pointer;">🖼️ De galería</label>
+          </div>
+          <div id="guideDropSub" style="font-size:12px; color:var(--ink-muted); font-weight:600; margin-top:6px;">Respaldo visual de seguridad al entregar en persona</div>
+        </div>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
           <img id="guidePreviewImg" alt="Vista previa" />
           <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">
