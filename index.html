@@ -802,8 +802,12 @@
                 <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
               </div>
               <div class="field">
-                <label for="fileUpload2">2.ª foto opcional (detalle, espalda o etiqueta)</label>
+                <label for="fileUpload2">2.ª foto opcional (espalda o detalle)</label>
                 <input type="file" id="fileUpload2" accept="image/*" />
+              </div>
+              <div class="field">
+                <label for="fileUpload3">3.ª foto opcional (etiqueta o detalle extra)</label>
+                <input type="file" id="fileUpload3" accept="image/*" />
               </div>
               <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
             </div>
@@ -1086,9 +1090,10 @@
         </div>
         <button class="btn btn-sm" onclick="closeZoomModal()">Cerrar</button>
       </div>
-      <div id="zoomPhotoTabs" style="display:none; gap:8px; justify-content:center; margin-bottom:10px;">
-        <button class="chip active" id="btnZoomPhoto1" onclick="selectZoomPhoto(1)">Foto 1 (Frente)</button>
-        <button class="chip" id="btnZoomPhoto2" onclick="selectZoomPhoto(2)">Foto 2 (Detalle)</button>
+      <div id="zoomPhotoTabs" style="display:none; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
+        <button class="chip active" id="btnZoomPhoto1" onclick="selectZoomPhoto(1)">Foto 1</button>
+        <button class="chip" id="btnZoomPhoto2" onclick="selectZoomPhoto(2)" hidden>Foto 2</button>
+        <button class="chip" id="btnZoomPhoto3" onclick="selectZoomPhoto(3)" hidden>Foto 3</button>
       </div>
       <div class="zoom-viewport" id="zoomViewport"><img id="zoomImg" src="" alt="Vista ampliada" /></div>
       <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:8px;" hidden></div>
@@ -1169,6 +1174,19 @@
         <div class="field"><label for="origNote">Nota interna (opcional)</label><input type="text" id="origNote" placeholder="Ej. Comprada a..." /></div>
       </div>
       <button class="btn btn-primary" style="width:100%;" onclick="saveProductOrigin()">Guardar origen</button>
+    </div>
+  </div>
+
+  <!-- Modal Gestionar Fotos de Polera (Hasta 3 fotos) -->
+  <div class="modal-backdrop" id="photosModal" role="dialog" aria-modal="true" style="z-index:452;" onclick="if(event.target===this) closePhotosModal()">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Fotos de la prenda (hasta 3)</h3>
+        <button class="btn btn-sm" onclick="closePhotosModal()">Cerrar</button>
+      </div>
+      <div id="photosProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
+      <div id="photosSlotsBox" style="display:flex; flex-direction:column; gap:10px;"></div>
+      <input id="photoSlotInput" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event)" />
     </div>
   </div>
 
@@ -1960,7 +1978,11 @@
       if (!activeZoomProduct) return;
       document.getElementById("btnZoomPhoto1").classList.toggle("active", num === 1);
       document.getElementById("btnZoomPhoto2").classList.toggle("active", num === 2);
-      document.getElementById("zoomImg").src = (num === 2 && activeZoomProduct.img2_url) ? activeZoomProduct.img2_url : activeZoomProduct.img_url;
+      document.getElementById("btnZoomPhoto3").classList.toggle("active", num === 3);
+      let src = activeZoomProduct.img_url;
+      if (num === 2 && activeZoomProduct.img2_url) src = activeZoomProduct.img2_url;
+      if (num === 3 && activeZoomProduct.img3_url) src = activeZoomProduct.img3_url;
+      document.getElementById("zoomImg").src = src;
       resetZoom();
     }
     function openZoomModal(id) {
@@ -1972,9 +1994,15 @@
       document.getElementById("zoomModalSub").textContent = `${p.category} · Talla ${p.size}${meas} · Estado ${p.score}/10 · Bs ${p.price}`;
       document.getElementById("zoomImg").src = p.img_url;
       const tabs = document.getElementById("zoomPhotoTabs");
-      tabs.style.display = p.img2_url ? "flex" : "none";
+      const b2 = document.getElementById("btnZoomPhoto2");
+      const b3 = document.getElementById("btnZoomPhoto3");
+      const hasExtra = !!(p.img2_url || p.img3_url);
+      tabs.style.display = hasExtra ? "flex" : "none";
+      b2.hidden = !p.img2_url;
+      b3.hidden = !p.img3_url;
       document.getElementById("btnZoomPhoto1").classList.add("active");
-      document.getElementById("btnZoomPhoto2").classList.remove("active");
+      b2.classList.remove("active");
+      b3.classList.remove("active");
       const noteBox = document.getElementById("zoomNoteBox");
       noteBox.hidden = !p.note;
       if (p.note) noteBox.textContent = `Detalle: ${p.note}`;
@@ -2304,7 +2332,9 @@
       btn.disabled = true; btn.textContent = "Subiendo fotos...";
       try {
         const secondFile = (document.getElementById("fileUpload2").files || [])[0] || null;
+        const thirdFile = (document.getElementById("fileUpload3").files || [])[0] || null;
         const img2Url = secondFile ? await uploadToStorage(secondFile, "products") : null;
+        const img3Url = thirdFile ? await uploadToStorage(thirdFile, "products") : null;
         const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
         let nextNum = maxCodeNum + 1;
 
@@ -2331,13 +2361,15 @@
             price: Number(document.getElementById("newPrice").value) || 25,
             status: "disponible",
             img_url: imgUrl,
-            img2_url: i === 0 ? img2Url : null
+            img2_url: i === 0 ? img2Url : null,
+            img3_url: i === 0 ? img3Url : null
           };
           const { error } = await sb.from("products").insert(row);
           if (error) throw error;
         }
         document.getElementById("fileUpload").value = "";
         document.getElementById("fileUpload2").value = "";
+        document.getElementById("fileUpload3").value = "";
         document.getElementById("uploadPrimaryLabel").textContent = "Toca para elegir foto(s) del celular";
         document.getElementById("newTitle").value = "";
         document.getElementById("newColor").value = "";
@@ -2445,13 +2477,14 @@
       document.getElementById("adminList").innerHTML = list.length ? list.map(p => {
         const origLabel = getProductOriginLabel(p);
         const origColor = p.source_type === "ocasion" ? "var(--accent)" : (p.bale_id ? "var(--ink-muted)" : "var(--warn)");
+        const photoCount = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
         return `
         <div class="admin-item">
           <div class="admin-item-left">
             <div class="thumb"><img src="${p.img_url}" alt="" /></div>
             <div>
               <strong>${p.code} · ${p.title}</strong>
-              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price}${p.status === "merma" ? " · MERMA" : ""}</div>
+              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price} · ${photoCount}/3 fotos${p.status === "merma" ? " · MERMA" : ""}</div>
               <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
             </div>
           </div>
@@ -2460,6 +2493,7 @@
             <button class="btn btn-sm ${p.status === "reservada" ? "btn-warn" : ""}" onclick="setProductStatusCloud(${p.id}, 'reservada')">Reservada</button>
             <button class="btn btn-sm ${p.status === "vendida" ? "btn-danger" : ""}" onclick="openSaleModal(${p.id})">Vendida</button>
             <button class="btn btn-sm ${p.status === "merma" ? "btn-danger" : ""}" onclick="setProductStatusCloud(${p.id}, 'merma')">Merma</button>
+            <button class="btn btn-sm" onclick="openPhotosModal(${p.id})">Fotos (${photoCount}/3)</button>
             <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">Oferta</button>
             <button class="btn btn-sm" onclick="openOriginModal(${p.id})">Origen</button>
             <button class="btn btn-sm btn-danger" onclick="deleteProductCloud(${p.id})">Borrar</button>
@@ -2467,6 +2501,77 @@
         </div>
       `;
       }).join("") : `<div style="text-align:center; color:var(--ink-muted); padding:16px;">No hay poleras que coincidan.</div>`;
+    }
+
+    let activePhotosProductId = null;
+    let activePhotoSlotKey = "img2_url";
+
+    function openPhotosModal(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      activePhotosProductId = id;
+      document.getElementById("photosProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Bs ${p.price})`;
+      renderPhotosSlots(p);
+      document.getElementById("photosModal").classList.add("open");
+    }
+    function closePhotosModal() { document.getElementById("photosModal").classList.remove("open"); }
+
+    function renderPhotosSlots(p) {
+      const slots = [
+        { key: "img_url", label: "Foto 1 (Principal)", url: p.img_url, canRemove: false },
+        { key: "img2_url", label: "Foto 2 (Espalda / Detalle)", url: p.img2_url, canRemove: true },
+        { key: "img3_url", label: "Foto 3 (Etiqueta / Extra)", url: p.img3_url, canRemove: true }
+      ];
+      document.getElementById("photosSlotsBox").innerHTML = slots.map(s => `
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
+          <div style="width:62px; height:62px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700;">
+            ${s.url ? `<img src="${s.url}" alt="" style="width:100%; height:100%; object-fit:cover; display:block;" />` : "Vacía"}
+          </div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:13.5px; font-weight:800;">${s.label}</div>
+            <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
+              <button type="button" class="btn btn-sm btn-primary" onclick="triggerSlotPhoto('${s.key}')">${s.url ? "Cambiar" : "+ Agregar foto"}</button>
+              ${s.canRemove && s.url ? `<button type="button" class="btn btn-sm btn-danger" onclick="removeSlotPhoto('${s.key}')">Quitar</button>` : ""}
+            </div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function triggerSlotPhoto(slotKey) {
+      activePhotoSlotKey = slotKey;
+      const inp = document.getElementById("photoSlotInput");
+      inp.value = "";
+      inp.click();
+    }
+
+    async function handleSlotPhotoPicked(e) {
+      const file = (e.target.files || [])[0];
+      if (!file || !activePhotosProductId) return;
+      try {
+        showToast("Subiendo foto...");
+        const url = await uploadToStorage(file, "products");
+        const { error } = await sb.from("products").update({ [activePhotoSlotKey]: url }).eq("id", activePhotosProductId);
+        if (error) throw error;
+        await loadOwnerData();
+        const updated = products.find(x => x.id === activePhotosProductId);
+        if (updated) renderPhotosSlots(updated);
+        showToast("Foto guardada");
+      } catch (err) {
+        showToast("Error subiendo foto: " + (err.message || "revisa conexión"));
+      } finally {
+        e.target.value = "";
+      }
+    }
+
+    async function removeSlotPhoto(slotKey) {
+      if (!activePhotosProductId) return;
+      const { error } = await sb.from("products").update({ [slotKey]: null }).eq("id", activePhotosProductId);
+      if (error) { showToast("Error quitando foto"); return; }
+      await loadOwnerData();
+      const updated = products.find(x => x.id === activePhotosProductId);
+      if (updated) renderPhotosSlots(updated);
+      showToast("Foto eliminada");
     }
 
     async function setProductStatusCloud(id, status) {
@@ -2855,7 +2960,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeLogoModal(); }
+      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeLogoModal(); closePhotosModal(); }
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
