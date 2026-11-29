@@ -415,6 +415,25 @@
       padding: 16px; text-align: center; background: var(--surface); box-shadow: var(--neu-in); cursor: pointer; margin-bottom: 14px;
     }
     .upload-zone p { font-size: 13px; color: var(--ink-muted); margin-top: 4px; }
+    .upload-thumbs-row { display: flex; gap: 10px; flex-wrap: wrap; margin: 10px 0 14px; }
+    .upload-thumb-item {
+      position: relative; width: 72px; height: 72px; border-radius: 12px; overflow: hidden;
+      background: var(--surface-alt); box-shadow: var(--neu-out); cursor: pointer;
+      border: 2px solid var(--ok); transition: opacity 150ms var(--ease-out), filter 150ms var(--ease-out), border-color 150ms var(--ease-out);
+    }
+    .upload-thumb-item.unchecked { opacity: 0.42; filter: grayscale(0.7); border-color: var(--border); }
+    .upload-thumb-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .upload-thumb-check {
+      position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%;
+      background: var(--ok); color: #fff; border: 2px solid var(--surface);
+      display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 900;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.28);
+    }
+    .upload-thumb-item.unchecked .upload-thumb-check { background: var(--surface); color: var(--ink-muted); }
+    .upload-thumb-tag {
+      position: absolute; left: 0; right: 0; bottom: 0; font-size: 9.5px; font-weight: 800;
+      text-align: center; background: rgba(15,23,42,0.72); color: #fff; padding: 2px 3px;
+    }
 
     .admin-list { display: flex; flex-direction: column; gap: 12px; }
     .admin-item {
@@ -723,15 +742,16 @@
         <div class="admin-grid">
           <div>
             <div class="panel-box">
-              <h2>1. Subir poleras al catálogo</h2>
-              <label class="upload-zone" for="fileUpload">
+              <h2>1. Subir polera al catálogo</h2>
+              <label class="upload-zone" for="fileUpload" id="uploadDropZone">
                 <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
                 </svg>
-                <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">Toca para elegir foto(s) del celular</div>
-                <p>Se comprimen automáticamente para subir rápido</p>
+                <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
+                <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
                 <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
               </label>
+              <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
 
               <div class="field">
                 <label>¿De dónde viene esta polera?</label>
@@ -800,14 +820,6 @@
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div class="field"><label for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
                 <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
-              </div>
-              <div class="field">
-                <label for="fileUpload2">2.ª foto opcional (espalda o detalle)</label>
-                <input type="file" id="fileUpload2" accept="image/*" />
-              </div>
-              <div class="field">
-                <label for="fileUpload3">3.ª foto opcional (etiqueta o detalle extra)</label>
-                <input type="file" id="fileUpload3" accept="image/*" />
               </div>
               <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
             </div>
@@ -2136,10 +2148,70 @@
     let uploadSourceType = "fardo";
     let activeOriginProductId = null;
     let originModalType = "fardo";
+    let pendingPhotos = []; // [{ file, previewUrl, checked }]
+
+    function renderPendingPhotos() {
+      const row = document.getElementById("uploadThumbsRow");
+      const lbl = document.getElementById("uploadPrimaryLabel");
+      const btn = document.getElementById("btnPublishProduct");
+      const checkedCount = pendingPhotos.filter(x => x.checked).length;
+
+      if (!pendingPhotos.length) {
+        row.hidden = true;
+        row.innerHTML = "";
+        lbl.textContent = "+ Agregar foto del celular (0/3)";
+        if (btn && !btn.disabled) btn.textContent = "Publicar en el catálogo";
+        return;
+      }
+
+      row.hidden = false;
+      let firstCheckedMarked = false;
+      row.innerHTML = pendingPhotos.map((item, idx) => {
+        let isMain = false;
+        if (item.checked && !firstCheckedMarked) { isMain = true; firstCheckedMarked = true; }
+        return `
+          <div class="upload-thumb-item ${item.checked ? "" : "unchecked"}" onclick="togglePendingPhoto(${idx})" title="${item.checked ? "Toca para desmarcar esta foto" : "Toca para volver a incluirla"}">
+            <img src="${item.previewUrl}" alt="Foto ${idx + 1}" />
+            <span class="upload-thumb-check" aria-hidden="true">${item.checked ? "✓" : ""}</span>
+            ${isMain ? `<span class="upload-thumb-tag">Principal</span>` : ""}
+          </div>
+        `;
+      }).join("");
+
+      lbl.textContent = pendingPhotos.length < 3
+        ? `+ Agregar otra foto (${pendingPhotos.length}/3)`
+        : `Máximo 3 fotos cargadas (${checkedCount} con ✓)`;
+      if (btn && !btn.disabled) {
+        btn.textContent = checkedCount
+          ? `Publicar en el catálogo (${checkedCount} ${checkedCount === 1 ? "foto" : "fotos"})`
+          : "Marca al menos 1 foto con ✓";
+      }
+    }
+
+    function togglePendingPhoto(idx) {
+      if (!pendingPhotos[idx]) return;
+      pendingPhotos[idx].checked = !pendingPhotos[idx].checked;
+      renderPendingPhotos();
+    }
+
+    function clearPendingPhotos() {
+      pendingPhotos.forEach(item => { try { URL.revokeObjectURL(item.previewUrl); } catch (_) {} });
+      pendingPhotos = [];
+      renderPendingPhotos();
+    }
 
     function onPrimaryFilesChosen(e) {
-      const n = e.target.files.length;
-      document.getElementById("uploadPrimaryLabel").textContent = n ? `${n} foto(s) lista(s) para subir` : "Toca para elegir foto(s) del celular";
+      const incoming = Array.from(e.target.files || []);
+      if (!incoming.length) return;
+      for (const file of incoming) {
+        if (pendingPhotos.length >= 3) {
+          showToast("Máximo 3 fotos por polera (desmarca una si no la quieres)");
+          break;
+        }
+        pendingPhotos.push({ file, previewUrl: URL.createObjectURL(file), checked: true });
+      }
+      e.target.value = "";
+      renderPendingPhotos();
     }
 
     function setQuickPrice(v) {
@@ -2303,8 +2375,8 @@
     }
 
     async function publishNewProducts() {
-      const files = Array.from(document.getElementById("fileUpload").files || []);
-      if (!files.length) { showToast("Elige al menos 1 foto primero"); return; }
+      const selected = pendingPhotos.filter(x => x.checked);
+      if (!selected.length) { showToast("Agrega y deja marcada con ✓ al menos 1 foto"); return; }
 
       let selectedBaleId = null;
       let unitCostBs = 0;
@@ -2329,48 +2401,42 @@
       }
 
       const btn = document.getElementById("btnPublishProduct");
-      btn.disabled = true; btn.textContent = "Subiendo fotos...";
+      btn.disabled = true; btn.textContent = `Subiendo ${selected.length} foto(s)...`;
       try {
-        const secondFile = (document.getElementById("fileUpload2").files || [])[0] || null;
-        const thirdFile = (document.getElementById("fileUpload3").files || [])[0] || null;
-        const img2Url = secondFile ? await uploadToStorage(secondFile, "products") : null;
-        const img3Url = thirdFile ? await uploadToStorage(thirdFile, "products") : null;
-        const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
-        let nextNum = maxCodeNum + 1;
-
-        for (let i = 0; i < files.length; i++) {
-          const imgUrl = await uploadToStorage(files[i], "products");
-          const code = "#" + String(nextNum++).padStart(3, "0");
-          const category = document.getElementById("newCat").value;
-          const color = document.getElementById("newColor").value.trim();
-          const title = document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`;
-          const row = {
-            code,
-            bale_id: selectedBaleId,
-            source_type: uploadSourceType,
-            unit_cost_bs: unitCostBs,
-            source_note: sourceNote,
-            category,
-            color,
-            title,
-            size: document.getElementById("newSize").value,
-            width_cm: Number(document.getElementById("newWidthCm").value) || null,
-            length_cm: Number(document.getElementById("newLengthCm").value) || null,
-            score: Number(document.getElementById("newCondScore").value) || 9,
-            note: document.getElementById("newCondNote").value.trim(),
-            price: Number(document.getElementById("newPrice").value) || 25,
-            status: "disponible",
-            img_url: imgUrl,
-            img2_url: i === 0 ? img2Url : null,
-            img3_url: i === 0 ? img3Url : null
-          };
-          const { error } = await sb.from("products").insert(row);
-          if (error) throw error;
+        const uploadedUrls = [];
+        for (let i = 0; i < selected.length && i < 3; i++) {
+          uploadedUrls.push(await uploadToStorage(selected[i].file, "products"));
         }
+        const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
+        const code = "#" + String(maxCodeNum + 1).padStart(3, "0");
+        const category = document.getElementById("newCat").value;
+        const color = document.getElementById("newColor").value.trim();
+        const title = document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`;
+        const row = {
+          code,
+          bale_id: selectedBaleId,
+          source_type: uploadSourceType,
+          unit_cost_bs: unitCostBs,
+          source_note: sourceNote,
+          category,
+          color,
+          title,
+          size: document.getElementById("newSize").value,
+          width_cm: Number(document.getElementById("newWidthCm").value) || null,
+          length_cm: Number(document.getElementById("newLengthCm").value) || null,
+          score: Number(document.getElementById("newCondScore").value) || 9,
+          note: document.getElementById("newCondNote").value.trim(),
+          price: Number(document.getElementById("newPrice").value) || 25,
+          status: "disponible",
+          img_url: uploadedUrls[0],
+          img2_url: uploadedUrls[1] || null,
+          img3_url: uploadedUrls[2] || null
+        };
+        const { error } = await sb.from("products").insert(row);
+        if (error) throw error;
+
         document.getElementById("fileUpload").value = "";
-        document.getElementById("fileUpload2").value = "";
-        document.getElementById("fileUpload3").value = "";
-        document.getElementById("uploadPrimaryLabel").textContent = "Toca para elegir foto(s) del celular";
+        clearPendingPhotos();
         document.getElementById("newTitle").value = "";
         document.getElementById("newColor").value = "";
         document.getElementById("newCondNote").value = "";
@@ -2381,11 +2447,12 @@
           document.getElementById("newSourceNote").value = "";
         }
         await loadOwnerData();
-        showToast(`${files.length} polera(s) publicada(s)`);
+        showToast(`Polera ${code} publicada con ${uploadedUrls.length} foto(s)`);
       } catch (err) {
         showToast("Error al subir: " + (err.message || "revisa conexión"));
       } finally {
-        btn.disabled = false; btn.textContent = "Publicar en el catálogo";
+        btn.disabled = false;
+        renderPendingPhotos();
       }
     }
 
