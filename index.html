@@ -653,7 +653,7 @@
       </button>
       <div class="brand">
         <div class="logo-wrap">
-          <div class="logo-box" id="headerLogo">
+          <div class="logo-box" id="headerLogo" onclick="onLogoSecretTap()">
             <img src="logo.jpg" alt="Logo oficial Closet de Lucas" />
           </div>
         </div>
@@ -1019,15 +1019,15 @@
     </button>
   </nav>
 
-  <!-- Modal Login Dueña -->
-  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" onclick="if(event.target===this) closeLoginModal()">
+  <!-- Modal Login Dueña (hidden + disabled cuando cerrado para que iOS Safari no dispare Face ID) -->
+  <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" hidden onclick="if(event.target===this) closeLoginModal()">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Acceso Panel Dueña</h3>
         <button class="btn btn-sm" onclick="closeLoginModal()">Cerrar</button>
       </div>
-      <div class="field"><label for="loginEmail">Correo electrónico</label><input type="email" id="loginEmail" placeholder="tu-correo@gmail.com" /></div>
-      <div class="field"><label for="loginPass">Contraseña</label><input type="password" id="loginPass" placeholder="••••••••" /></div>
+      <div class="field"><label for="loginEmail">Correo electrónico</label><input type="email" id="loginEmail" placeholder="tu-correo@gmail.com" disabled autocomplete="username" /></div>
+      <div class="field"><label for="loginPass">Contraseña</label><input type="password" id="loginPass" placeholder="••••••••" disabled autocomplete="current-password" /></div>
       <div id="loginError" class="eco-alert danger" hidden></div>
       <button class="btn btn-primary" id="btnLoginSubmit" style="width:100%;" onclick="submitOwnerLogin()">Ingresar al Panel</button>
     </div>
@@ -1614,16 +1614,37 @@
       }
     }
 
+    let logoTapCount = 0, logoTapTimer = null;
+    function onLogoSecretTap() {
+      logoTapCount++;
+      clearTimeout(logoTapTimer);
+      if (logoTapCount >= 5) {
+        logoTapCount = 0;
+        openOwnerEntry();
+        return;
+      }
+      logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 1600);
+    }
+
     function openOwnerEntry() {
       if (currentUser) { switchView("admin"); return; }
+      const modal = document.getElementById("loginModal");
+      document.getElementById("loginEmail").disabled = false;
+      document.getElementById("loginPass").disabled = false;
       document.getElementById("loginError").hidden = true;
-      document.getElementById("loginModal").classList.add("open");
+      modal.hidden = false;
+      modal.classList.add("open");
       startLockCountdown();
     }
     function closeLoginModal() {
       clearInterval(lockCountdownTimer);
       lockCountdownTimer = null;
-      document.getElementById("loginModal").classList.remove("open");
+      const modal = document.getElementById("loginModal");
+      modal.classList.remove("open");
+      modal.hidden = true;
+      document.getElementById("loginEmail").disabled = true;
+      document.getElementById("loginPass").disabled = true;
+      document.getElementById("loginPass").value = "";
     }
 
     async function submitOwnerLogin() {
@@ -3359,7 +3380,13 @@
         document.getElementById("ownerBar").hidden = false;
       }
       await loadPublicData();
-      if (currentUser) await loadOwnerData();
+      if (currentUser) {
+        await loadOwnerData();
+        const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+        if (isStandalone && !(window.location.hash || "").startsWith("#polera-")) {
+          switchView("admin");
+        }
+      }
     })();
   </script>
 </body>
