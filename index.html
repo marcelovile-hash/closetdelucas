@@ -1109,6 +1109,7 @@
         </div>
         <div style="margin-top:8px;"><button class="btn btn-sm" onclick="downloadQr()">Descargar QR para tu app del banco</button></div>
       </div>
+      <div id="holdTimer" hidden style="text-align:center; font-weight:800; font-size:13px; color:var(--accent); padding:8px 10px; border-radius:10px; box-shadow:var(--neu-in); margin-bottom:10px;" role="status" aria-live="polite"></div>
       <div class="wa-preview" id="modalMsg"></div>
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
@@ -1487,6 +1488,95 @@
     let isBagCheckoutMode = false;
     let toastTimer = null;
 
+    /* ---- Reserva temporal del carrito (20 min) + carrito que sobrevive a recargas ---- */
+    let heldIds = new Set();
+    let holdExpiresAt = 0;
+    let holdTimerInt = null;
+    const PUBLIC_COLS = "id,code,bale_id,category,color,title,size,width_cm,length_cm,score,note,price,old_price,status,img_url,img2_url,img3_url,created_at";
+
+    function newToken() {
+      const a = new Uint8Array(16);
+      window.crypto.getRandomValues(a);
+      return Array.from(a, b => b.toString(16).padStart(2, "0")).join("");
+    }
+    function getHoldToken() {
+      try {
+        let t = localStorage.getItem("cdl_hold_token");
+        if (!t || t.length < 16) { t = newToken(); localStorage.setItem("cdl_hold_token", t); }
+        return t;
+      } catch (_) {
+        window.__cdlTok = window.__cdlTok || newToken();
+        return window.__cdlTok;
+      }
+    }
+    function persistBag() {
+      try { localStorage.setItem("cdl_bag", JSON.stringify({ b: bagIds, h: [...heldIds], t: Date.now() })); } catch (_) {}
+    }
+    function restoreBag() {
+      try {
+        const d = JSON.parse(localStorage.getItem("cdl_bag") || "null");
+        if (!d || !Array.isArray(d.b) || Date.now() - (d.t || 0) > 6 * 3600 * 1000) return;
+        bagIds = d.b.map(Number).filter(Boolean);
+        heldIds = new Set((d.h || []).map(Number).filter(Boolean));
+      } catch (_) {}
+    }
+    function setHoldTimer(ts) {
+      clearInterval(holdTimerInt);
+      holdExpiresAt = ts || 0;
+      const el = document.getElementById("holdTimer");
+      if (!el) return;
+      if (!ts) { el.hidden = true; return; }
+      const tick = () => {
+        const left = holdExpiresAt - Date.now();
+        if (left <= 0) {
+          el.textContent = "⏳ Tu reserva temporal venció. Si nadie más la tomó, aún puedes enviar tu pago.";
+          clearInterval(holdTimerInt);
+          return;
+        }
+        const m = Math.floor(left / 60000), s = Math.floor((left % 60000) / 1000);
+        el.textContent = `⏳ Prendas apartadas para ti: ${m}:${String(s).padStart(2, "0")}`;
+      };
+      el.hidden = false;
+      tick();
+      holdTimerInt = setInterval(tick, 1000);
+    }
+    async function holdBag() {
+      const ids = bagIds.slice();
+      if (!ids.length) return;
+      try {
+        const { data, error } = await sb.rpc("hold_cart", { p_ids: ids, p_token: getHoldToken(), p_minutes: 20 });
+        if (error || !data || !data.ok) { setHoldTimer(0); return; }   // sin reserva temporal: el flujo sigue como antes
+        heldIds = new Set((data.held_ids || []).map(Number));
+        products.forEach(p => { if (heldIds.has(Number(p.id))) p.status = "reservada"; });
+        const gone = (data.unavailable_ids || []).map(Number);
+        if (gone.length) {
+          const codes = gone.map(id => (products.find(p => Number(p.id) === id) || {}).code || id).join(", ");
+          bagIds = bagIds.filter(id => !gone.includes(Number(id)));
+          showToast(`Ya no está disponible: ${codes}.`);
+          await loadPublicData();
+          if (!bagIds.length) { closeModal(); return; }
+          openBagCheckout(true);
+        }
+        setHoldTimer(new Date(data.expires_at).getTime());
+        renderClient();
+      } catch (_) { setHoldTimer(0); }
+    }
+    function releaseHold() {
+      setHoldTimer(0);
+      if (!heldIds.size) return;
+      heldIds = new Set();
+      persistBag();
+      sb.rpc("release_cart", { p_token: getHoldToken() }).then(() => loadPublicData()).catch(() => {});
+    }
+    /* Revisa el resultado de una escritura en Supabase: si falló, avisa y corta (antes quedaba a medias en silencio) */
+    function dbCheck(res, what) {
+      if (res && res.error) {
+        showToast(`Error ${what}: ${res.error.message || "revisa tu conexión"}`);
+        throw res.error;
+      }
+      return res;
+    }
+
     function showToast(text) {
       const toast = document.getElementById("toast");
       document.getElementById("toastText").textContent = text;
@@ -1556,7 +1646,7 @@
     async function loadPublicData() {
       const [{ data: cfg }, { data: prods }] = await Promise.all([
         sb.from("store_config").select("*").eq("id", 1).maybeSingle(),
-        sb.from("products").select("*").order("id", { ascending: false })
+        sb.from("products").select(currentUser ? "*" : PUBLIC_COLS).order("id", { ascending: false })
       ]);
       if (cfg) {
         storeConfig = { ...storeConfig, ...cfg };
@@ -1905,7 +1995,7 @@
         const badgeLabel = p.status === "disponible" ? "Disponible" : p.status === "reservada" ? "Reservada" : "Vendida";
         const isSold = p.status === "vendida";
         const isAvail = p.status === "disponible";
-        const isRes = p.status === "reservada";
+        const isRes = p.status === "reservada" && !heldIds.has(Number(p.id));
         const inBag = bagIds.includes(p.id);
         const scoreColor = p.score >= 9 ? "var(--ok)" : p.score >= 7 ? "var(--ink)" : "var(--warn)";
         const measureText = (p.width_cm && p.length_cm) ? `${p.width_cm}×${p.length_cm} cm` : "";
@@ -1972,7 +2062,11 @@
     function updateBagBar() {
       const bar = document.getElementById("bagBar");
       const isClient = !document.getElementById("viewClient").hidden;
-      bagIds = bagIds.filter(id => { const p = products.find(x => x.id === id); return p && p.status === "disponible"; });
+      bagIds = bagIds.filter(id => {
+        const p = products.find(x => x.id === id);
+        return p && (p.status === "disponible" || (p.status === "reservada" && heldIds.has(Number(p.id))));
+      });
+      persistBag();
       const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
       const count = items.length;
       const total = items.reduce((s, p) => s + Number(p.price), 0);
@@ -2036,7 +2130,7 @@
       document.getElementById("waModal").classList.add("open");
     }
 
-    function openBagCheckout() {
+    function openBagCheckout(skipHold) {
       const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
       if (!items.length) { showToast("Tu carrito está vacío. Elige una polera primero."); return; }
       isBagCheckoutMode = true;
@@ -2062,6 +2156,8 @@
         : `Envía tu pedido por WhatsApp al ${storeConfig.phone} para confirmar y coordinar el pago.`;
       resetCheckoutConsent();
       document.getElementById("waModal").classList.add("open");
+      // Aparta las prendas 20 min mientras el cliente paga (solo si hay QR para pagar)
+      if (!skipHold) { if (qrVisible) holdBag(); else setHoldTimer(0); }
     }
 
     function removeFromBagInModal(id) {
@@ -2360,27 +2456,18 @@
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
       if (!confirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas y se sumarán a Económico.`)) return;
+      // Todo ocurre en el servidor en un solo paso (función confirm_order): una sola vez, con el precio que vio el cliente
       try {
-        const ids = Array.isArray(o.product_ids) ? o.product_ids : [];
-        const activeBale = getActiveBale();
-        for (const pid of ids) {
-          const p = products.find(x => Number(x.id) === Number(pid));
-          await sb.from("products").update({ status: "vendida" }).eq("id", pid);
-          if (p) {
-            const isOc = p.source_type === "ocasion";
-            await sb.from("sales").insert({
-              product_id: p.id,
-              bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
-              source_type: isOc ? "ocasion" : "fardo",
-              unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
-              category: p.category,
-              sold_price: Number(p.price) || 0,
-              pay_method: "QR"
-            });
-          }
-        }
-        await sb.from("orders").update({ status: "confirmado", resolved_at: new Date().toISOString() }).eq("id", o.id);
+        const { data, error } = await sb.rpc("confirm_order", { p_order_id: o.id });
+        if (error) throw error;
         await loadOwnerData();
+        if (!data || !data.ok) {
+          showToast(data && data.reason === "ya_resuelto" ? "Este pedido ya estaba resuelto (no se duplicó nada)." : "No se pudo confirmar el pedido.");
+          return;
+        }
+        if (data.skipped && data.skipped.length) {
+          alert(`Pedido confirmado, pero estas prendas ya no estaban para vender: ${data.skipped.join(", ")}.\n\nRevisa si hay que devolver ese dinero al cliente.`);
+        }
         showToast(`Pedido de ${o.customer_name} confirmado (Bs ${o.total_bs})`);
       } catch (err) {
         showToast("Error confirmando pedido: " + (err.message || "revisa conexión"));
@@ -2392,13 +2479,10 @@
       if (!o) return;
       if (!confirm(`¿Rechazar el pedido de ${o.customer_name} y liberar sus prendas de vuelta a Disponible?`)) return;
       try {
-        const ids = Array.isArray(o.product_ids) ? o.product_ids : [];
-        if (ids.length) {
-          await sb.from("products").update({ status: "disponible" }).in("id", ids).eq("status", "reservada");
-        }
-        await sb.from("orders").update({ status: "rechazado", resolved_at: new Date().toISOString() }).eq("id", o.id);
+        const { data, error } = await sb.rpc("reject_order", { p_order_id: o.id });
+        if (error) throw error;
         await loadOwnerData();
-        showToast(`Pedido liberado: prendas disponibles de nuevo`);
+        showToast(data && data.ok ? `Pedido liberado: prendas disponibles de nuevo` : "Este pedido ya estaba resuelto.");
       } catch (err) {
         showToast("Error liberando pedido: " + (err.message || "revisa conexión"));
       }
@@ -2437,7 +2521,8 @@
             p_customer_name: custName,
             p_customer_phone: custPhone,
             p_customer_city: custCity,
-            p_product_ids: itemIds
+            p_product_ids: itemIds,
+            p_token: getHoldToken()
           });
           rpcRes = r.data; rpcErr = r.error;
         } catch (e) {
@@ -2463,6 +2548,8 @@
             selectedItems = selectedItems.filter(p => resIds.includes(Number(p.id)));
           }
           products.forEach(p => { if (resIds.includes(Number(p.id))) p.status = "reservada"; });
+          heldIds = new Set();   // ya son un pedido: la reserva temporal pasó a pedido
+          setHoldTimer(0);
           if (isBagCheckoutMode) bagIds = [];
           renderClient();
         } else {
@@ -3385,29 +3472,31 @@
     }
 
     async function setProductStatusCloud(id, status) {
-      await sb.from("products").update({ status }).eq("id", id);
+      try { dbCheck(await sb.from("products").update({ status }).eq("id", id), "cambiando estado"); } catch (_) { return; }
       await loadOwnerData();
     }
 
     async function toggleOfferCloud(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
-      if (p.old_price) {
-        await sb.from("products").update({ price: p.old_price, old_price: null }).eq("id", id);
-      } else {
-        const newPrice = prompt(`Precio actual: Bs ${p.price}. ¿A qué precio de oferta la pones?`, String(Math.max(15, Number(p.price) - 10)));
-        if (!newPrice) return;
-        const val = Number(newPrice);
-        if (val > 0 && val < Number(p.price)) {
-          await sb.from("products").update({ old_price: p.price, price: val }).eq("id", id);
+      try {
+        if (p.old_price) {
+          dbCheck(await sb.from("products").update({ price: p.old_price, old_price: null }).eq("id", id), "quitando oferta");
+        } else {
+          const newPrice = prompt(`Precio actual: Bs ${p.price}. ¿A qué precio de oferta la pones?`, String(Math.max(15, Number(p.price) - 10)));
+          if (!newPrice) return;
+          const val = Number(newPrice);
+          if (val > 0 && val < Number(p.price)) {
+            dbCheck(await sb.from("products").update({ old_price: p.price, price: val }).eq("id", id), "poniendo oferta");
+          }
         }
-      }
+      } catch (_) { return; }
       await loadOwnerData();
     }
 
     async function deleteProductCloud(id) {
       if (!confirm("¿Seguro que quieres borrar esta polera?")) return;
-      await sb.from("products").delete().eq("id", id);
+      try { dbCheck(await sb.from("products").delete().eq("id", id), "borrando polera"); } catch (_) { return; }
       await loadOwnerData();
       showToast("Polera eliminada");
     }
@@ -3416,7 +3505,7 @@
       const soldIds = products.filter(p => p.status === "vendida").map(p => p.id);
       if (!soldIds.length) { showToast("No hay vendidas para limpiar"); return; }
       if (!confirm(`¿Quitar ${soldIds.length} polera(s) vendida(s) del catálogo? (Tus ventas quedan guardadas en Económico)`)) return;
-      await sb.from("products").delete().in("id", soldIds);
+      try { dbCheck(await sb.from("products").delete().in("id", soldIds), "limpiando vendidas"); } catch (_) { return; }
       await loadOwnerData();
       showToast("Vendidas limpiadas del catálogo");
     }
@@ -3727,16 +3816,29 @@
       const realPrice = Math.max(0, Number(document.getElementById("saleRealPrice").value) || Number(p.price));
       const isOc = p.source_type === "ocasion";
       const activeBale = getActiveBale();
-      await sb.from("products").update({ status: "vendida" }).eq("id", p.id);
-      await sb.from("sales").insert({
-        product_id: p.id,
-        bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
-        source_type: isOc ? "ocasion" : "fardo",
-        unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
-        category: p.category,
-        sold_price: realPrice,
-        pay_method: selectedPayMethod
-      });
+      try {
+        // Solo pasa a vendida si NO lo estaba ya (evita registrar la misma venta dos veces)
+        const up = dbCheck(await sb.from("products").update({ status: "vendida" }).eq("id", p.id).neq("status", "vendida").select("id"), "registrando venta");
+        if (!up.data || !up.data.length) {
+          showToast(`${p.code} ya estaba registrada como vendida.`);
+          closeSaleModal();
+          await loadOwnerData();
+          return;
+        }
+        const ins = await sb.from("sales").insert({
+          product_id: p.id,
+          bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
+          source_type: isOc ? "ocasion" : "fardo",
+          unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
+          category: p.category,
+          sold_price: realPrice,
+          pay_method: selectedPayMethod
+        });
+        if (ins.error) {
+          await sb.from("products").update({ status: p.status }).eq("id", p.id);   // deshacer: la venta no quedó guardada
+          dbCheck(ins, "guardando la venta");
+        }
+      } catch (_) { return; }
       closeSaleModal();
       await loadOwnerData();
       showToast(`Venta ${p.code} registrada: Bs ${realPrice} (${selectedPayMethod})`);
@@ -3762,7 +3864,7 @@
       a.click();
     }
 
-    function closeModal() { document.getElementById("waModal").classList.remove("open"); }
+    function closeModal() { document.getElementById("waModal").classList.remove("open"); releaseHold(); }
     function openDeepLinkedProduct() {
       const h = (window.location.hash || "").replace("#", "");
       if (h === "admin") { openOwnerEntry(); return; }
@@ -3792,6 +3894,7 @@
     });
 
     (async function boot() {
+      restoreBag();
       const { data: { session } } = await sb.auth.getSession();
       if (session && session.user) {
         currentUser = session.user;
