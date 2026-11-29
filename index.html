@@ -717,6 +717,27 @@
                 <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
               </label>
 
+              <div class="field">
+                <label>¿De dónde viene esta polera?</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+                  <button type="button" class="chip active" id="srcBtnFardo" onclick="setUploadSource('fardo')">De un Fardo</button>
+                  <button type="button" class="chip" id="srcBtnOcasion" onclick="setUploadSource('ocasion')">De Ocasión (suelta)</button>
+                </div>
+              </div>
+              <div id="srcFardoBox" class="field">
+                <label for="newBaleSelect">Fardo al que pertenece</label>
+                <div style="display:flex; gap:8px; align-items:center;">
+                  <select id="newBaleSelect" style="flex:1;"></select>
+                  <button type="button" class="btn btn-sm" onclick="openNewBaleModal()">+ Nuevo</button>
+                </div>
+              </div>
+              <div id="srcOcasionBox" hidden>
+                <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
+                  <div class="field"><label for="newUnitCost">Costo de compra (Bs)</label><input type="number" id="newUnitCost" placeholder="Ej. 20" min="0" /></div>
+                  <div class="field"><label for="newSourceNote">Nota interna (opcional)</label><input type="text" id="newSourceNote" placeholder="Ej. Comprada a..." /></div>
+                </div>
+              </div>
+
               <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
                 <div class="field"><label for="newTitle">Nombre / Marca</label><input type="text" id="newTitle" placeholder="Ej. Polera Nike" /></div>
                 <div class="field"><label for="newColor">Color</label><input type="text" id="newColor" placeholder="Ej. Negra" /></div>
@@ -735,7 +756,19 @@
                     <option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option>
                   </select>
                 </div>
-                <div class="field"><label for="newPrice">Precio (Bs)</label><input type="number" id="newPrice" value="45" /></div>
+                <div class="field"><label for="newPrice">Precio de venta (Bs)</label><input type="number" id="newPrice" value="25" /></div>
+              </div>
+              <div class="field">
+                <label>Precio rápido (1 toque)</label>
+                <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                  <button type="button" class="chip" onclick="setQuickPrice(8)">Bs 8</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(10)">Bs 10</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(15)">Bs 15</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(20)">Bs 20</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(25)">Bs 25</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(30)">Bs 30</button>
+                  <button type="button" class="chip" onclick="setQuickPrice(35)">Bs 35</button>
+                </div>
               </div>
               <div class="field">
                 <label for="newCondScore">Estado de la prenda (1 al 10)</label>
@@ -817,23 +850,38 @@
 
       <!-- ================= PESTAÑA ECONÓMICO / GANANCIAS ================= -->
       <div id="adminTabEco" hidden>
-        <div class="eco-progress-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-            <strong id="ecoBaleHeadline" style="font-family:var(--font-head); font-size:16px;">Fardo actual</strong>
-            <span id="ecoRecoveryPct" class="size-pill tabular">0 %</span>
+        <div class="panel-box" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">Arqueo Mensual (Fardos + Ocasión)</h2>
+            <select id="ecoMonthSelect" onchange="renderMonthlySummary()" style="width:auto; min-width:160px; padding:8px 12px;"></select>
           </div>
-          <div class="eco-progress-track"><div class="eco-progress-fill" id="ecoProgressFill" style="width:0%;"></div></div>
-          <div id="ecoRecoveryText" style="font-size:13.5px; font-weight:700;"></div>
+          <div id="ecoMonthlyBox"></div>
         </div>
 
-        <div class="eco-kpi-grid tabular" id="ecoKpiGrid"></div>
-        <div id="ecoAlertsBox"></div>
+        <div id="ecoEmptyBaleBox" class="panel-box" style="text-align:center; margin-bottom:14px;" hidden>
+          <p style="margin:0 0 10px; color:var(--ink-muted); font-weight:700;">Todavía no registraste ningún fardo. Abre el primero para seguir su recuperación.</p>
+          <button class="btn btn-primary" onclick="openNewBaleModal()">+ Abrir Fardo 01</button>
+        </div>
+
+        <div id="ecoActiveBaleSection">
+          <div class="eco-progress-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+              <strong id="ecoBaleHeadline" style="font-family:var(--font-head); font-size:16px;">Fardo actual</strong>
+              <span id="ecoRecoveryPct" class="size-pill tabular">0 %</span>
+            </div>
+            <div class="eco-progress-track"><div class="eco-progress-fill" id="ecoProgressFill" style="width:0%;"></div></div>
+            <div id="ecoRecoveryText" style="font-size:13.5px; font-weight:700;"></div>
+          </div>
+
+          <div class="eco-kpi-grid tabular" id="ecoKpiGrid"></div>
+          <div id="ecoAlertsBox"></div>
+        </div>
 
         <div class="admin-grid">
           <div>
             <div class="panel-box">
               <h2>Datos del Fardo actual</h2>
-              <div class="field"><label for="baleName">Nombre del fardo</label><input type="text" id="baleName" /></div>
+              <div class="field"><label for="baleName">Código / Nombre del fardo</label><input type="text" id="baleName" /></div>
               <div class="field"><label for="baleSupplier">Proveedor / Calidad</label><input type="text" id="baleSupplier" /></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
                 <div class="field"><label for="baleCost">Costo fardo (Bs)</label><input type="number" id="baleCost" /></div>
@@ -847,12 +895,17 @@
               <div id="baleQuickPreview" style="font-size:13px; font-weight:700; color:var(--ink-muted); padding:10px; border-radius:10px; box-shadow:var(--neu-in); margin-bottom:10px;"></div>
               <div style="display:flex; gap:8px; flex-wrap:wrap;">
                 <button class="btn btn-primary" style="flex:1;" onclick="saveActiveBale()">Guardar fardo</button>
-                <button class="btn" onclick="startNewBale()">+ Abrir nuevo fardo</button>
+                <button class="btn" onclick="openNewBaleModal()">+ Abrir nuevo fardo</button>
               </div>
             </div>
 
             <div class="panel-box">
-              <h2>Cuadre de caja (QR vs Efectivo)</h2>
+              <h2>Ventas del fardo por gama de precio</h2>
+              <div class="eco-table-wrap" id="ecoTierRanking"></div>
+            </div>
+
+            <div class="panel-box">
+              <h2>Cuadre de caja del fardo (QR vs Efectivo)</h2>
               <div id="ecoCashBox"></div>
             </div>
           </div>
@@ -1056,6 +1109,57 @@
     </div>
   </div>
 
+  <!-- Modal Nuevo Fardo Correlativo (NN-MM-AA) -->
+  <div class="modal-backdrop" id="newBaleModal" role="dialog" aria-modal="true" style="z-index:450;" onclick="if(event.target===this) closeNewBaleModal()">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Abrir nuevo fardo</h3>
+        <button class="btn btn-sm" onclick="closeNewBaleModal()">Cerrar</button>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
+        <div class="field"><label for="nbNum">Fardo N.º (correlativo)</label><input type="number" id="nbNum" min="1" oninput="updateNewBaleCodePreview()" /></div>
+        <div class="field"><label for="nbMonth">Mes y Año</label><input type="month" id="nbMonth" onchange="updateNewBaleCodePreview()" /></div>
+      </div>
+      <div style="padding:10px 12px; border-radius:12px; box-shadow:var(--neu-in); margin-bottom:12px; text-align:center;">
+        <div style="font-size:12px; color:var(--ink-muted); font-weight:700;">Código que verás en cada prenda</div>
+        <div id="nbCodePreview" style="font-family:var(--font-head); font-size:20px; font-weight:800; color:var(--accent); margin-top:2px;">Fardo 01-11-26</div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field"><label for="nbCost">Costo del fardo (Bs)</label><input type="number" id="nbCost" value="2000" min="0" /></div>
+        <div class="field"><label for="nbQty">Piezas (aprox.)</label><input type="number" id="nbQty" value="150" min="1" /></div>
+      </div>
+      <div class="field"><label for="nbSupplier">Proveedor / Calidad (opcional)</label><input type="text" id="nbSupplier" placeholder="Ej. Primera USA, Mixto..." /></div>
+      <button class="btn btn-primary" style="width:100%;" onclick="createNewBale()">Crear y activar fardo</button>
+    </div>
+  </div>
+
+  <!-- Modal Asignar / Cambiar Origen de Polera -->
+  <div class="modal-backdrop" id="originModal" role="dialog" aria-modal="true" style="z-index:450;" onclick="if(event.target===this) closeOriginModal()">
+    <div class="modal" style="max-width:460px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h3 style="margin:0;">Origen de la prenda</h3>
+        <button class="btn btn-sm" onclick="closeOriginModal()">Cerrar</button>
+      </div>
+      <div id="originProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
+      <div class="field">
+        <label>Tipo de origen</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="origBtnFardo" onclick="setOriginModalType('fardo')">De un Fardo</button>
+          <button type="button" class="chip" id="origBtnOcasion" onclick="setOriginModalType('ocasion')">De Ocasión (suelta)</button>
+        </div>
+      </div>
+      <div id="origFardoBox" class="field">
+        <label for="origBaleSelect">Fardo</label>
+        <select id="origBaleSelect"></select>
+      </div>
+      <div id="origOcasionBox" hidden>
+        <div class="field"><label for="origUnitCost">Costo de compra (Bs)</label><input type="number" id="origUnitCost" min="0" placeholder="Ej. 20" /></div>
+        <div class="field"><label for="origNote">Nota interna (opcional)</label><input type="text" id="origNote" placeholder="Ej. Comprada a..." /></div>
+      </div>
+      <button class="btn btn-primary" style="width:100%;" onclick="saveProductOrigin()">Guardar origen</button>
+    </div>
+  </div>
+
   <!-- Modal Documentos Legales (Normativa Bolivia) -->
   <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" style="z-index:460;" onclick="if(event.target===this) closeLegalModal()">
     <div class="modal" style="max-width:540px;">
@@ -1185,6 +1289,8 @@
       consentLogs = cData || [];
       if (allProds) products = allProds;
       fillConfigInputs();
+      refreshBaleSelectors();
+      restoreUploadSourcePref();
       fillBaleInputs();
       renderAdmin();
       renderEconomy();
@@ -1969,24 +2075,206 @@
     })();
 
     /* ================= PANEL DUEÑA (SUBIR, EDITAR, CONFIG) ================= */
+    let uploadSourceType = "fardo";
+    let activeOriginProductId = null;
+    let originModalType = "fardo";
+
     function onPrimaryFilesChosen(e) {
       const n = e.target.files.length;
       document.getElementById("uploadPrimaryLabel").textContent = n ? `${n} foto(s) lista(s) para subir` : "Toca para elegir foto(s) del celular";
+    }
+
+    function setQuickPrice(v) {
+      const inp = document.getElementById("newPrice");
+      if (inp) inp.value = v;
     }
 
     function getActiveBale() {
       return bales.find(b => b.is_active) || bales[0] || null;
     }
 
+    function getBaleById(id) {
+      return bales.find(b => Number(b.id) === Number(id)) || null;
+    }
+
+    function formatMMYY(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (isNaN(d.getTime())) return "";
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const yy = String(d.getFullYear()).slice(-2);
+      return `${mm}-${yy}`;
+    }
+
+    function getProductOriginLabel(p) {
+      if (p.source_type === "ocasion") {
+        const my = formatMMYY(p.created_at);
+        const cost = Number(p.unit_cost_bs || 0);
+        const note = p.source_note ? ` · ${p.source_note}` : "";
+        return `Ocasión ${my} · Costo Bs ${cost}${note}`;
+      }
+      const b = p.bale_id ? getBaleById(p.bale_id) : null;
+      return b ? b.name : "Sin fardo asignado";
+    }
+
+    function setUploadSource(type, persist = true) {
+      uploadSourceType = type === "ocasion" ? "ocasion" : "fardo";
+      document.getElementById("srcBtnFardo").classList.toggle("active", uploadSourceType === "fardo");
+      document.getElementById("srcBtnOcasion").classList.toggle("active", uploadSourceType === "ocasion");
+      document.getElementById("srcFardoBox").hidden = uploadSourceType !== "fardo";
+      document.getElementById("srcOcasionBox").hidden = uploadSourceType !== "ocasion";
+      if (persist) {
+        try { localStorage.setItem("cdl_upload_source", uploadSourceType); } catch (_) {}
+      }
+    }
+
+    function restoreUploadSourcePref() {
+      try {
+        const saved = localStorage.getItem("cdl_upload_source");
+        if (saved === "ocasion" || saved === "fardo") setUploadSource(saved, false);
+      } catch (_) {}
+    }
+
+    function refreshBaleSelectors() {
+      const opts = bales.length
+        ? bales.map(b => `<option value="${b.id}" ${b.is_active ? "selected" : ""}>${b.name}${b.is_active ? " (actual)" : ""}</option>`).join("")
+        : `<option value="">Sin fardos creados todavía — toca «+ Nuevo»</option>`;
+      const selNew = document.getElementById("newBaleSelect");
+      const selOrig = document.getElementById("origBaleSelect");
+      if (selNew) selNew.innerHTML = opts;
+      if (selOrig) selOrig.innerHTML = opts;
+    }
+
+    function getNextBaleSeq() {
+      let maxSeq = bales.length;
+      bales.forEach(b => {
+        const m = String(b.name || "").match(/(?:fardo\s*#?\s*|^\s*)(\d+)/i);
+        if (m) maxSeq = Math.max(maxSeq, parseInt(m[1], 10) || 0);
+      });
+      return maxSeq + 1;
+    }
+
+    function buildBaleCode(num, yyyyMm) {
+      const seq = String(Math.max(1, parseInt(num, 10) || 1)).padStart(2, "0");
+      const parts = String(yyyyMm || "").split("-");
+      const now = new Date();
+      const yy = (parts[0] || String(now.getFullYear())).slice(-2);
+      const mm = String(parts[1] || (now.getMonth() + 1)).padStart(2, "0");
+      return `Fardo ${seq}-${mm}-${yy}`;
+    }
+
+    function updateNewBaleCodePreview() {
+      const num = document.getElementById("nbNum").value;
+      const ym = document.getElementById("nbMonth").value;
+      document.getElementById("nbCodePreview").textContent = buildBaleCode(num, ym);
+    }
+
+    function openNewBaleModal() {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      document.getElementById("nbNum").value = getNextBaleSeq();
+      document.getElementById("nbMonth").value = ym;
+      document.getElementById("nbCost").value = "2000";
+      document.getElementById("nbQty").value = "150";
+      document.getElementById("nbSupplier").value = "";
+      updateNewBaleCodePreview();
+      document.getElementById("newBaleModal").classList.add("open");
+    }
+    function closeNewBaleModal() { document.getElementById("newBaleModal").classList.remove("open"); }
+
+    async function createNewBale() {
+      const name = buildBaleCode(document.getElementById("nbNum").value, document.getElementById("nbMonth").value);
+      const cost = Math.max(0, Number(document.getElementById("nbCost").value) || 0);
+      const qty = Math.max(1, Number(document.getElementById("nbQty").value) || 150);
+      const supplier = document.getElementById("nbSupplier").value.trim();
+      const active = getActiveBale();
+      if (active) await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
+      const { error } = await sb.from("bales").insert({ name, supplier, cost_bs: cost, total_pieces: qty, is_active: true });
+      if (error) { showToast("Error creando fardo: " + error.message); return; }
+      closeNewBaleModal();
+      await loadOwnerData();
+      setUploadSource("fardo");
+      showToast(`${name} creado y activado`);
+    }
+
+    function setOriginModalType(type) {
+      originModalType = type === "ocasion" ? "ocasion" : "fardo";
+      document.getElementById("origBtnFardo").classList.toggle("active", originModalType === "fardo");
+      document.getElementById("origBtnOcasion").classList.toggle("active", originModalType === "ocasion");
+      document.getElementById("origFardoBox").hidden = originModalType !== "fardo";
+      document.getElementById("origOcasionBox").hidden = originModalType !== "ocasion";
+    }
+
+    function openOriginModal(id) {
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      activeOriginProductId = id;
+      refreshBaleSelectors();
+      document.getElementById("originProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Bs ${p.price})`;
+      const isOc = p.source_type === "ocasion";
+      setOriginModalType(isOc ? "ocasion" : "fardo");
+      if (p.bale_id) document.getElementById("origBaleSelect").value = String(p.bale_id);
+      document.getElementById("origUnitCost").value = Number(p.unit_cost_bs || 0) || "";
+      document.getElementById("origNote").value = p.source_note || "";
+      document.getElementById("originModal").classList.add("open");
+    }
+    function closeOriginModal() { document.getElementById("originModal").classList.remove("open"); }
+
+    async function saveProductOrigin() {
+      const p = products.find(x => x.id === activeOriginProductId);
+      if (!p) return;
+      let payload;
+      if (originModalType === "ocasion") {
+        const unitCost = Number(document.getElementById("origUnitCost").value);
+        if (isNaN(unitCost) || unitCost < 0) { showToast("Ingresa un costo válido en Bs"); return; }
+        payload = {
+          source_type: "ocasion",
+          bale_id: null,
+          unit_cost_bs: unitCost || 0,
+          source_note: document.getElementById("origNote").value.trim()
+        };
+      } else {
+        const bId = Number(document.getElementById("origBaleSelect").value) || null;
+        if (!bId) { showToast("Crea o selecciona un fardo primero"); return; }
+        payload = { source_type: "fardo", bale_id: bId, unit_cost_bs: 0, source_note: "" };
+      }
+      const { error } = await sb.from("products").update(payload).eq("id", p.id);
+      if (error) { showToast("Error guardando origen: " + error.message); return; }
+      closeOriginModal();
+      await loadOwnerData();
+      showToast(`Origen actualizado para ${p.code}`);
+    }
+
     async function publishNewProducts() {
       const files = Array.from(document.getElementById("fileUpload").files || []);
       if (!files.length) { showToast("Elige al menos 1 foto primero"); return; }
+
+      let selectedBaleId = null;
+      let unitCostBs = 0;
+      let sourceNote = "";
+      if (uploadSourceType === "fardo") {
+        const val = document.getElementById("newBaleSelect").value;
+        if (!val) {
+          showToast("Primero crea tu Fardo 01 tocando «+ Nuevo»");
+          openNewBaleModal();
+          return;
+        }
+        selectedBaleId = Number(val);
+      } else {
+        const rawCost = document.getElementById("newUnitCost").value;
+        if (rawCost === "" || Number(rawCost) < 0) {
+          showToast("Escribe cuánto te costó esta prenda de ocasión (Bs)");
+          document.getElementById("newUnitCost").focus();
+          return;
+        }
+        unitCostBs = Number(rawCost) || 0;
+        sourceNote = document.getElementById("newSourceNote").value.trim();
+      }
+
       const btn = document.getElementById("btnPublishProduct");
       btn.disabled = true; btn.textContent = "Subiendo fotos...";
       try {
         const secondFile = (document.getElementById("fileUpload2").files || [])[0] || null;
         const img2Url = secondFile ? await uploadToStorage(secondFile, "products") : null;
-        const activeBale = getActiveBale();
         const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
         let nextNum = maxCodeNum + 1;
 
@@ -1998,7 +2286,10 @@
           const title = document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`;
           const row = {
             code,
-            bale_id: activeBale ? activeBale.id : null,
+            bale_id: selectedBaleId,
+            source_type: uploadSourceType,
+            unit_cost_bs: unitCostBs,
+            source_note: sourceNote,
             category,
             color,
             title,
@@ -2007,7 +2298,7 @@
             length_cm: Number(document.getElementById("newLengthCm").value) || null,
             score: Number(document.getElementById("newCondScore").value) || 9,
             note: document.getElementById("newCondNote").value.trim(),
-            price: Number(document.getElementById("newPrice").value) || 45,
+            price: Number(document.getElementById("newPrice").value) || 25,
             status: "disponible",
             img_url: imgUrl,
             img2_url: i === 0 ? img2Url : null
@@ -2023,6 +2314,10 @@
         document.getElementById("newCondNote").value = "";
         document.getElementById("newWidthCm").value = "";
         document.getElementById("newLengthCm").value = "";
+        if (uploadSourceType === "ocasion") {
+          document.getElementById("newUnitCost").value = "";
+          document.getElementById("newSourceNote").value = "";
+        }
         await loadOwnerData();
         showToast(`${files.length} polera(s) publicada(s)`);
       } catch (err) {
@@ -2091,14 +2386,22 @@
         <div class="kpi"><strong style="color:var(--danger)">${vend}</strong><span>Vendidas</span></div>
       `;
 
-      const list = products.filter(p => !q || `${p.code} ${p.title} ${p.size} ${p.category} ${p.color || ""}`.toLowerCase().includes(q));
-      document.getElementById("adminList").innerHTML = list.length ? list.map(p => `
+      const list = products.filter(p => {
+        if (!q) return true;
+        const origTxt = getProductOriginLabel(p);
+        return `${p.code} ${p.title} ${p.size} ${p.category} ${p.color || ""} ${origTxt}`.toLowerCase().includes(q);
+      });
+      document.getElementById("adminList").innerHTML = list.length ? list.map(p => {
+        const origLabel = getProductOriginLabel(p);
+        const origColor = p.source_type === "ocasion" ? "var(--accent)" : (p.bale_id ? "var(--ink-muted)" : "var(--warn)");
+        return `
         <div class="admin-item">
           <div class="admin-item-left">
             <div class="thumb"><img src="${p.img_url}" alt="" /></div>
             <div>
               <strong>${p.code} · ${p.title}</strong>
               <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price}${p.status === "merma" ? " · MERMA" : ""}</div>
+              <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
             </div>
           </div>
           <div class="admin-actions">
@@ -2107,10 +2410,12 @@
             <button class="btn btn-sm ${p.status === "vendida" ? "btn-danger" : ""}" onclick="openSaleModal(${p.id})">Vendida</button>
             <button class="btn btn-sm ${p.status === "merma" ? "btn-danger" : ""}" onclick="setProductStatusCloud(${p.id}, 'merma')">Merma</button>
             <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">Oferta</button>
+            <button class="btn btn-sm" onclick="openOriginModal(${p.id})">Origen</button>
             <button class="btn btn-sm btn-danger" onclick="deleteProductCloud(${p.id})">Borrar</button>
           </div>
         </div>
-      `).join("") : `<div style="text-align:center; color:var(--ink-muted); padding:16px;">No hay poleras que coincidan.</div>`;
+      `;
+      }).join("") : `<div style="text-align:center; color:var(--ink-muted); padding:16px;">No hay poleras que coincidan.</div>`;
     }
 
     async function setProductStatusCloud(id, status) {
@@ -2212,13 +2517,94 @@
       showToast(`${name} abierto como fardo actual`);
     }
 
+    function getSaleMonthKey(s) {
+      return String(s.sold_at || s.created_at || new Date().toISOString()).slice(0, 7);
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = String(ym || "").split("-");
+      const names = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+      const idx = (parseInt(m, 10) || 1) - 1;
+      return `${names[idx] || m} ${y || ""}`.trim();
+    }
+
+    function populateEcoMonths() {
+      const sel = document.getElementById("ecoMonthSelect");
+      if (!sel) return;
+      const now = new Date();
+      const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const prev = sel.value;
+      const months = new Set([curYm]);
+      sales.forEach(s => months.add(getSaleMonthKey(s)));
+      const sorted = Array.from(months).sort().reverse();
+      sel.innerHTML = sorted.map(ym => `<option value="${ym}">${formatMonthLabel(ym)}</option>`).join("");
+      sel.value = sorted.includes(prev) ? prev : curYm;
+    }
+
+    function renderMonthlySummary() {
+      const box = document.getElementById("ecoMonthlyBox");
+      const sel = document.getElementById("ecoMonthSelect");
+      if (!box || !sel) return;
+      const ym = sel.value || new Date().toISOString().slice(0, 7);
+      const mSales = sales.filter(s => getSaleMonthKey(s) === ym);
+
+      const fSales = mSales.filter(s => s.source_type !== "ocasion");
+      const oSales = mSales.filter(s => s.source_type === "ocasion");
+
+      const qrTotal = mSales.filter(s => s.pay_method === "QR").reduce((a, s) => a + Number(s.sold_price || 0), 0);
+      const cashTotal = mSales.filter(s => s.pay_method === "Efectivo").reduce((a, s) => a + Number(s.sold_price || 0), 0);
+      const totalCobrado = qrTotal + cashTotal;
+
+      const fardoCobrado = fSales.reduce((a, s) => a + Number(s.sold_price || 0), 0);
+      const ocCobrado = oSales.reduce((a, s) => a + Number(s.sold_price || 0), 0);
+      const ocCosto = oSales.reduce((a, s) => a + Number(s.unit_cost_bs || 0), 0);
+      const ocGanancia = ocCobrado - ocCosto;
+
+      // Referencia B: margen estimado de las prendas de fardo vendidas este mes + ganancia exacta de ocasion
+      let fardoCostoEst = 0;
+      fSales.forEach(s => {
+        const bl = s.bale_id ? getBaleById(s.bale_id) : null;
+        if (bl) {
+          const m = computeBaleMetrics(bl);
+          fardoCostoEst += m.minCost;
+        }
+      });
+      const fardoMargenEst = fardoCobrado - fardoCostoEst;
+      const gananciaEstMes = fardoMargenEst + ocGanancia;
+
+      box.innerHTML = `
+        <div class="eco-kpi-grid tabular" style="margin-bottom:10px;">
+          <div class="eco-kpi">
+            <div class="eco-kpi-label">Caja del mes (real)</div>
+            <div class="eco-kpi-val">${fmtBs(totalCobrado)}</div>
+            <div class="eco-kpi-sub">QR ${fmtBs(qrTotal)} · Efec. ${fmtBs(cashTotal)} (${mSales.length} ventas)</div>
+          </div>
+          <div class="eco-kpi">
+            <div class="eco-kpi-label">Cobrado de Fardos</div>
+            <div class="eco-kpi-val">${fmtBs(fardoCobrado)}</div>
+            <div class="eco-kpi-sub">${fSales.length} polera(s) · Ver recuperación abajo</div>
+          </div>
+          <div class="eco-kpi">
+            <div class="eco-kpi-label">Ganancia Ocasión (exacta)</div>
+            <div class="eco-kpi-val" style="color:${ocGanancia >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(ocGanancia, true)}</div>
+            <div class="eco-kpi-sub">${oSales.length} prenda(s) · Venta ${fmtBs(ocCobrado)} − Costo ${fmtBs(ocCosto)}</div>
+          </div>
+        </div>
+        <div style="font-size:12.5px; color:var(--ink-muted); padding:9px 12px; border-radius:10px; box-shadow:var(--neu-in); line-height:1.45;">
+          <strong>Referencia estimada del mes (sobre lo vendido):</strong>
+          <span style="color:${gananciaEstMes >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(gananciaEstMes, true)}</span>
+          <span>(Fardos est. ${fmtBs(fardoMargenEst, true)} + Ocasión ${fmtBs(ocGanancia, true)})</span>
+        </div>
+      `;
+    }
+
     function computeBaleMetrics(bale) {
       const extra = Number(bale.ship_bs || 0) + Number(bale.wash_bs || 0) + Number(bale.bags_bs || 0);
       const totalInv = Number(bale.cost_bs || 0) + extra;
       const mermaCount = products.filter(p => p.bale_id === bale.id && p.status === "merma").length;
       const useful = Math.max(1, Number(bale.total_pieces || 150) - mermaCount);
       const minCost = totalInv / useful;
-      const baleSales = sales.filter(s => s.bale_id === bale.id);
+      const baleSales = sales.filter(s => s.bale_id === bale.id && s.source_type !== "ocasion");
       const qrBs = baleSales.filter(s => s.pay_method === "QR").reduce((a, s) => a + Number(s.sold_price), 0);
       const cashBs = baleSales.filter(s => s.pay_method === "Efectivo").reduce((a, s) => a + Number(s.sold_price), 0);
       const soldBs = qrBs + cashBs;
@@ -2232,8 +2618,22 @@
     }
 
     function renderEconomy() {
+      populateEcoMonths();
+      renderMonthlySummary();
       const b = getActiveBale();
-      if (!b) return;
+      const emptyBox = document.getElementById("ecoEmptyBaleBox");
+      const activeSec = document.getElementById("ecoActiveBaleSection");
+      if (!b) {
+        if (emptyBox) emptyBox.hidden = false;
+        if (activeSec) activeSec.hidden = true;
+        document.getElementById("ecoTierRanking").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Abre un fardo para ver el desglose por gama.</div>`;
+        document.getElementById("ecoCashBox").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardo activo.</div>`;
+        document.getElementById("ecoCategoryRanking").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardo activo.</div>`;
+        document.getElementById("ecoBaleHistory").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardos registrados todavía.</div>`;
+        return;
+      }
+      if (emptyBox) emptyBox.hidden = true;
+      if (activeSec) activeSec.hidden = false;
       const e = computeBaleMetrics(b);
       const rec = e.profit >= 0;
 
@@ -2252,17 +2652,34 @@
         <div class="eco-kpi"><div class="eco-kpi-label">2. Total vendido</div><div class="eco-kpi-val">${fmtBs(e.soldBs)}</div><div class="eco-kpi-sub">${e.soldCount} de ${e.useful} buenas</div></div>
         <div class="eco-kpi"><div class="eco-kpi-label">3. Ganancia limpia</div><div class="eco-kpi-val" style="color:${rec ? "var(--ok)" : "var(--danger)"};">${fmtBs(e.profit, true)}</div><div class="eco-kpi-sub">${rec ? "¡Ya pagaste el fardo!" : "Recuperando capital"}</div></div>
         <div class="eco-kpi"><div class="eco-kpi-label">4. % Ganancia real</div><div class="eco-kpi-val" style="color:${rec ? "var(--ok)" : "var(--danger)"};">${hideAmounts ? "•• %" : `${e.profitPct >= 0 ? "+" : ""}${e.profitPct.toFixed(1)} %`}</div><div class="eco-kpi-sub">Sobre inversión total</div></div>
-        <div class="eco-kpi"><div class="eco-kpi-label">5. Piso para no perder</div><div class="eco-kpi-val">${fmtBs(e.minCost)}</div><div class="eco-kpi-sub">Par 2x1: ${fmtBs(e.minCost * 2)} · Merma: ${e.mermaCount}</div></div>
-        <div class="eco-kpi"><div class="eco-kpi-label">6. Queda colgado</div><div class="eco-kpi-val">${e.remaining} poleras</div><div class="eco-kpi-sub">Remate ~${fmtBs(e.remaining * 15)}</div></div>
+        <div class="eco-kpi"><div class="eco-kpi-label">5. Promedio referencial</div><div class="eco-kpi-val">${fmtBs(e.minCost)}</div><div class="eco-kpi-sub">Ref. por pieza útil · Merma: ${e.mermaCount}</div></div>
+        <div class="eco-kpi"><div class="eco-kpi-label">6. Queda colgado</div><div class="eco-kpi-val">${e.remaining} poleras</div><div class="eco-kpi-sub">Remate Bs 10: ~${fmtBs(e.remaining * 10)}</div></div>
       `;
 
       const alerts = [];
       if (rec) alerts.push(`<div class="eco-alert ok">Punto de equilibrio logrado: ya recuperaste ${fmtBs(e.totalInv)}.</div>`);
-      if (e.soldCount / e.useful >= 0.72 && e.remaining > 0) alerts.push(`<div class="eco-alert warn">Sugerencia 2x1: ya vendiste más del 72 % del fardo. Rematando las ${e.remaining} restantes en 2x1 sumas ~${fmtBs(e.remaining * 15)}.</div>`);
+      if (e.soldCount / e.useful >= 0.72 && e.remaining > 0) alerts.push(`<div class="eco-alert warn">Sugerencia remate: ya vendiste más del 72 % del fardo. Las ${e.remaining} restantes a Bs 10 suman ~${fmtBs(e.remaining * 10)}.</div>`);
       if (e.mermaPct >= 10) alerts.push(`<div class="eco-alert danger">Merma alta (${e.mermaPct.toFixed(1)} %): revisar calidad con el proveedor.</div>`);
       document.getElementById("ecoAlertsBox").innerHTML = alerts.join("");
 
-      document.getElementById("baleQuickPreview").textContent = `Inversión: ${fmtBs(e.totalInv)} · Útiles: ${e.useful} · Piso c/u: ${fmtBs(e.minCost)}`;
+      document.getElementById("baleQuickPreview").textContent = `Inversión: ${fmtBs(e.totalInv)} · Útiles: ${e.useful} · Promedio ref.: ${fmtBs(e.minCost)}`;
+
+      const tiers = [
+        { name: "Caras (≥ Bs 25)", list: e.baleSales.filter(s => Number(s.sold_price) >= 25) },
+        { name: "Intermedias (Bs 15–24)", list: e.baleSales.filter(s => Number(s.sold_price) >= 15 && Number(s.sold_price) < 25) },
+        { name: "Baratas (≤ Bs 14)", list: e.baleSales.filter(s => Number(s.sold_price) < 15) }
+      ].map(t => ({
+        name: t.name,
+        sold: t.list.length,
+        rev: t.list.reduce((a, s) => a + Number(s.sold_price || 0), 0)
+      }));
+      document.getElementById("ecoTierRanking").innerHTML = `
+        <table class="eco-table tabular">
+          <tr><th>Gama</th><th>Vendidas</th><th>Total</th></tr>
+          ${tiers.map(t => `<tr><td><strong>${t.name}</strong></td><td>${t.sold}</td><td><strong>${fmtBs(t.rev)}</strong></td></tr>`).join("")}
+        </table>
+      `;
+
       document.getElementById("ecoCashBox").innerHTML = `
         <table class="eco-table tabular">
           <tr><th>Medio</th><th>Cobrado</th></tr>
@@ -2300,7 +2717,8 @@
       if (!p) return;
       activeSaleProductId = id;
       selectedPayMethod = "QR";
-      document.getElementById("saleProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Etiqueta Bs ${p.price})`;
+      const origTxt = getProductOriginLabel(p);
+      document.getElementById("saleProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Etiqueta Bs ${p.price} · ${origTxt})`;
       document.getElementById("saleRealPrice").value = p.price;
       document.getElementById("payMethodQr").classList.add("active");
       document.getElementById("payMethodCash").classList.remove("active");
@@ -2314,28 +2732,38 @@
       document.getElementById("payMethodCash").classList.toggle("active", m === "Efectivo");
     }
     function checkSaleFloorWarning() {
-      const b = getActiveBale();
+      const p = products.find(x => x.id === activeSaleProductId);
       const warnEl = document.getElementById("saleFloorWarn");
-      if (!b) { warnEl.hidden = true; return; }
-      const e = computeBaleMetrics(b);
+      if (!p) { warnEl.hidden = true; return; }
       const val = Number(document.getElementById("saleRealPrice").value) || 0;
-      if (val < e.minCost) {
-        warnEl.hidden = false;
-        warnEl.textContent = e.profit >= 0
-          ? `Nota: Bs ${val} está debajo del costo por pieza (Bs ${e.minCost.toFixed(2)}), pero el fardo ya está recuperado.`
-          : `Ojo: Bs ${val} está debajo del costo real por pieza buena (Bs ${e.minCost.toFixed(2)}).`;
-      } else warnEl.hidden = true;
+      if (p.source_type === "ocasion") {
+        const cost = Number(p.unit_cost_bs || 0);
+        if (val < cost) {
+          warnEl.className = "eco-alert danger";
+          warnEl.hidden = false;
+          warnEl.textContent = `Ojo: esta prenda de ocasión te costó Bs ${cost}. Vendiéndola en Bs ${val} pierdes Bs ${(cost - val).toFixed(2)}.`;
+        } else {
+          warnEl.className = "eco-alert ok";
+          warnEl.hidden = false;
+          warnEl.textContent = `Ganancia limpia en esta prenda de ocasión: +Bs ${(val - cost).toFixed(2)} (costo Bs ${cost}).`;
+        }
+        return;
+      }
+      warnEl.hidden = true;
     }
 
     async function confirmRealSale() {
       const p = products.find(x => x.id === activeSaleProductId);
       if (!p) return;
       const realPrice = Math.max(0, Number(document.getElementById("saleRealPrice").value) || Number(p.price));
+      const isOc = p.source_type === "ocasion";
       const activeBale = getActiveBale();
       await sb.from("products").update({ status: "vendida" }).eq("id", p.id);
       await sb.from("sales").insert({
         product_id: p.id,
-        bale_id: p.bale_id || (activeBale ? activeBale.id : null),
+        bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
+        source_type: isOc ? "ocasion" : "fardo",
+        unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
         category: p.category,
         sold_price: realPrice,
         pay_method: selectedPayMethod
@@ -2346,11 +2774,19 @@
     }
 
     function exportEcoCsv() {
-      const rows = [["Fardo", "Proveedor", "Inversion_Bs", "Vendido_Bs", "Ganancia_Bs", "QR_Bs", "Efectivo_Bs"]];
+      const rows = [["Tipo", "Nombre", "Proveedor", "Inversion_Costo_Bs", "Vendido_Bs", "Ganancia_Bs", "QR_Bs", "Efectivo_Bs"]];
       bales.forEach(bl => {
         const m = computeBaleMetrics(bl);
-        rows.push([bl.name, bl.supplier || "", m.totalInv, m.soldBs, m.profit, m.qrBs, m.cashBs]);
+        rows.push(["Fardo", bl.name, bl.supplier || "", m.totalInv, m.soldBs, m.profit, m.qrBs, m.cashBs]);
       });
+      const oSales = sales.filter(s => s.source_type === "ocasion");
+      if (oSales.length) {
+        const ocCost = oSales.reduce((a, s) => a + Number(s.unit_cost_bs || 0), 0);
+        const ocQr = oSales.filter(s => s.pay_method === "QR").reduce((a, s) => a + Number(s.sold_price || 0), 0);
+        const ocCash = oSales.filter(s => s.pay_method === "Efectivo").reduce((a, s) => a + Number(s.sold_price || 0), 0);
+        const ocSold = ocQr + ocCash;
+        rows.push(["Ocasion", "Compras sueltas (total)", "", ocCost, ocSold, ocSold - ocCost, ocQr, ocCash]);
+      }
       const a = document.createElement("a");
       a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.join(",")).join("\n"));
       a.download = "closetdelucas-economico.csv";
@@ -2368,7 +2804,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); }
+      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); }
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
