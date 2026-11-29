@@ -417,7 +417,12 @@
     }
     .panel-box h2 { font-size: 17px; font-weight: 800; margin-bottom: 14px; }
     .kpi-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
-    .kpi { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; text-align: center; box-shadow: var(--neu-out-sm); }
+    .kpi {
+      background: var(--surface); border: 2px solid var(--border); border-radius: var(--radius-sm);
+      padding: 12px 8px; text-align: center; box-shadow: var(--neu-out-sm); cursor: pointer;
+      transition: border-color 140ms var(--ease-out), background 140ms var(--ease-out);
+    }
+    .kpi.active-kpi { border-color: var(--accent); background: var(--surface-alt); box-shadow: var(--neu-in); }
     .kpi strong { display: block; font-family: var(--font-head); font-size: 24px; font-weight: 800; }
     .kpi span { font-size: 12px; color: var(--ink-muted); font-weight: 700; }
 
@@ -434,13 +439,30 @@
       caret-color: var(--ink);
       transition: background-color 9999s ease-in-out 0s;
     }
-    .pending-orders-box {
-      background: var(--surface); border: 2px solid var(--warn); border-radius: var(--radius);
-      padding: 14px; box-shadow: var(--neu-out); margin-bottom: 16px;
+    .orders-badge-dot {
+      background: var(--danger); color: #fff; font-size: 11px; font-weight: 800;
+      padding: 1px 7px; border-radius: 999px; line-height: 1.3;
     }
+    .order-filter-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .order-filter-pills .chip { justify-content: center; padding: 8px 6px; font-size: 12.5px; }
     .order-card {
-      padding: 12px; border-radius: var(--radius-sm); background: var(--surface);
-      box-shadow: var(--neu-in); margin-top: 10px; display: flex; flex-direction: column; gap: 8px;
+      padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+      box-shadow: var(--neu-out-sm); margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .order-status-tag {
+      display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px;
+      border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em;
+    }
+    .order-status-tag.st-pendiente { background: var(--warn-soft); color: var(--warn); }
+    .order-status-tag.st-confirmado { background: var(--ok-soft); color: var(--ok); }
+    .order-status-tag.st-rechazado { background: var(--danger-soft); color: var(--danger); }
+    .order-item-row {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border-radius: 12px; box-shadow: var(--neu-in); background: var(--surface);
+    }
+    .order-item-row img {
+      width: 54px; height: 54px; border-radius: 9px; object-fit: cover; flex-shrink: 0;
+      cursor: pointer; background: var(--surface-alt); border: 1px solid var(--border);
     }
     .upload-zone {
       display: block; border: 2px dashed var(--upload-dash); border-radius: var(--radius-sm);
@@ -617,7 +639,7 @@
       .price-now { font-size: 17px; }
       .card-btn { min-height: 38px; padding: 7px 8px; font-size: 12.5px; border-radius: 10px; }
       .card-btn-bag { min-height: 38px; padding: 6px 8px; font-size: 11.5px; border-radius: 10px; }
-      .kpi-row, .eco-kpi-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+      .kpi-row, .eco-kpi-grid, .order-filter-pills { grid-template-columns: repeat(2, 1fr); gap: 8px; }
       .panel-box { padding: 14px; border-radius: 16px; }
       .bag-bar { bottom: 84px; }
       .legal-footer {
@@ -785,21 +807,14 @@
     <section id="viewAdmin" hidden>
       <div class="admin-top-bar">
         <div class="admin-subtabs">
-          <button class="chip active" id="tabAdminInv" onclick="switchAdminTab('inv')">Inventario y Tienda</button>
-          <button class="chip" id="tabAdminEco" onclick="switchAdminTab('eco')">Económico / Ganancias</button>
+          <button class="chip active" id="tabAdminInv" onclick="switchAdminTab('inv')">1. Inventario</button>
+          <button class="chip" id="tabAdminOrd" onclick="switchAdminTab('ord')">2. Pedidos <span class="orders-badge-dot" id="ordTabBadge" hidden>0</span></button>
+          <button class="chip" id="tabAdminEco" onclick="switchAdminTab('eco')">3. Económico</button>
         </div>
         <button class="btn btn-sm" id="btnHideMoney" onclick="toggleHideAmounts()">Ocultar montos</button>
       </div>
 
       <div id="adminTabInv">
-        <div id="pendingOrdersBox" class="pending-orders-box" hidden>
-          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-            <h2 style="margin:0; font-size:17px; color:var(--warn);" id="pendingOrdersTitle">Pedidos por confirmar (0)</h2>
-            <span style="font-size:12px; color:var(--ink-muted); font-weight:700;">Prendas bloqueadas como Reservadas</span>
-          </div>
-          <div id="pendingOrdersList"></div>
-        </div>
-
         <div class="kpi-row tabular" id="adminKpis"></div>
 
         <div class="admin-grid">
@@ -901,6 +916,23 @@
             </div>
             <div class="admin-list" id="adminList"></div>
           </div>
+        </div>
+      </div>
+
+      <!-- ================= PESTAÑA PEDIDOS Y CLIENTES ================= -->
+      <div id="adminTabOrd" hidden>
+        <div class="panel-box">
+          <h2>Control de Pedidos y Clientes</h2>
+          <div class="field">
+            <input type="text" id="orderSearchInput" placeholder="Buscar por nombre, celular, ciudad, #003, marca o ACEPT..." oninput="renderOrdersModule()" />
+          </div>
+          <div class="order-filter-pills" id="orderFilterPills">
+            <button type="button" class="chip active" data-of="pendiente" onclick="setOrderStatusFilter('pendiente', this)" id="ofBtnPendiente">Por confirmar (0)</button>
+            <button type="button" class="chip" data-of="confirmado" onclick="setOrderStatusFilter('confirmado', this)" id="ofBtnConfirmado">Confirmados (0)</button>
+            <button type="button" class="chip" data-of="rechazado" onclick="setOrderStatusFilter('rechazado', this)" id="ofBtnRechazado">Liberados (0)</button>
+            <button type="button" class="chip" data-of="todos" onclick="setOrderStatusFilter('todos', this)" id="ofBtnTodos">Todos (0)</button>
+          </div>
+          <div id="ordersModuleList"></div>
         </div>
       </div>
 
@@ -1529,6 +1561,22 @@
       openDeepLinkedProduct();
     }
 
+    async function syncOrphanPendingOrders() {
+      const pendings = orders.filter(o => o.status === "pendiente");
+      for (const o of pendings) {
+        const ids = (Array.isArray(o.product_ids) ? o.product_ids : []).map(x => Number(x)).filter(Boolean);
+        const matched = ids.map(id => products.find(p => Number(p.id) === id)).filter(Boolean);
+        const anyStillReserved = matched.some(p => p.status === "reservada");
+        if (!anyStillReserved) {
+          const allSold = matched.length > 0 && matched.every(p => p.status === "vendida");
+          const newStatus = allSold ? "confirmado" : "rechazado";
+          o.status = newStatus;
+          o.resolved_at = new Date().toISOString();
+          await sb.from("orders").update({ status: newStatus, resolved_at: o.resolved_at }).eq("id", o.id);
+        }
+      }
+    }
+
     async function loadOwnerData() {
       if (!currentUser) return;
       const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }, { data: oData }] = await Promise.all([
@@ -1543,6 +1591,7 @@
       consentLogs = cData || [];
       orders = oData || [];
       if (allProds) products = allProds;
+      await syncOrphanPendingOrders();
       fillConfigInputs();
       refreshBaleSelectors();
       restoreUploadSourcePref();
@@ -1722,7 +1771,12 @@
       document.getElementById("btnViewAdmin").classList.toggle("active", !isClient);
       updateBagBar();
       if (isClient) renderClient();
-      else renderAdmin();
+      else {
+        if (adminTab === "ord") renderOrdersModule();
+        else if (adminTab === "eco") renderEconomy();
+        else renderAdmin();
+        if (currentUser) loadOwnerData();
+      }
     }
 
     /* ================= CATÁLOGO PÚBLICO ================= */
@@ -2154,44 +2208,135 @@
       if (el.value !== cleaned) el.value = cleaned;
     }
 
+    let orderStatusFilter = "pendiente";
+
+    function setOrderStatusFilter(status, el) {
+      orderStatusFilter = status;
+      document.querySelectorAll("#orderFilterPills .chip").forEach(c => c.classList.remove("active"));
+      if (el) el.classList.add("active");
+      renderOrdersModule();
+    }
+
+    function getOrderItemsWithPhotos(o) {
+      if (Array.isArray(o.items_snapshot) && o.items_snapshot.length) return o.items_snapshot;
+      const ids = (Array.isArray(o.product_ids) ? o.product_ids : []).map(x => Number(x)).filter(Boolean);
+      return ids.map(id => {
+        const p = products.find(x => Number(x.id) === id);
+        if (p) return { id: p.id, code: p.code, title: (p.title || "").toUpperCase(), size: p.size, price: p.price, img_url: p.img_url };
+        return null;
+      }).filter(Boolean);
+    }
+
+    function openOrderPhotoZoom(imgUrl, title, sub, productId) {
+      const existing = productId ? products.find(x => Number(x.id) === Number(productId)) : null;
+      if (existing) { openZoomModal(existing.id); return; }
+      activeZoomProduct = null;
+      document.getElementById("zoomModalTitle").textContent = title || "Prenda del pedido";
+      document.getElementById("zoomModalSub").textContent = sub || "";
+      document.getElementById("zoomImg").src = imgUrl;
+      document.getElementById("zoomPhotoTabs").style.display = "none";
+      document.getElementById("zoomNoteBox").hidden = true;
+      const buyBtn = document.getElementById("zoomBuyBtn");
+      buyBtn.disabled = true;
+      buyBtn.textContent = "Registro histórico";
+      resetZoom();
+      document.getElementById("zoomModal").classList.add("open");
+    }
+
     function renderPendingOrders() {
-      const box = document.getElementById("pendingOrdersBox");
-      const list = document.getElementById("pendingOrdersList");
-      const title = document.getElementById("pendingOrdersTitle");
+      renderOrdersModule();
+    }
+
+    function renderOrdersModule() {
+      const pendingCount = orders.filter(o => o.status === "pendiente").length;
+      const confCount = orders.filter(o => o.status === "confirmado").length;
+      const rejCount = orders.filter(o => o.status === "rechazado").length;
+      const allCount = orders.length;
+
       const navBtn = document.getElementById("btnViewAdmin");
-      const pending = orders.filter(o => o.status === "pendiente");
-      if (navBtn) navBtn.textContent = pending.length ? `Panel Dueña (${pending.length})` : "Panel Dueña";
-      if (!box || !list) return;
-      if (!pending.length) {
-        box.hidden = true;
-        list.innerHTML = "";
+      if (navBtn) navBtn.textContent = pendingCount ? `Panel Dueña (${pendingCount})` : "Panel Dueña";
+      const badge = document.getElementById("ordTabBadge");
+      if (badge) {
+        badge.textContent = String(pendingCount);
+        badge.hidden = pendingCount === 0;
+      }
+
+      const bP = document.getElementById("ofBtnPendiente");
+      const bC = document.getElementById("ofBtnConfirmado");
+      const bR = document.getElementById("ofBtnRechazado");
+      const bT = document.getElementById("ofBtnTodos");
+      if (bP) bP.textContent = `Por confirmar (${pendingCount})`;
+      if (bC) bC.textContent = `Confirmados (${confCount})`;
+      if (bR) bR.textContent = `Liberados (${rejCount})`;
+      if (bT) bT.textContent = `Todos (${allCount})`;
+
+      const listEl = document.getElementById("ordersModuleList");
+      if (!listEl) return;
+
+      const q = (document.getElementById("orderSearchInput")?.value || "").trim().toLowerCase();
+      const filtered = orders.filter(o => {
+        if (orderStatusFilter !== "todos" && o.status !== orderStatusFilter) return false;
+        if (!q) return true;
+        const items = getOrderItemsWithPhotos(o);
+        const hay = [
+          o.customer_name, o.customer_phone, o.customer_city || "", o.ref_code, o.items_summary || "",
+          ...items.map(it => `${it.code} ${it.title} ${it.size}`)
+        ].join(" ").toLowerCase();
+        return q.split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
+      });
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">No hay pedidos en este filtro${q ? " para esa búsqueda" : ""}.</div>`;
         return;
       }
-      box.hidden = false;
-      title.textContent = `🔔 Pedidos por confirmar (${pending.length})`;
-      list.innerHTML = pending.map(o => {
+
+      listEl.innerHTML = filtered.map(o => {
         const dt = new Date(o.created_at).toLocaleString("es-BO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
         const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+        const items = getOrderItemsWithPhotos(o);
+        const stLabel = o.status === "pendiente" ? "Por confirmar" : (o.status === "confirmado" ? "Confirmado" : "Liberado");
         return `
           <div class="order-card">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
               <div>
-                <strong style="font-size:15px;">${o.customer_name}</strong>
-                <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">
-                  📱 ${o.customer_phone}${o.customer_city ? " · 📍 " + o.customer_city : ""} · ${dt}
+                <strong style="font-size:15.5px;">👤 ${o.customer_name}</strong>
+                <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">
+                  📱 ${o.customer_phone}${o.customer_city ? " · 📍 " + o.customer_city : ""} · 🕒 ${dt}
                 </div>
+                <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">Ref. términos: <strong>${o.ref_code}</strong></div>
               </div>
-              <span class="size-pill tabular" style="color:var(--accent); font-size:14px;">Total Bs ${o.total_bs}</span>
+              <div style="text-align:right;">
+                <span class="order-status-tag st-${o.status}">${stLabel}</span>
+                <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">Bs ${o.total_bs}</div>
+              </div>
             </div>
-            <div style="font-size:13px; line-height:1.4;">
-              <strong>Prendas:</strong> ${o.items_summary}
-            </div>
-            <div style="font-size:11.5px; color:var(--ink-muted);">Ref. términos: <strong>${o.ref_code}</strong></div>
+
+            ${items.length ? `
+              <div style="display:flex; flex-direction:column; gap:7px;">
+                ${items.map(it => {
+                  const safeUrl = (it.img_url || "").replace(/'/g, "\\'");
+                  const safeTitle = `${it.code} · ${(it.title || "").toUpperCase()}`.replace(/'/g, "\\'");
+                  const safeSub = `Talla ${it.size} · Bs ${it.price}`.replace(/'/g, "\\'");
+                  return `
+                    <div class="order-item-row">
+                      ${it.img_url ? `<img src="${it.img_url}" alt="" decoding="async" onclick="openOrderPhotoZoom('${safeUrl}', '${safeTitle}', '${safeSub}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
+                      <div style="flex:1; min-width:0;">
+                        <div style="font-weight:800; font-size:13.5px;">${it.code} · ${(it.title || "").toUpperCase()}</div>
+                        <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${it.size} · Bs ${it.price}</div>
+                      </div>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            ` : `<div style="font-size:13px; color:var(--ink-muted);">${o.items_summary}</div>`}
+
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
-              <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
-              <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
-              ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">WhatsApp</a>` : ""}
+              ${o.status === "pendiente" ? `
+                <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
+                <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
+              ` : ""}
+              ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">💬 WhatsApp</a>` : ""}
             </div>
           </div>
         `;
@@ -3005,6 +3150,12 @@
       updateAdminQrPreview();
     }
 
+    let adminInvFilter = "todas";
+    function setAdminInvFilter(f) {
+      adminInvFilter = (adminInvFilter === f && f !== "todas") ? "todas" : f;
+      renderAdmin();
+    }
+
     function renderAdmin() {
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
       const total = products.length;
@@ -3013,13 +3164,14 @@
       const vend = products.filter(p => p.status === "vendida").length;
 
       document.getElementById("adminKpis").innerHTML = `
-        <div class="kpi"><strong>${total}</strong><span>En catálogo</span></div>
-        <div class="kpi"><strong style="color:var(--ok)">${disp}</strong><span>Disponibles</span></div>
-        <div class="kpi"><strong style="color:var(--warn)">${res}</strong><span>Reservadas</span></div>
-        <div class="kpi"><strong style="color:var(--danger)">${vend}</strong><span>Vendidas</span></div>
+        <div class="kpi ${adminInvFilter === "todas" ? "active-kpi" : ""}" onclick="setAdminInvFilter('todas')"><strong>${total}</strong><span>En catálogo</span></div>
+        <div class="kpi ${adminInvFilter === "disponible" ? "active-kpi" : ""}" onclick="setAdminInvFilter('disponible')"><strong style="color:var(--ok)">${disp}</strong><span>Disponibles</span></div>
+        <div class="kpi ${adminInvFilter === "reservada" ? "active-kpi" : ""}" onclick="setAdminInvFilter('reservada')"><strong style="color:var(--warn)">${res}</strong><span>Reservadas</span></div>
+        <div class="kpi ${adminInvFilter === "vendida" ? "active-kpi" : ""}" onclick="setAdminInvFilter('vendida')"><strong style="color:var(--danger)">${vend}</strong><span>Vendidas</span></div>
       `;
 
       const list = products.filter(p => {
+        if (adminInvFilter !== "todas" && p.status !== adminInvFilter) return false;
         if (!q) return true;
         const origTxt = getProductOriginLabel(p);
         return `${p.code} ${p.title} ${p.size} ${p.category} ${p.color || ""} ${origTxt}`.toLowerCase().includes(q);
@@ -3217,12 +3369,15 @@
     /* ================= ECONÓMICO / GANANCIAS ================= */
     function switchAdminTab(tab) {
       adminTab = tab;
-      const isInv = tab === "inv";
-      document.getElementById("adminTabInv").hidden = !isInv;
-      document.getElementById("adminTabEco").hidden = isInv;
-      document.getElementById("tabAdminInv").classList.toggle("active", isInv);
-      document.getElementById("tabAdminEco").classList.toggle("active", !isInv);
-      if (isInv) renderAdmin(); else renderEconomy();
+      document.getElementById("adminTabInv").hidden = tab !== "inv";
+      document.getElementById("adminTabOrd").hidden = tab !== "ord";
+      document.getElementById("adminTabEco").hidden = tab !== "eco";
+      document.getElementById("tabAdminInv").classList.toggle("active", tab === "inv");
+      document.getElementById("tabAdminOrd").classList.toggle("active", tab === "ord");
+      document.getElementById("tabAdminEco").classList.toggle("active", tab === "eco");
+      if (tab === "inv") renderAdmin();
+      else if (tab === "ord") renderOrdersModule();
+      else renderEconomy();
     }
     function toggleHideAmounts() {
       hideAmounts = !hideAmounts;
@@ -3574,6 +3729,12 @@
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") {
+        if (currentUser) loadOwnerData();
+        else loadPublicData();
+      }
+    });
 
     (async function boot() {
       const { data: { session } } = await sb.auth.getSession();
