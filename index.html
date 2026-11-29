@@ -1590,10 +1590,13 @@
       </div>
 
       <div class="field">
-        <label id="guideLabel">Foto del paquetito entregado (opcional)</label>
+        <label id="guideLabel">Foto del paquete entregado (opcional)</label>
         <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
         <label class="upload-zone" for="guideCameraInput" id="guideDropZone" style="margin-bottom:0;">
-          <div style="font-weight:800;" id="guideDropTitle">📷 Sacar / subir foto del paquetito</div>
+          <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <div style="font-weight:800; margin-top:4px;" id="guideDropTitle">+ Sacar o subir foto del paquete</div>
           <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
         </label>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
@@ -3034,19 +3037,19 @@
         if (noteLbl) noteLbl.textContent = "Flota y Nro. de guía (opcional)";
         if (inp) inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
         if (gLbl) gLbl.textContent = "Foto de la guía impresa (opcional)";
-        if (gTitle) gTitle.textContent = "📷 Sacar / subir foto de la guía";
+        if (gTitle) gTitle.textContent = "+ Sacar o subir foto de la guía";
         if (gSub) gSub.textContent = "Guarda la foto de la guía impresa con el número de encomienda";
       } else if (selectedDeliveryMethod === "Envío por Yango") {
         if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
         if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
         if (gLbl) gLbl.textContent = "Captura de pantalla de Yango (opcional)";
-        if (gTitle) gTitle.textContent = "📸 Subir captura de Yango";
+        if (gTitle) gTitle.textContent = "+ Subir captura o foto de Yango";
         if (gSub) gSub.textContent = "Respaldo del envío en moto por Yango";
       } else {
         if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
         if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
-        if (gLbl) gLbl.textContent = "Foto del paquetito entregado (opcional)";
-        if (gTitle) gTitle.textContent = "📷 Sacar / subir foto del paquetito";
+        if (gLbl) gLbl.textContent = "Foto del paquete entregado (opcional)";
+        if (gTitle) gTitle.textContent = "+ Sacar o subir foto del paquete";
         if (gSub) gSub.textContent = "Respaldo visual de seguridad al entregar en persona";
       }
     }
