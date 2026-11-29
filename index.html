@@ -317,12 +317,13 @@
     .chip {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
       min-height: 38px; border: 1px solid var(--border); background: var(--surface); color: var(--ink);
+      --chip-bg: var(--surface);
       padding: 6px 14px; border-radius: 999px; font-family: var(--font-body); font-size: 13.5px; font-weight: 700;
       cursor: pointer; user-select: none; box-shadow: var(--neu-out-sm);
       transition: transform 120ms var(--ease-out), box-shadow 140ms var(--ease-out), background-color 140ms ease;
     }
     .chip:active { transform: scale(0.96); box-shadow: var(--neu-in); }
-    .chip.active { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); }
+    .chip.active { background: var(--accent-fill); border-color: transparent; color: var(--accent-ink); --chip-bg: var(--accent-fill); }
     .cat-chip { padding: 7px 12px; min-height: 52px; }
     .collar-svg { width: 34px; height: 34px; display: block; }
 
@@ -766,10 +767,10 @@
           <button class="chip cat-chip" onclick="setCategory('Tipo Polo', this)" aria-label="Tipo Polo" title="Tipo Polo">
             <svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
               <path d="M13 11L18 9H30L35 11L43 18L38.5 24L34.5 21V40H13.5V21L9.5 24L5 18L13 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-              <path d="M18 9L24 13L30 9L28 16L24 13.5L20 16L18 9Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <path d="M17.5 9L14.5 14L20.5 16L24 13.5L27.5 16L33.5 14L30.5 9" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-              <rect x="22.6" y="13.5" width="2.8" height="10" rx="1" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.5"/>
-              <circle cx="24" cy="17" r="1" fill="currentColor"/><circle cx="24" cy="20.8" r="1" fill="currentColor"/>
+              <path d="M24 14V27" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+              <circle cx="24" cy="19.5" r="1.5" fill="currentColor"/><circle cx="24" cy="24.5" r="1.5" fill="currentColor"/>
+              <path d="M18 8.5L14 16L22.5 14.5L24 12.5L18 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+              <path d="M30 8.5L34 16L25.5 14.5L24 12.5L30 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
             </svg>
           </button>
         </div>
