@@ -940,15 +940,18 @@
       <div id="adminTabEco" hidden>
         <div class="panel-box" style="margin-bottom:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-            <h2 style="margin:0;">Arqueo Mensual (Fardos + Ocasión)</h2>
-            <select id="ecoMonthSelect" onchange="renderMonthlySummary()" style="width:auto; min-width:160px; padding:8px 12px;"></select>
+            <h2 style="margin:0;">Arqueo Mensual</h2>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="ecoMonthSelect" onchange="renderMonthlySummary()" style="width:auto; min-width:160px; padding:8px 12px;"></select>
+              <button class="btn btn-sm" onclick="exportEcoCsv()">Exportar (CSV)</button>
+            </div>
           </div>
           <div id="ecoMonthlyBox"></div>
         </div>
 
         <div id="ecoEmptyBaleBox" class="panel-box" style="text-align:center; margin-bottom:14px;" hidden>
-          <p style="margin:0 0 10px; color:var(--ink-muted); font-weight:700;">Todavía no registraste ningún fardo. Abre el primero para seguir su recuperación.</p>
-          <button class="btn btn-primary" onclick="openNewBaleModal()">+ Abrir Fardo 01</button>
+          <p style="margin:0 0 10px; color:var(--ink-muted); font-weight:700;">Sin fardos por ahora: todo se mide arriba, en el Arqueo Mensual. Cuando compres un fardo, ábrelo aquí.</p>
+          <button class="btn btn-primary" onclick="openNewBaleModal()">+ Abrir fardo nuevo</button>
         </div>
 
         <div id="ecoActiveBaleSection">
@@ -967,7 +970,7 @@
 
         <div class="admin-grid">
           <div>
-            <div class="panel-box">
+            <div class="panel-box" id="ecoBaleDataBox">
               <h2>Datos del Fardo actual</h2>
               <div class="field"><label for="baleName">Código / Nombre del fardo</label><input type="text" id="baleName" /></div>
               <div class="field"><label for="baleSupplier">Proveedor / Calidad</label><input type="text" id="baleSupplier" /></div>
@@ -988,27 +991,19 @@
             </div>
 
             <div class="panel-box">
-              <h2>Ventas del fardo por gama de precio</h2>
+              <h2>Ventas del mes por gama de precio</h2>
               <div class="eco-table-wrap" id="ecoTierRanking"></div>
-            </div>
-
-            <div class="panel-box">
-              <h2>Cuadre de caja del fardo (QR vs Efectivo)</h2>
-              <div id="ecoCashBox"></div>
             </div>
           </div>
 
           <div>
             <div class="panel-box">
-              <h2>¿Qué te deja más plata? (por cuello)</h2>
+              <h2>¿Qué te deja más plata este mes? (por cuello)</h2>
               <div class="eco-table-wrap" id="ecoCategoryRanking"></div>
             </div>
 
-            <div class="panel-box">
-              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-                <h2 style="margin:0;">Comparador de Fardos</h2>
-                <button class="btn btn-sm" onclick="exportEcoCsv()">Exportar resumen (CSV)</button>
-              </div>
+            <div class="panel-box" id="ecoBaleHistoryBox" hidden>
+              <h2 style="margin-bottom:12px;">Comparador de Fardos</h2>
               <div class="eco-table-wrap" id="ecoBaleHistory"></div>
             </div>
 
@@ -1591,6 +1586,24 @@
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/`/g, "&#96;");
     }
+    /* Fechas con hora de Bolivia (UTC-4), no la del servidor: una venta a las 20:00 del 30/11 es de noviembre */
+    const BO_TZ = "America/La_Paz";
+    function boParts(d) {
+      const o = {};
+      new Intl.DateTimeFormat("en-US", { timeZone: BO_TZ, year: "numeric", month: "2-digit", day: "2-digit" })
+        .formatToParts(d).forEach(p => { o[p.type] = p.value; });
+      return o;
+    }
+    function boYm(v) {
+      const d = new Date(v);
+      if (isNaN(d)) return "";
+      const o = boParts(d);
+      return `${o.year}-${o.month}`;
+    }
+    function boToday() {
+      const o = boParts(new Date());
+      return `${o.year}-${o.month}-${o.day}`;
+    }
     /* Evita que Excel interprete celdas del CSV como fórmulas */
     function csvCell(v) {
       const s = String(v == null ? "" : v).replace(/[\r\n,]+/g, " ");
@@ -1715,8 +1728,7 @@
 
     function isQrExpired() {
       if (!storeConfig.qr_expires) return false;
-      const today = new Date().toISOString().slice(0, 10);
-      return storeConfig.qr_expires < today;
+      return storeConfig.qr_expires < boToday();
     }
 
     function updateAdminQrPreview() {
@@ -3027,6 +3039,8 @@
     }
 
     function restoreUploadSourcePref() {
+      // Sin fardo abierto todo lo que se sube es compra de ocasión (así no se guarda como fardo por error)
+      if (!getActiveBale()) { setUploadSource("ocasion", false); return; }
       try {
         const saved = localStorage.getItem("cdl_upload_source");
         if (saved === "ocasion" || saved === "fardo") setUploadSource(saved, false);
@@ -3040,7 +3054,9 @@
       const selNew = document.getElementById("newBaleSelect");
       const selOrig = document.getElementById("origBaleSelect");
       const selEd = document.getElementById("edBaleSelect");
-      if (selNew) selNew.innerHTML = opts;
+      // Para SUBIR una polera nueva solo sirve el fardo abierto (un fardo cerrado no recibe prendas)
+      const openOpts = bales.filter(b => b.is_active).map(b => `<option value="${b.id}" selected>${b.name} (actual)</option>`).join("");
+      if (selNew) selNew.innerHTML = openOpts || `<option value="">No hay fardo abierto — toca «+ Nuevo»</option>`;
       if (selOrig) selOrig.innerHTML = opts;
       if (selEd) selEd.innerHTML = opts;
     }
@@ -3576,7 +3592,7 @@
     }
 
     function getSaleMonthKey(s) {
-      return String(s.sold_at || s.created_at || new Date().toISOString()).slice(0, 7);
+      return boYm(s.sold_at || s.created_at || new Date());
     }
 
     function formatMonthLabel(ym) {
@@ -3589,8 +3605,7 @@
     function populateEcoMonths() {
       const sel = document.getElementById("ecoMonthSelect");
       if (!sel) return;
-      const now = new Date();
-      const curYm = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      const curYm = boYm(new Date());
       const prev = sel.value;
       const months = new Set([curYm]);
       sales.forEach(s => months.add(getSaleMonthKey(s)));
@@ -3603,7 +3618,7 @@
       const box = document.getElementById("ecoMonthlyBox");
       const sel = document.getElementById("ecoMonthSelect");
       if (!box || !sel) return;
-      const ym = sel.value || new Date().toISOString().slice(0, 7);
+      const ym = sel.value || boYm(new Date());
       const mSales = sales.filter(s => getSaleMonthKey(s) === ym);
 
       const fSales = mSales.filter(s => s.source_type !== "ocasion");
@@ -3630,29 +3645,55 @@
       const fardoMargenEst = fardoCobrado - fardoCostoEst;
       const gananciaEstMes = fardoMargenEst + ocGanancia;
 
+      const showFardo = fSales.length > 0 || !!getActiveBale();
       box.innerHTML = `
         <div class="eco-kpi-grid tabular" style="margin-bottom:10px;">
           <div class="eco-kpi">
             <div class="eco-kpi-label">Caja del mes (real)</div>
             <div class="eco-kpi-val">${fmtBs(totalCobrado)}</div>
-            <div class="eco-kpi-sub">QR ${fmtBs(qrTotal)} · Efec. ${fmtBs(cashTotal)} (${mSales.length} ventas)</div>
+            <div class="eco-kpi-sub">QR ${fmtBs(qrTotal)} · Efec. ${fmtBs(cashTotal)} (${mSales.length} ${mSales.length === 1 ? "venta" : "ventas"})</div>
           </div>
-          <div class="eco-kpi">
+          ${showFardo ? `<div class="eco-kpi">
             <div class="eco-kpi-label">Cobrado de Fardos</div>
             <div class="eco-kpi-val">${fmtBs(fardoCobrado)}</div>
             <div class="eco-kpi-sub">${fSales.length} polera(s) · Ver recuperación abajo</div>
-          </div>
+          </div>` : ""}
           <div class="eco-kpi">
             <div class="eco-kpi-label">Ganancia Ocasión (exacta)</div>
             <div class="eco-kpi-val" style="color:${ocGanancia >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(ocGanancia, true)}</div>
             <div class="eco-kpi-sub">${oSales.length} prenda(s) · Venta ${fmtBs(ocCobrado)} − Costo ${fmtBs(ocCosto)}</div>
           </div>
         </div>
-        <div style="font-size:12.5px; color:var(--ink-muted); padding:9px 12px; border-radius:10px; box-shadow:var(--neu-in); line-height:1.45;">
+        ${showFardo ? `<div style="font-size:12.5px; color:var(--ink-muted); padding:9px 12px; border-radius:10px; box-shadow:var(--neu-in); line-height:1.45;">
           <strong>Referencia estimada del mes (sobre lo vendido):</strong>
           <span style="color:${gananciaEstMes >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(gananciaEstMes, true)}</span>
           <span>(Fardos est. ${fmtBs(fardoMargenEst, true)} + Ocasión ${fmtBs(ocGanancia, true)})</span>
-        </div>
+        </div>` : ""}
+      `;
+
+      // Desglose del MES (todas las ventas: fardo + ocasión), sin depender de que haya un fardo abierto
+      const tiers = [
+        { name: "Caras (≥ Bs 25)", list: mSales.filter(s => Number(s.sold_price) >= 25) },
+        { name: "Intermedias (Bs 15–24)", list: mSales.filter(s => Number(s.sold_price) >= 15 && Number(s.sold_price) < 25) },
+        { name: "Baratas (≤ Bs 14)", list: mSales.filter(s => Number(s.sold_price) < 15) }
+      ].map(t => ({ name: t.name, sold: t.list.length, rev: t.list.reduce((a, s) => a + Number(s.sold_price || 0), 0) }));
+      document.getElementById("ecoTierRanking").innerHTML = `
+        <table class="eco-table tabular">
+          <tr><th>Gama</th><th>Vendidas</th><th>Total</th></tr>
+          ${tiers.map(t => `<tr><td><strong>${t.name}</strong></td><td>${t.sold}</td><td><strong>${fmtBs(t.rev)}</strong></td></tr>`).join("")}
+        </table>
+      `;
+      const cats = ["Tipo Polo", "Cuello Redondo", "Cuello en V"].map(name => {
+        const list = mSales.filter(s => s.category === name);
+        const rev = list.reduce((a, s) => a + Number(s.sold_price || 0), 0);
+        const gain = list.filter(s => s.source_type === "ocasion").reduce((a, s) => a + Number(s.sold_price || 0) - Number(s.unit_cost_bs || 0), 0);
+        return { name, sold: list.length, avg: list.length ? rev / list.length : 0, rev, gain };
+      });
+      document.getElementById("ecoCategoryRanking").innerHTML = `
+        <table class="eco-table tabular">
+          <tr><th>Cuello</th><th>Vendidas</th><th>Total</th><th>Ganancia ocasión</th></tr>
+          ${cats.map(c => `<tr><td><strong>${c.name}</strong></td><td>${c.sold}</td><td>${fmtBs(c.rev)}</td><td><strong style="color:${c.gain >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(c.gain, true)}</strong></td></tr>`).join("")}
+        </table>
       `;
     }
 
@@ -3681,17 +3722,26 @@
       const b = getActiveBale();
       const emptyBox = document.getElementById("ecoEmptyBaleBox");
       const activeSec = document.getElementById("ecoActiveBaleSection");
+      const dataBox = document.getElementById("ecoBaleDataBox");
       if (!b) {
         if (emptyBox) emptyBox.hidden = false;
         if (activeSec) activeSec.hidden = true;
-        document.getElementById("ecoTierRanking").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Abre un fardo para ver el desglose por gama.</div>`;
-        document.getElementById("ecoCashBox").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardo activo.</div>`;
-        document.getElementById("ecoCategoryRanking").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardo activo.</div>`;
-        document.getElementById("ecoBaleHistory").innerHTML = `<div style="color:var(--ink-muted); font-size:13px;">Sin fardos registrados todavía.</div>`;
+        if (dataBox) dataBox.hidden = true;     // sin fardo abierto no hay datos de fardo que editar (el botón Guardar no haría nada)
+        const histBox = document.getElementById("ecoBaleHistoryBox");
+        if (histBox) histBox.hidden = bales.length === 0;      // sin ningún fardo creado no se muestra nada de fardos
+        document.getElementById("ecoBaleHistory").innerHTML = bales.length
+          ? `<table class="eco-table tabular"><tr><th>Fardo</th><th>Inv.</th><th>Vendido</th><th>Ganancia</th><th>%</th></tr>${bales.map(bl => {
+              const m = computeBaleMetrics(bl);
+              return `<tr><td><strong>${esc(bl.name)} (cerrado)</strong></td><td>${fmtBs(m.totalInv)}</td><td>${fmtBs(m.soldBs)}</td><td style="color:${m.profit >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(m.profit, true)}</td><td><strong>${hideAmounts ? "••" : `${m.profitPct.toFixed(1)} %`}</strong></td></tr>`;
+            }).join("")}</table>`
+          : `<div style="color:var(--ink-muted); font-size:13px;">Sin fardos registrados todavía.</div>`;
         return;
       }
       if (emptyBox) emptyBox.hidden = true;
       if (activeSec) activeSec.hidden = false;
+      if (dataBox) dataBox.hidden = false;
+      const histBoxOn = document.getElementById("ecoBaleHistoryBox");
+      if (histBoxOn) histBoxOn.hidden = false;
       const e = computeBaleMetrics(b);
       const rec = e.profit >= 0;
 
@@ -3721,43 +3771,6 @@
       document.getElementById("ecoAlertsBox").innerHTML = alerts.join("");
 
       document.getElementById("baleQuickPreview").textContent = `Inversión: ${fmtBs(e.totalInv)} · Útiles: ${e.useful} · Promedio ref.: ${fmtBs(e.minCost)}`;
-
-      const tiers = [
-        { name: "Caras (≥ Bs 25)", list: e.baleSales.filter(s => Number(s.sold_price) >= 25) },
-        { name: "Intermedias (Bs 15–24)", list: e.baleSales.filter(s => Number(s.sold_price) >= 15 && Number(s.sold_price) < 25) },
-        { name: "Baratas (≤ Bs 14)", list: e.baleSales.filter(s => Number(s.sold_price) < 15) }
-      ].map(t => ({
-        name: t.name,
-        sold: t.list.length,
-        rev: t.list.reduce((a, s) => a + Number(s.sold_price || 0), 0)
-      }));
-      document.getElementById("ecoTierRanking").innerHTML = `
-        <table class="eco-table tabular">
-          <tr><th>Gama</th><th>Vendidas</th><th>Total</th></tr>
-          ${tiers.map(t => `<tr><td><strong>${t.name}</strong></td><td>${t.sold}</td><td><strong>${fmtBs(t.rev)}</strong></td></tr>`).join("")}
-        </table>
-      `;
-
-      document.getElementById("ecoCashBox").innerHTML = `
-        <table class="eco-table tabular">
-          <tr><th>Medio</th><th>Cobrado</th></tr>
-          <tr><td><strong>QR Bancario</strong></td><td><strong>${fmtBs(e.qrBs)}</strong></td></tr>
-          <tr><td><strong>Efectivo</strong></td><td><strong>${fmtBs(e.cashBs)}</strong></td></tr>
-          <tr><td><strong>Total</strong></td><td><strong style="color:var(--ok);">${fmtBs(e.soldBs)}</strong></td></tr>
-        </table>
-      `;
-
-      const cats = ["Tipo Polo", "Cuello Redondo", "Cuello en V"].map(name => {
-        const list = e.baleSales.filter(s => s.category === name);
-        const rev = list.reduce((a, s) => a + Number(s.sold_price), 0);
-        return { name, sold: list.length, avg: list.length ? rev / list.length : 0, rev };
-      });
-      document.getElementById("ecoCategoryRanking").innerHTML = `
-        <table class="eco-table tabular">
-          <tr><th>Cuello</th><th>Vendidas</th><th>Prom.</th><th>Total</th></tr>
-          ${cats.map(c => `<tr><td><strong>${c.name}</strong></td><td>${c.sold}</td><td>${fmtBs(c.avg)}</td><td><strong>${fmtBs(c.rev)}</strong></td></tr>`).join("")}
-        </table>
-      `;
 
       document.getElementById("ecoBaleHistory").innerHTML = `
         <table class="eco-table tabular">
@@ -3859,7 +3872,7 @@
         rows.push(["Ocasion", "Compras sueltas (total)", "", ocCost, ocSold, ocSold - ocCost, ocQr, ocCash]);
       }
       const a = document.createElement("a");
-      a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.join(",")).join("\n"));
+      a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.map(csvCell).join(",")).join("\n"));
       a.download = "closetdelucas-economico.csv";
       a.click();
     }
