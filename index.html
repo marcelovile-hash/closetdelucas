@@ -1495,6 +1495,18 @@
       toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
     }
 
+    /* Escapa texto escrito por clientes antes de pintarlo con innerHTML (evita que un "nombre" ejecute código en el Panel) */
+    function esc(v) {
+      return String(v == null ? "" : v)
+        .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/`/g, "&#96;");
+    }
+    /* Evita que Excel interprete celdas del CSV como fórmulas */
+    function csvCell(v) {
+      const s = String(v == null ? "" : v).replace(/[\r\n,]+/g, " ");
+      return /^[=+\-@]/.test(s) ? "'" + s : s;
+    }
+
     function setPalette(pal, persist = false) {
       storeConfig.palette = pal;
       document.documentElement.setAttribute("data-paleta", pal);
@@ -2178,12 +2190,12 @@
           <tr><th>Código</th><th>Cliente</th><th>Celular</th><th>Ciudad</th><th>Fecha</th><th>Prenda(s)</th></tr>
           ${consentLogs.map(c => `
             <tr>
-              <td><strong>${c.ref_code}</strong></td>
-              <td>${c.customer_name || "—"}</td>
-              <td>${c.customer_phone || "—"}</td>
-              <td>${c.customer_city || "—"}</td>
+              <td><strong>${esc(c.ref_code)}</strong></td>
+              <td>${esc(c.customer_name) || "—"}</td>
+              <td>${esc(c.customer_phone) || "—"}</td>
+              <td>${esc(c.customer_city) || "—"}</td>
               <td>${new Date(c.accepted_at).toLocaleString("es-BO", { hour12: false })}</td>
-              <td>${c.items_summary}</td>
+              <td>${esc(c.items_summary)}</td>
             </tr>
           `).join("")}
         </table>
@@ -2193,9 +2205,9 @@
     function exportConsentsCsv() {
       const rows = [["Codigo", "Cliente", "Celular", "Ciudad", "Fecha_Hora_ISO", "Prendas", "Accion", "Terminos", "Privacidad"]];
       consentLogs.forEach(c => rows.push([
-        c.ref_code, (c.customer_name || "").replace(/,/g, " "), c.customer_phone || "", (c.customer_city || "").replace(/,/g, " "),
+        c.ref_code, c.customer_name, c.customer_phone, c.customer_city,
         c.accepted_at, c.items_summary, c.action_type, c.terms_version, c.privacy_version
-      ]));
+      ].map(csvCell)));
       const a = document.createElement("a");
       a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.join(",")).join("\n"));
       a.download = "registro-aceptaciones-closetdelucas.csv";
@@ -2300,36 +2312,37 @@
           <div class="order-card">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
               <div>
-                <strong style="font-size:15.5px;">👤 ${o.customer_name}</strong>
+                <strong style="font-size:15.5px;">👤 ${esc(o.customer_name)}</strong>
                 <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">
-                  📱 ${o.customer_phone}${o.customer_city ? " · 📍 " + o.customer_city : ""} · 🕒 ${dt}
+                  📱 ${esc(o.customer_phone)}${o.customer_city ? " · 📍 " + esc(o.customer_city) : ""} · 🕒 ${dt}
                 </div>
-                <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">Ref. términos: <strong>${o.ref_code}</strong></div>
+                <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">Ref. términos: <strong>${esc(o.ref_code)}</strong></div>
               </div>
               <div style="text-align:right;">
-                <span class="order-status-tag st-${o.status}">${stLabel}</span>
-                <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">Bs ${o.total_bs}</div>
+                <span class="order-status-tag st-${esc(o.status)}">${stLabel}</span>
+                <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">Bs ${esc(o.total_bs)}</div>
               </div>
             </div>
 
             ${items.length ? `
               <div style="display:flex; flex-direction:column; gap:7px;">
                 ${items.map(it => {
-                  const safeUrl = (it.img_url || "").replace(/'/g, "\\'");
-                  const safeTitle = `${it.code} · ${(it.title || "").toUpperCase()}`.replace(/'/g, "\\'");
-                  const safeSub = `Talla ${it.size} · Bs ${it.price}`.replace(/'/g, "\\'");
+                  const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+                  const safeUrl = jsArg(it.img_url);
+                  const safeTitle = jsArg(`${it.code} · ${(it.title || "").toUpperCase()}`);
+                  const safeSub = jsArg(`Talla ${it.size} · Bs ${it.price}`);
                   return `
                     <div class="order-item-row">
-                      ${it.img_url ? `<img src="${it.img_url}" alt="" decoding="async" onclick="openOrderPhotoZoom('${safeUrl}', '${safeTitle}', '${safeSub}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
+                      ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" onclick="openOrderPhotoZoom('${safeUrl}', '${safeTitle}', '${safeSub}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
                       <div style="flex:1; min-width:0;">
-                        <div style="font-weight:800; font-size:13.5px;">${it.code} · ${(it.title || "").toUpperCase()}</div>
-                        <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${it.size} · Bs ${it.price}</div>
+                        <div style="font-weight:800; font-size:13.5px;">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
+                        <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · Bs ${esc(it.price)}</div>
                       </div>
                     </div>
                   `;
                 }).join("")}
               </div>
-            ` : `<div style="font-size:13px; color:var(--ink-muted);">${o.items_summary}</div>`}
+            ` : `<div style="font-size:13px; color:var(--ink-muted);">${esc(o.items_summary)}</div>`}
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
               ${o.status === "pendiente" ? `
@@ -2404,40 +2417,82 @@
       saveCustDraft();
 
       const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
-      const selectedItems = isBagCheckoutMode
+      let selectedItems = isBagCheckoutMode
         ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
         : (activeModalProduct ? [activeModalProduct] : []);
 
-      const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
-      const itemsSummary = selectedItems.length
-        ? selectedItems.map(p => p.code).join(" + ") + ` (Bs ${total})`
-        : "Consulta general";
-
-      // Si el cliente tocó "Ya pagué por QR", reservamos automáticamente en Supabase y creamos el pedido pendiente
+      // Si el cliente tocó "Ya pagué por QR", reservamos en Supabase y creamos el pedido pendiente.
+      // Si eso falla NO seguimos en silencio: se avisa al cliente y el WhatsApp lleva una marca para Ivanna.
+      let orderNotSaved = false;
       if (type === "paid" && selectedItems.length) {
         const itemIds = selectedItems.map(p => p.id);
+        const paidBtn = document.getElementById("btnWaPaid");
+        if (paidBtn.dataset.busy === "1") return;
+        paidBtn.dataset.busy = "1";
+        paidBtn.disabled = true;
+        let rpcRes = null, rpcErr = null;
         try {
-          const { data: rpcRes, error: rpcErr } = await sb.rpc("submit_qr_order", {
+          const r = await sb.rpc("submit_qr_order", {
             p_ref_code: refCode,
             p_customer_name: custName,
             p_customer_phone: custPhone,
             p_customer_city: custCity,
             p_product_ids: itemIds
           });
-          if (!rpcErr && rpcRes && rpcRes.ok === false && rpcRes.reason === "none_available") {
-            showToast("¡Ups! Esta polera acaba de ser reservada por otra persona.");
-            await loadPublicData();
-            closeModal();
-            return;
+          rpcRes = r.data; rpcErr = r.error;
+        } catch (e) {
+          rpcErr = e;
+        } finally {
+          paidBtn.dataset.busy = "";
+          updateCheckoutConsentState();
+        }
+
+        if (!rpcErr && rpcRes && rpcRes.ok === false && rpcRes.reason === "none_available") {
+          showToast("¡Ups! Esta polera acaba de ser reservada por otra persona.");
+          await loadPublicData();
+          closeModal();
+          return;
+        }
+
+        if (!rpcErr && rpcRes && rpcRes.ok) {
+          const resIds = (Array.isArray(rpcRes.reserved_ids) ? rpcRes.reserved_ids : itemIds).map(Number);
+          const missing = selectedItems.filter(p => !resIds.includes(Number(p.id)));
+          if (missing.length) {
+            // Solo se reservaron algunas: el mensaje y el total se ajustan a lo realmente reservado
+            showToast(`Ya no estaban disponibles: ${missing.map(p => p.code).join(", ")}. Tu pedido sigue con el resto.`);
+            selectedItems = selectedItems.filter(p => resIds.includes(Number(p.id)));
           }
-          if (!rpcErr && rpcRes && rpcRes.ok) {
-            const resIds = rpcRes.reserved_ids || itemIds;
-            products.forEach(p => { if (resIds.includes(p.id)) p.status = "reservada"; });
-            if (isBagCheckoutMode) bagIds = [];
-            renderClient();
-          }
-        } catch (_) {}
+          products.forEach(p => { if (resIds.includes(Number(p.id))) p.status = "reservada"; });
+          if (isBagCheckoutMode) bagIds = [];
+          renderClient();
+        } else {
+          // Rechazos claros del servidor (datos inválidos o demasiados pedidos): no es un problema de conexión
+          const errMsg = String((rpcErr && rpcErr.message) || "");
+          const knownReasons = {
+            nombre_invalido: "Revisa tu nombre (entre 2 y 60 letras).",
+            caracteres_no_permitidos: "Tu nombre o ciudad tiene caracteres no permitidos (< > { } `).",
+            ciudad_muy_larga: "La ciudad o referencia es muy larga (máx. 80 caracteres).",
+            celular_invalido: "Revisa tu número de celular.",
+            demasiadas_prendas: "Máximo 30 poleras por pedido.",
+            demasiados_pedidos_pendientes: "Ya tienes pedidos esperando confirmación. Escríbenos por WhatsApp y te ayudamos.",
+            tienda_saturada: "Hay muchos pedidos por confirmar. Escríbenos por WhatsApp."
+          };
+          const reasonKey = Object.keys(knownReasons).find(k => errMsg.includes(k));
+          if (reasonKey) { showToast(knownReasons[reasonKey]); return; }
+          orderNotSaved = true;
+          const goAnyway = confirm(
+            "No pudimos registrar tu pedido en la tienda (problema de conexión).\n\n" +
+            "• Si AÚN NO pagaste: toca Cancelar, revisa tu internet e inténtalo de nuevo.\n" +
+            "• Si YA pagaste: toca Aceptar y envía tu comprobante por WhatsApp; te confirmaremos a mano."
+          );
+          if (!goAnyway) return;
+        }
       }
+
+      const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
+      const itemsSummary = selectedItems.length
+        ? selectedItems.map(p => p.code).join(" + ") + ` (Bs ${total})`
+        : "Consulta general";
 
       const plural = selectedItems.length === 1 ? "polera" : "poleras";
       const bulletLines = selectedItems
@@ -2450,7 +2505,7 @@
 
       const cityLine = custCity ? `\n📍 *Ciudad / Entrega:* ${custCity}` : "";
       const footerLine = type === "paid"
-        ? `\n✅ *Ref. términos:* ${refCode}\n📎 _Adjunto mi comprobante de pago:_`
+        ? `\n✅ *Ref. términos:* ${refCode}${orderNotSaved ? "\n⚠️ _La web no pudo registrar este pedido: revisar disponibilidad a mano._" : ""}\n📎 _Adjunto mi comprobante de pago:_`
         : `\n✅ *Ref. términos:* ${refCode}`;
 
       const msg = selectedItems.length
