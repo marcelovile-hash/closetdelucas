@@ -1139,7 +1139,7 @@
   </div>
 
   <!-- Visor de Zoom -->
-  <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" onclick="if(event.target===this) closeZoomModal()">
+  <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" style="z-index:470;" onclick="if(event.target===this) closeZoomModal()">
     <div class="modal zoom-modal">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
         <div>
@@ -1242,10 +1242,11 @@
         <h3 style="margin:0;">Fotos de la prenda (hasta 3)</h3>
         <button class="btn btn-sm" onclick="closePhotosModal()">Listo</button>
       </div>
-      <div id="photosProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
+      <div id="photosProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:4px;"></div>
+      <div style="font-size:12px; color:var(--ink-muted); margin-bottom:12px;">Toca cualquier foto para verla en grande con zoom.</div>
       <div style="display:flex; flex-direction:column; gap:10px;">
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
-          <div style="width:62px; height:62px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700;">
+          <div onclick="previewSlotZoom(1)" style="width:68px; height:68px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700; cursor:pointer; border:1px solid var(--border);" title="Toca para ampliar">
             <img id="slotPreview_img_url" src="" alt="" decoding="async" style="width:100%; height:100%; object-fit:cover; display:block;" hidden />
             <span id="slotEmpty_img_url">Vacía</span>
           </div>
@@ -1254,11 +1255,12 @@
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
               <label for="slotFile_img_url" class="btn btn-sm btn-primary" id="slotBtn_img_url" style="cursor:pointer;">Cambiar</label>
               <input id="slotFile_img_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img_url')" />
+              <button type="button" class="btn btn-sm btn-danger" id="slotDel_img_url" hidden onclick="removeSlotPhoto('img_url')">Quitar</button>
             </div>
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
-          <div style="width:62px; height:62px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700;">
+          <div onclick="previewSlotZoom(2)" style="width:68px; height:68px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700; cursor:pointer; border:1px solid var(--border);" title="Toca para ampliar">
             <img id="slotPreview_img2_url" src="" alt="" decoding="async" style="width:100%; height:100%; object-fit:cover; display:block;" hidden />
             <span id="slotEmpty_img2_url">Vacía</span>
           </div>
@@ -1272,7 +1274,7 @@
           </div>
         </div>
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
-          <div style="width:62px; height:62px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700;">
+          <div onclick="previewSlotZoom(3)" style="width:68px; height:68px; border-radius:10px; overflow:hidden; background:var(--surface-alt); flex-shrink:0; display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--ink-muted); font-weight:700; cursor:pointer; border:1px solid var(--border);" title="Toca para ampliar">
             <img id="slotPreview_img3_url" src="" alt="" decoding="async" style="width:100%; height:100%; object-fit:cover; display:block;" hidden />
             <span id="slotEmpty_img3_url">Vacía</span>
           </div>
@@ -2852,22 +2854,45 @@
       }
     }
 
+    function previewSlotZoom(slotNum) {
+      if (!activePhotosProductId) return;
+      const p = products.find(x => x.id === activePhotosProductId);
+      if (!p) return;
+      const key = slotNum === 1 ? "img_url" : (slotNum === 2 ? "img2_url" : "img3_url");
+      if (!p[key]) return;
+      openZoomModal(p.id);
+      selectZoomPhoto(slotNum);
+    }
+
     async function removeSlotPhoto(slotKey) {
       if (!activePhotosProductId) return;
       const p = products.find(x => x.id === activePhotosProductId);
       if (!p) return;
       const msg = document.getElementById("photosStatusMsg");
-      const { error } = await sb.from("products").update({ [slotKey]: null }).eq("id", activePhotosProductId);
+      let updatePayload;
+      if (slotKey === "img_url") {
+        const next1 = p.img2_url || p.img3_url || null;
+        if (!next1) {
+          msg.style.color = "var(--warn)";
+          msg.textContent = "Es la única foto: usa «Cambiar» o sube otra antes de quitarla.";
+          return;
+        }
+        const next2 = p.img2_url ? (p.img3_url || null) : null;
+        updatePayload = { img_url: next1, img2_url: next2, img3_url: null };
+      } else {
+        updatePayload = { [slotKey]: null };
+      }
+      const { error } = await sb.from("products").update(updatePayload).eq("id", activePhotosProductId);
       if (error) {
         msg.style.color = "var(--danger)";
         msg.textContent = "Error quitando foto";
         return;
       }
-      p[slotKey] = null;
+      Object.assign(p, updatePayload);
       photosDirty = true;
       renderPhotosSlots(p);
       msg.style.color = "var(--ok)";
-      msg.textContent = "Foto quitada";
+      msg.textContent = slotKey === "img_url" ? "Foto 1 quitada (la siguiente pasó a Principal)" : "Foto quitada";
     }
 
     async function setProductStatusCloud(id, status) {
