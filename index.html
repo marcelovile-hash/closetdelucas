@@ -2,7 +2,7 @@
 <html lang="es" data-paleta="lavanda">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Closet de Lucas — Catálogo de Poleras</title>
   <meta name="description" content="Catálogo actualizado de poleras en Closet de Lucas. Filtra por cuello, talla y estado. Compra directo por WhatsApp o QR." />
   <meta name="theme-color" content="#FFFEEC" />
@@ -188,6 +188,11 @@
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      touch-action: manipulation;
+      -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+    }
     body {
       font-family: var(--font-body);
       font-size: 16px;
@@ -325,7 +330,7 @@
     .search-wrap svg { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); pointer-events: none; }
     .search-input {
       width: 100%; min-height: 42px; padding: 8px 14px 8px 38px; border: 1px solid transparent;
-      border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 15px;
+      border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 16px;
       background: var(--surface); color: var(--ink); box-shadow: var(--neu-in);
     }
 
@@ -420,7 +425,7 @@
     .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-muted); margin-bottom: 5px; }
     .field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="date"], .field select {
       width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid transparent;
-      border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 15px;
+      border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 16px;
       background: var(--surface); color: var(--ink); box-shadow: var(--neu-in);
     }
     .upload-zone {
@@ -3369,6 +3374,13 @@
 
     document.addEventListener("keydown", e => {
       if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeSettingsModal(); closePhotosModal(); closeEditProdModal(); }
+    });
+
+    // Bloquear zoom global de página en iOS Safari (solo permitir zoom dentro del visor de fotos)
+    ["gesturestart", "gesturechange", "gestureend"].forEach(ev => {
+      document.addEventListener(ev, e => {
+        if (!e.target.closest || !e.target.closest("#zoomViewport")) e.preventDefault();
+      }, { passive: false });
     });
 
     window.addEventListener("hashchange", openDeepLinkedProduct);
