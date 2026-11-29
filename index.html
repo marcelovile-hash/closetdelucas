@@ -2805,6 +2805,89 @@
       renderOrdersModule();
     }
 
+    function fmtBoDateTimeFull(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString("es-BO", {
+        timeZone: BO_TZ, day: "2-digit", month: "2-digit", year: "numeric",
+        hour: "2-digit", minute: "2-digit", hour12: false
+      });
+    }
+
+    function buildOrderWhatsAppUrl(orderList, deliveryOverride = null) {
+      const list = (Array.isArray(orderList) ? orderList : [orderList]).filter(Boolean);
+      if (!list.length) return "";
+      const first = list[0];
+      const cleanDigits = String(first.customer_phone || "").replace(/\D/g, "");
+      const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+      if (!waPhone) return "";
+
+      const allItems = list.flatMap(o => getOrderItemsWithPhotos(o));
+      const itemLines = allItems.length
+        ? allItems.map(it => `• *${it.code} · ${(it.title || "").toUpperCase()}* (Talla ${it.size} · Bs ${it.price})`).join("\n")
+        : list.map(o => `• ${o.items_summary || "Prenda"}`).join("\n");
+      const totalBs = list.reduce((acc, o) => acc + (Number(o.total_bs) || 0), 0);
+      const refs = list.map(o => o.ref_code).filter(Boolean).join(", ");
+
+      const delAt = deliveryOverride ? deliveryOverride.delivered_at : first.delivered_at;
+      const delMethod = deliveryOverride ? deliveryOverride.delivery_method : first.delivery_method;
+      const delRawNote = String((deliveryOverride ? deliveryOverride.delivery_note : first.delivery_note) || "");
+      const delPhoto = deliveryOverride ? deliveryOverride.delivery_photo_url : first.delivery_photo_url;
+      const isDelivered = Boolean(delAt || deliveryOverride);
+
+      let msg = "";
+      if (isDelivered) {
+        const method = delMethod || "Recoge en persona";
+        const isFlota = method === "Envío por flota";
+        const isYango = method === "Envío por Yango";
+        const header = isFlota
+          ? "🚌 *COMPROBANTE DE ENVÍO POR FLOTA — CLOSET DE LUCAS*"
+          : (isYango
+            ? "🛵 *COMPROBANTE DE ENVÍO POR YANGO — CLOSET DE LUCAS*"
+            : "✅ *COMPROBANTE DE ENTREGA — CLOSET DE LUCAS*");
+        const intro = isFlota
+          ? "Confirmamos el envío por flota de tu compra:"
+          : (isYango ? "Tu compra ya salió en moto por Yango:" : "Confirmamos la entrega de tu compra:");
+        const methodIco = isFlota ? "🚌" : (isYango ? "🛵" : "🤝");
+        const photoLabel = isFlota ? "Foto de la guía" : (isYango ? "Captura de respaldo" : "Foto de respaldo");
+
+        const urlMatch = delRawNote.match(/https?:\/\/\S+/i);
+        const trackUrl = urlMatch ? urlMatch[0] : "";
+        const cleanNote = delRawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/, "").replace(/^\s*·\s*/, "").trim();
+
+        const boughtDates = Array.from(new Set(list.map(o => fmtBoDateTimeFull(o.created_at)).filter(Boolean))).join(" / ");
+        const deliveredStr = fmtBoDateTimeFull(delAt);
+        const destStr = first.customer_city ? `\n📍 *Destino:* ${first.customer_city}` : "";
+        const noteStr = cleanNote ? `\n📝 *Detalle:* ${cleanNote}` : "";
+        const trackStr = trackUrl ? `\n🔗 *Sigue tu moto aquí:* ${trackUrl}` : "";
+        const photoStr = delPhoto ? `\n📷 *${photoLabel}:* ${delPhoto}` : "";
+
+        msg = [
+          header,
+          "",
+          `Hola *${first.customer_name}* 👋`,
+          intro,
+          "",
+          `🗓️ *Comprado el:* ${boughtDates}`,
+          `📦 *${isFlota || isYango ? "Despachado el" : "Entregado el"}:* ${deliveredStr}`,
+          `${methodIco} *Forma de entrega:* ${method}${destStr}`,
+          `🔖 *Código:* ${refs}`,
+          "",
+          `👕 *Prenda(s):*\n${itemLines}`,
+          "",
+          `💰 *Total pagado:* Bs ${totalBs} (QR confirmado)${noteStr}${trackStr}${photoStr}`,
+          "",
+          "¡Muchas gracias por tu compra en *Closet de Lucas*! 🤍✨"
+        ].join("\n");
+      } else {
+        const b = getOrderBucket(first);
+        const stIntro = b === "pendiente"
+          ? `Te escribo de *Closet de Lucas* por tu pedido *${refs}* (Bs ${totalBs}) que está pendiente de confirmación:`
+          : `Te escribo de *Closet de Lucas* para coordinar la entrega de tu compra *${refs}* (Bs ${totalBs}):`;
+        msg = `Hola *${first.customer_name}* 👋\n${stIntro}\n\n${itemLines}`;
+      }
+      return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+    }
+
     function renderOrdersModule() {
       const pendingCount = orders.filter(o => getOrderBucket(o) === "pendiente").length;
       const toDeliverCount = orders.filter(o => getOrderBucket(o) === "por_entregar").length;
@@ -2934,8 +3017,8 @@
         const b = getOrderBucket(o);
         const dt = new Date(o.created_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
-        const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
-        const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+        const waHrefCard = buildOrderWhatsAppUrl([o]);
+        const waBtnCardLabel = b === "entregado" ? "💬 Enviar comprobante" : "💬 WhatsApp";
         const items = getOrderItemsWithPhotos(o);
         const stLabel = b === "pendiente" ? "Por confirmar" : (b === "por_entregar" ? "📦 Por entregar" : (b === "entregado" ? "✓ Entregado" : "Liberado"));
         const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
@@ -3007,7 +3090,7 @@
               ${b === "entregado" ? `
                 <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
               ` : ""}
-              ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">💬 WhatsApp</a>` : ""}
+              ${waHrefCard ? `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>` : ""}
             </div>
           </div>
         `;
@@ -3215,19 +3298,8 @@
         const { error } = await sb.from("orders").update(payload).in("id", ids);
         if (error) throw error;
 
-        const cleanDigits = String(first.customer_phone || "").replace(/\D/g, "");
-        const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
-        const verb = selectedDeliveryMethod === "Envío por flota"
-          ? (list.length > 1 ? "fueron enviados por flota" : "fue enviado por flota")
-          : (selectedDeliveryMethod === "Envío por Yango"
-            ? (list.length > 1 ? "ya salieron por Yango" : "ya salió por Yango")
-            : (list.length > 1 ? "fueron entregados" : "fue entregado"));
-        const refPart = list.length > 1 ? `tus ${list.length} pedidos de Closet de Lucas` : `tu pedido de Closet de Lucas (${first.ref_code})`;
-        const notePart = rawNote ? ` (${rawNote})` : "";
-        const trackPart = trackingUrl ? `\nSigue tu moto aquí: ${trackingUrl}` : "";
-        const waText = encodeURIComponent(`¡Hola ${first.customer_name}! ${refPart.charAt(0).toUpperCase() + refPart.slice(1)} ${verb}${notePart}.${trackPart}\n¡Gracias por tu compra!`);
-        const waHref = waPhone ? `https://wa.me/${waPhone}?text=${waText}` : "";
-        const waBtnLabel = trackingUrl ? "💬 Enviar link por WhatsApp" : "💬 Avisar por WhatsApp";
+        const waHref = buildOrderWhatsAppUrl(list, payload);
+        const waBtnLabel = trackingUrl ? "💬 Enviar seguimiento por WhatsApp" : "💬 Enviar comprobante por WhatsApp";
 
         closeDeliverModal();
         const hadSearch = !!(document.getElementById("orderSearchInput")?.value || "").trim();
