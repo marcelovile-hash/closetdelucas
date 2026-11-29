@@ -828,20 +828,19 @@
                 </div>
               </div>
               <div class="field">
-                <label>Estado de la prenda: <span id="newCondScoreLabel" style="color:var(--accent); font-weight:800;">10 / 10 — Como nueva</span></label>
-                <input type="hidden" id="newCondScore" value="10" />
-                <div id="newScoreGrid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">
-                  <button type="button" class="chip active" data-score="10" onclick="setCondScore(10)">10</button>
-                  <button type="button" class="chip" data-score="9" onclick="setCondScore(9)">9</button>
-                  <button type="button" class="chip" data-score="8" onclick="setCondScore(8)">8</button>
-                  <button type="button" class="chip" data-score="7" onclick="setCondScore(7)">7</button>
-                  <button type="button" class="chip" data-score="6" onclick="setCondScore(6)">6</button>
-                  <button type="button" class="chip" data-score="5" onclick="setCondScore(5)">5</button>
-                  <button type="button" class="chip" data-score="4" onclick="setCondScore(4)">4</button>
-                  <button type="button" class="chip" data-score="3" onclick="setCondScore(3)">3</button>
-                  <button type="button" class="chip" data-score="2" onclick="setCondScore(2)">2</button>
-                  <button type="button" class="chip" data-score="1" onclick="setCondScore(1)">1</button>
-                </div>
+                <label for="newCondScore">Estado de la prenda (1 al 10)</label>
+                <select id="newCondScore">
+                  <option value="10">10 / 10 — Como nueva</option>
+                  <option value="9">9 / 10 — Impecable</option>
+                  <option value="8" selected>8 / 10 — Muy buena</option>
+                  <option value="7">7 / 10 — Buena</option>
+                  <option value="6">6 / 10 — Aceptable</option>
+                  <option value="5">5 / 10 — Con desgaste</option>
+                  <option value="4">4 / 10 — Varios detalles</option>
+                  <option value="3">3 / 10 — Muy usada</option>
+                  <option value="2">2 / 10 — Para trabajo/casa</option>
+                  <option value="1">1 / 10 — Daño visible</option>
+                </select>
               </div>
               <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1314,20 +1313,19 @@
         </div>
       </div>
       <div class="field">
-        <label>Estado: <span id="edScoreLabel" style="color:var(--accent); font-weight:800;">10 / 10 — Como nueva</span></label>
-        <input type="hidden" id="edScore" value="10" />
-        <div id="edScoreGrid" style="display:grid; grid-template-columns:repeat(5, 1fr); gap:6px;">
-          <button type="button" class="chip" data-score="10" onclick="setEditScore(10)">10</button>
-          <button type="button" class="chip" data-score="9" onclick="setEditScore(9)">9</button>
-          <button type="button" class="chip" data-score="8" onclick="setEditScore(8)">8</button>
-          <button type="button" class="chip" data-score="7" onclick="setEditScore(7)">7</button>
-          <button type="button" class="chip" data-score="6" onclick="setEditScore(6)">6</button>
-          <button type="button" class="chip" data-score="5" onclick="setEditScore(5)">5</button>
-          <button type="button" class="chip" data-score="4" onclick="setEditScore(4)">4</button>
-          <button type="button" class="chip" data-score="3" onclick="setEditScore(3)">3</button>
-          <button type="button" class="chip" data-score="2" onclick="setEditScore(2)">2</button>
-          <button type="button" class="chip" data-score="1" onclick="setEditScore(1)">1</button>
-        </div>
+        <label for="edScore">Estado de la prenda (1 al 10)</label>
+        <select id="edScore">
+          <option value="10">10 / 10 — Como nueva</option>
+          <option value="9">9 / 10 — Impecable</option>
+          <option value="8" selected>8 / 10 — Muy buena</option>
+          <option value="7">7 / 10 — Buena</option>
+          <option value="6">6 / 10 — Aceptable</option>
+          <option value="5">5 / 10 — Con desgaste</option>
+          <option value="4">4 / 10 — Varios detalles</option>
+          <option value="3">3 / 10 — Muy usada</option>
+          <option value="2">2 / 10 — Para trabajo/casa</option>
+          <option value="1">1 / 10 — Daño visible</option>
+        </select>
       </div>
       <div class="field"><label for="edNote">Detalle del estado (opcional)</label><input type="text" id="edNote" /></div>
       <button class="btn btn-primary" style="width:100%;" onclick="saveEditedProduct()">Guardar cambios</button>
@@ -2350,37 +2348,7 @@
       renderPendingPhotos();
     }
 
-    const SCORE_LABELS = {
-      10: "10 / 10 — Como nueva",
-      9: "9 / 10 — Impecable",
-      8: "8 / 10 — Muy buena",
-      7: "7 / 10 — Buena",
-      6: "6 / 10 — Aceptable",
-      5: "5 / 10 — Con desgaste",
-      4: "4 / 10 — Varios detalles",
-      3: "3 / 10 — Muy usada",
-      2: "2 / 10 — Para trabajo/casa",
-      1: "1 / 10 — Daño visible"
-    };
-
-    function setCondScore(val) {
-      const s = Math.max(1, Math.min(10, Number(val) || 10));
-      document.getElementById("newCondScore").value = String(s);
-      document.getElementById("newCondScoreLabel").textContent = SCORE_LABELS[s];
-      document.querySelectorAll("#newScoreGrid .chip").forEach(b => {
-        b.classList.toggle("active", Number(b.dataset.score) === s);
-      });
-    }
-
     let activeEditProductId = null;
-    function setEditScore(val) {
-      const s = Math.max(1, Math.min(10, Number(val) || 10));
-      document.getElementById("edScore").value = String(s);
-      document.getElementById("edScoreLabel").textContent = SCORE_LABELS[s];
-      document.querySelectorAll("#edScoreGrid .chip").forEach(b => {
-        b.classList.toggle("active", Number(b.dataset.score) === s);
-      });
-    }
 
     function openEditProdModal(id) {
       const p = products.find(x => x.id === id);
@@ -2392,7 +2360,7 @@
       document.getElementById("edCat").value = p.category || "Cuello Redondo";
       document.getElementById("edSize").value = p.size || "M";
       document.getElementById("edNote").value = p.note || "";
-      setEditScore(p.score || 10);
+      document.getElementById("edScore").value = String(p.score || 8);
       document.getElementById("editProdModal").classList.add("open");
     }
     function closeEditProdModal() { document.getElementById("editProdModal").classList.remove("open"); }
@@ -2405,7 +2373,7 @@
         price: Math.max(1, Number(document.getElementById("edPrice").value) || 25),
         category: document.getElementById("edCat").value,
         size: document.getElementById("edSize").value,
-        score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 10)),
+        score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 8)),
         note: document.getElementById("edNote").value.trim()
       };
       const { error } = await sb.from("products").update(payload).eq("id", p.id);
@@ -2627,7 +2595,7 @@
           size: document.getElementById("newSize").value,
           width_cm: Number(document.getElementById("newWidthCm").value) || null,
           length_cm: Number(document.getElementById("newLengthCm").value) || null,
-          score: Number(document.getElementById("newCondScore").value) || 10,
+          score: Number(document.getElementById("newCondScore").value) || 8,
           note: document.getElementById("newCondNote").value.trim(),
           price: Number(document.getElementById("newPrice").value) || 25,
           status: "disponible",
