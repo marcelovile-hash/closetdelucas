@@ -1071,7 +1071,7 @@
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="updateCheckoutConsentState()" style="width:100%; min-width:0; max-width:100%; min-height:44px; padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); font-family:var(--font-body); font-size:15px; background:var(--surface); color:var(--ink); box-shadow:var(--neu-in);" />
+            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="updateCheckoutConsentState()" style="width:100%; min-width:0; max-width:100%; min-height:44px; padding:9px 12px; border:1px solid transparent; border-radius:var(--radius-sm); font-family:var(--font-body); font-size:16px; background:var(--surface); color:var(--ink); box-shadow:var(--neu-in);" />
           </div>
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustCity">Ciudad / Entrega (opc.)</label>
@@ -2167,13 +2167,39 @@
       window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`, "_blank", "noopener");
     }
 
-    function downloadQr() {
+    async function downloadQr() {
       if (!storeConfig.qr_url) return;
-      const a = document.createElement("a");
-      a.href = storeConfig.qr_url;
-      a.download = "QR-Closet-de-Lucas.jpg";
-      a.target = "_blank";
-      a.click();
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      try {
+        showToast("Preparando QR...");
+        const resp = await fetch(storeConfig.qr_url, { mode: "cors" });
+        if (!resp.ok) throw new Error("No se pudo leer el QR");
+        const blob = await resp.blob();
+        const fileName = "QR-Closet-de-Lucas.jpg";
+
+        // En iPhone: abre la hoja nativa con "Guardar imagen" directo a Fotos (iOS no permite guardar en Fotos sin confirmacion)
+        if (isIOS && navigator.canShare) {
+          const file = new File([blob], fileName, { type: blob.type || "image/jpeg" });
+          if (navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: "QR Closet de Lucas" });
+            return;
+          }
+        }
+
+        // En Android y computadora: descarga directa automatica (1 toque) a Descargas/Galeria
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(blobUrl), 4000);
+        showToast("QR guardado en tus descargas / galería");
+      } catch (err) {
+        if (err && err.name === "AbortError") return;
+        window.open(storeConfig.qr_url, "_blank", "noopener");
+      }
     }
 
     function shareProductLink(id) {
