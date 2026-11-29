@@ -2405,24 +2405,28 @@
       const listEl = document.getElementById("ordersModuleList");
       if (!listEl) return;
 
-      const q = (document.getElementById("orderSearchInput")?.value || "").trim().toLowerCase();
+      // La búsqueda ignora mayúsculas y tildes (Pérez = perez, Villafañe = villafane)
+      const normTxt = v => String(v == null ? "" : v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const q = normTxt(document.getElementById("orderSearchInput")?.value || "").trim();
       const filtered = orders.filter(o => {
-        if (orderStatusFilter !== "todos" && o.status !== orderStatusFilter) return false;
+        if (!q && orderStatusFilter !== "todos" && o.status !== orderStatusFilter) return false;   // con texto escrito se busca en todos
         if (!q) return true;
         const items = getOrderItemsWithPhotos(o);
-        const hay = [
+        const hay = normTxt([
           o.customer_name, o.customer_phone, o.customer_city || "", o.ref_code, o.items_summary || "",
+          o.status === "pendiente" ? "por confirmar pendiente" : (o.status === "confirmado" ? "confirmado vendido" : "liberado rechazado"),
           ...items.map(it => `${it.code} ${it.title} ${it.size}`)
-        ].join(" ").toLowerCase();
+        ].join(" "));
         return q.split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
       });
 
       if (!filtered.length) {
-        listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">No hay pedidos en este filtro${q ? " para esa búsqueda" : ""}.</div>`;
+        listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">${q ? "Ningún pedido coincide con esa búsqueda." : "No hay pedidos en este filtro."}</div>`;
         return;
       }
 
-      listEl.innerHTML = filtered.map(o => {
+      const buscandoNota = q ? `<div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:8px;">Buscando en todos los pedidos (${filtered.length})</div>` : "";
+      listEl.innerHTML = buscandoNota + filtered.map(o => {
         const dt = new Date(o.created_at).toLocaleString("es-BO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
         const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
