@@ -450,10 +450,18 @@
 
     .admin-list { display: flex; flex-direction: column; gap: 12px; }
     .admin-item {
+      position: relative;
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
       padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: var(--neu-out-sm);
     }
-    .admin-item-left { display: flex; align-items: center; gap: 12px; min-width: 200px; flex: 1; }
+    .admin-item-left { display: flex; align-items: center; gap: 12px; min-width: 200px; flex: 1; padding-right: 40px; }
+    .admin-edit-pencil {
+      position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%;
+      border: 1px solid var(--border); background: var(--surface); color: var(--accent);
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+      box-shadow: var(--neu-out-sm);
+    }
+    .admin-edit-pencil:active { box-shadow: var(--neu-in); transform: scale(0.93); }
     .thumb {
       position: relative; width: 56px; height: 56px; border-radius: 10px; background: var(--surface-alt);
       box-shadow: var(--neu-in); overflow: hidden; flex-shrink: 0; cursor: pointer; border: 1px solid var(--border);
@@ -1300,6 +1308,23 @@
         </select>
       </div>
       <div class="field"><label for="edNote">Detalle del estado (opcional)</label><input type="text" id="edNote" /></div>
+      <div class="field">
+        <label>Origen de la prenda</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="edOrigBtnFardo" onclick="setEditOriginType('fardo')">De un Fardo</button>
+          <button type="button" class="chip" id="edOrigBtnOcasion" onclick="setEditOriginType('ocasion')">De Ocasión (suelta)</button>
+        </div>
+      </div>
+      <div id="edOrigFardoBox" class="field">
+        <label for="edBaleSelect">Fardo</label>
+        <select id="edBaleSelect"></select>
+      </div>
+      <div id="edOrigOcasionBox" hidden>
+        <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
+          <div class="field"><label for="edUnitCost">Costo compra (Bs)</label><input type="number" id="edUnitCost" min="0" placeholder="Ej. 20" /></div>
+          <div class="field"><label for="edSourceNote">Nota interna</label><input type="text" id="edSourceNote" placeholder="Ej. Comprada a..." /></div>
+        </div>
+      </div>
       <button class="btn btn-primary" style="width:100%;" onclick="saveEditedProduct()">Guardar cambios</button>
     </div>
   </div>
@@ -1768,7 +1793,7 @@
             </div>
             <div class="card-body">
               <div class="card-cat">${p.category}</div>
-              <div class="card-title">${p.title}</div>
+              <div class="card-title">${(p.title || "").toUpperCase()}</div>
               <div class="card-meta">
                 <span class="size-pill">Talla ${p.size}</span>
                 <span class="size-pill tabular" style="color:${scoreColor};">${p.score}/10</span>
@@ -2154,7 +2179,7 @@
       if (!p) return;
       activeZoomProduct = p;
       const meas = (p.width_cm && p.length_cm) ? ` · ${p.width_cm}×${p.length_cm} cm` : "";
-      document.getElementById("zoomModalTitle").textContent = `${p.code} · ${p.title}`;
+      document.getElementById("zoomModalTitle").textContent = `${p.code} · ${(p.title || "").toUpperCase()}`;
       document.getElementById("zoomModalSub").textContent = `${p.category} · Talla ${p.size}${meas} · Estado ${p.score}/10 · Bs ${p.price}`;
       document.getElementById("zoomImg").src = p.img_url;
       const tabs = document.getElementById("zoomPhotoTabs");
@@ -2367,18 +2392,33 @@
     }
 
     let activeEditProductId = null;
+    let editOriginType = "fardo";
+
+    function setEditOriginType(type) {
+      editOriginType = type === "ocasion" ? "ocasion" : "fardo";
+      document.getElementById("edOrigBtnFardo").classList.toggle("active", editOriginType === "fardo");
+      document.getElementById("edOrigBtnOcasion").classList.toggle("active", editOriginType === "ocasion");
+      document.getElementById("edOrigFardoBox").hidden = editOriginType !== "fardo";
+      document.getElementById("edOrigOcasionBox").hidden = editOriginType !== "ocasion";
+    }
 
     function openEditProdModal(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       activeEditProductId = id;
+      refreshBaleSelectors();
       document.getElementById("editProdCode").textContent = p.code;
-      document.getElementById("edTitle").value = p.title || "";
+      document.getElementById("edTitle").value = (p.title || "").toUpperCase();
       document.getElementById("edPrice").value = p.price || 25;
       document.getElementById("edCat").value = p.category || "Cuello Redondo";
       document.getElementById("edSize").value = p.size || "M";
       document.getElementById("edNote").value = p.note || "";
       document.getElementById("edScore").value = String(p.score || 8);
+      const isOc = p.source_type === "ocasion";
+      setEditOriginType(isOc ? "ocasion" : "fardo");
+      if (p.bale_id) document.getElementById("edBaleSelect").value = String(p.bale_id);
+      document.getElementById("edUnitCost").value = Number(p.unit_cost_bs || 0) || "";
+      document.getElementById("edSourceNote").value = p.source_note || "";
       document.getElementById("editProdModal").classList.add("open");
     }
     function closeEditProdModal() { document.getElementById("editProdModal").classList.remove("open"); }
@@ -2386,13 +2426,28 @@
     async function saveEditedProduct() {
       const p = products.find(x => x.id === activeEditProductId);
       if (!p) return;
+      let origPayload;
+      if (editOriginType === "ocasion") {
+        const unitCost = Number(document.getElementById("edUnitCost").value);
+        if (isNaN(unitCost) || unitCost < 0) { showToast("Ingresa un costo válido en Bs"); return; }
+        origPayload = {
+          source_type: "ocasion",
+          bale_id: null,
+          unit_cost_bs: unitCost || 0,
+          source_note: document.getElementById("edSourceNote").value.trim()
+        };
+      } else {
+        const bId = Number(document.getElementById("edBaleSelect").value) || null;
+        origPayload = { source_type: "fardo", bale_id: bId, unit_cost_bs: 0, source_note: "" };
+      }
       const payload = {
-        title: document.getElementById("edTitle").value.trim() || p.title,
+        title: (document.getElementById("edTitle").value.trim() || p.title || "").toUpperCase(),
         price: Math.max(1, Number(document.getElementById("edPrice").value) || 25),
         category: document.getElementById("edCat").value,
         size: document.getElementById("edSize").value,
         score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 8)),
-        note: document.getElementById("edNote").value.trim()
+        note: document.getElementById("edNote").value.trim(),
+        ...origPayload
       };
       const { error } = await sb.from("products").update(payload).eq("id", p.id);
       if (error) { showToast("Error guardando cambios: " + error.message); return; }
@@ -2459,8 +2514,10 @@
         : `<option value="">Sin fardos creados todavía — toca «+ Nuevo»</option>`;
       const selNew = document.getElementById("newBaleSelect");
       const selOrig = document.getElementById("origBaleSelect");
+      const selEd = document.getElementById("edBaleSelect");
       if (selNew) selNew.innerHTML = opts;
       if (selOrig) selOrig.innerHTML = opts;
+      if (selEd) selEd.innerHTML = opts;
     }
 
     function getNextBaleSeq() {
@@ -2600,7 +2657,7 @@
         const code = "#" + String(maxCodeNum + 1).padStart(3, "0");
         const category = document.getElementById("newCat").value;
         const color = document.getElementById("newColor").value.trim();
-        const title = document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`;
+        const title = (document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`).toUpperCase();
         const row = {
           code,
           bale_id: selectedBaleId,
@@ -2735,14 +2792,19 @@
         const photoCount = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
         return `
         <div class="admin-item">
+          <button type="button" class="admin-edit-pencil" onclick="openEditProdModal(${p.id})" title="Editar prenda y origen" aria-label="Editar ${p.code}">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
+            </svg>
+          </button>
           <div class="admin-item-left">
             <div class="thumb" onclick="openPhotosModal(${p.id})" title="Toca la foto para ver o agregar hasta 3 fotos">
               <img src="${p.img_url}" alt="" decoding="async" />
               <span class="thumb-count">${photoCount}/3</span>
             </div>
             <div>
-              <strong>${p.code} · ${p.title}</strong>
-              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price} · ${photoCount}/3 fotos${p.status === "merma" ? " · MERMA" : ""}</div>
+              <strong>${p.code} · ${(p.title || "").toUpperCase()}</strong>
+              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price}${p.status === "merma" ? " · MERMA" : ""}</div>
               <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
             </div>
           </div>
@@ -2751,10 +2813,7 @@
             <button class="btn btn-sm ${p.status === "reservada" ? "btn-warn" : ""}" onclick="setProductStatusCloud(${p.id}, 'reservada')">Reservada</button>
             <button class="btn btn-sm ${p.status === "vendida" ? "btn-danger" : ""}" onclick="openSaleModal(${p.id})">Vendida</button>
             <button class="btn btn-sm ${p.status === "merma" ? "btn-danger" : ""}" onclick="setProductStatusCloud(${p.id}, 'merma')">Merma</button>
-            <button class="btn btn-sm" onclick="openPhotosModal(${p.id})">Fotos (${photoCount}/3)</button>
-            <button class="btn btn-sm" onclick="openEditProdModal(${p.id})">Editar</button>
             <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">Oferta</button>
-            <button class="btn btn-sm" onclick="openOriginModal(${p.id})">Origen</button>
             <button class="btn btn-sm btn-danger" onclick="deleteProductCloud(${p.id})">Borrar</button>
           </div>
         </div>
