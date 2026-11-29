@@ -268,7 +268,7 @@
     .brand-phone {
       display: inline-flex; align-items: center; gap: 7px; margin-top: 6px; font-size: 15px; font-weight: 800;
       color: var(--accent); background: var(--surface); box-shadow: var(--neu-in);
-      padding: 5px 13px; border-radius: 999px; cursor: pointer; border: 0; font-family: var(--font-head);
+      padding: 5px 13px; border-radius: 999px; cursor: default; border: 0; font-family: var(--font-head);
     }
 
     /* Botones */
@@ -651,7 +651,7 @@
         margin-top: 20px; padding: 12px 4px 8px; gap: 2px;
       }
       .mobile-dock {
-        display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: stretch;
+        display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: stretch;
         position: fixed; bottom: max(10px, env(safe-area-inset-bottom, 10px)); left: 10px; right: 10px;
         padding: 5px; background: var(--surface); border: 1px solid var(--border);
         border-radius: 20px; box-shadow: 0 10px 26px var(--scrim-bg); gap: 5px; z-index: 80;
@@ -705,13 +705,13 @@
         </div>
         <div>
           <h1>Closet de Lucas</h1>
-          <button class="brand-phone tabular" onclick="openPhoneOptions()" aria-label="Contactar por WhatsApp o llamada">
+          <div class="brand-phone tabular">
             <svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true">
               <path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/>
               <path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/>
             </svg>
             <span id="headerPhoneText">69312877</span>
-          </button>
+          </div>
         </div>
       </div>
       <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
@@ -779,7 +779,7 @@
           <button class="chip" data-size="M" onclick="setSize('M', this)">M</button>
           <button class="chip" data-size="L" onclick="setSize('L', this)">L</button>
           <button class="chip" data-size="XL" onclick="setSize('XL', this)">XL</button>
-          <button class="chip" id="btnMoreSizes" onclick="toggleExtraSizes()" aria-expanded="false" title="Más tallas (XS, S, 2XL, 3XL, 4XL)">+</button>
+          <button class="chip" id="btnMoreSizes" onclick="toggleExtraSizes()" aria-expanded="false" title="Más tallas (XS, S, 2XL, 3XL, 4XL)">Más</button>
         </div>
         <div class="filter-row" id="sizeExtraRow" hidden>
           <span class="filter-label">Otras:</span>
@@ -1026,13 +1026,7 @@
     </section>
   </div>
 
-  <!-- Barra flotante del Carrito -->
-  <div class="bag-bar" id="bagBar" hidden>
-    <div class="bag-bar-info tabular" id="bagBarText">Carrito: 0 poleras</div>
-    <button class="btn btn-sm btn-primary" onclick="openBagCheckout()">Ver carrito / Pagar QR</button>
-  </div>
-
-  <!-- Barra inferior móvil (4 columnas simétricas pensadas para Android) -->
+  <!-- Barra inferior móvil (3 columnas: Catálogo, Carrito, WhatsApp) -->
   <nav class="mobile-dock" id="mobileDock" aria-label="Navegación móvil">
     <button class="dock-btn active" id="dockAll" onclick="quickDock('disponibles')">
       <span class="dock-icon-wrap">
@@ -1041,14 +1035,6 @@
         </svg>
       </span>
       <span>Catálogo</span>
-    </button>
-    <button class="dock-btn" id="dockOffer" onclick="quickDock('oferta')">
-      <span class="dock-icon-wrap">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/>
-        </svg>
-      </span>
-      <span>Ofertas</span>
     </button>
     <button class="dock-btn" id="dockCart" onclick="openBagCheckout()">
       <span class="dock-icon-wrap">
@@ -1903,7 +1889,6 @@
     function quickDock(mode) {
       statusFilter = mode;
       document.getElementById("dockAll").classList.toggle("active", mode === "disponibles");
-      document.getElementById("dockOffer").classList.toggle("active", mode === "oferta");
       document.querySelectorAll("#statusRow .chip").forEach((c, idx) =>
         c.classList.toggle("active", (mode === "disponibles" && idx === 0) || (mode === "oferta" && idx === 1))
       );
@@ -1949,7 +1934,6 @@
       el.parentElement.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
       el.classList.add("active");
       document.getElementById("dockAll").classList.toggle("active", mode === "disponibles");
-      document.getElementById("dockOffer").classList.toggle("active", mode === "oferta");
       renderClient();
     }
     function setSortMode(mode, el) {
@@ -2078,8 +2062,6 @@
       renderClient();
     }
     function updateBagBar() {
-      const bar = document.getElementById("bagBar");
-      const isClient = !document.getElementById("viewClient").hidden;
       bagIds = bagIds.filter(id => {
         const p = products.find(x => x.id === id);
         return p && (p.status === "disponible" || (p.status === "reservada" && heldIds.has(Number(p.id))));
@@ -2095,9 +2077,8 @@
         dBadge.textContent = String(count);
         dBadge.hidden = count === 0;
       }
-      if (!isClient || !count) { bar.hidden = true; return; }
-      document.getElementById("bagBarText").innerHTML = `Carrito: <strong>${count} ${count === 1 ? "polera" : "poleras"} · Bs ${total}</strong>`;
-      bar.hidden = false;
+      const dLbl = document.getElementById("dockCartLabel");
+      if (dLbl) dLbl.textContent = count ? `Carrito · Bs ${total}` : "Carrito";
     }
     function getWaBasePhone() {
       const digits = (storeConfig.phone || "69312877").replace(/\D/g, "");
@@ -2434,7 +2415,7 @@
               </div>
               <div style="text-align:right;">
                 <span class="order-status-tag st-${esc(o.status)}">${stLabel}</span>
-                <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">Bs ${esc(o.total_bs)}</div>
+                <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(o.total_bs))}</div>
               </div>
             </div>
 
@@ -2450,7 +2431,7 @@
                       ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" onclick="openOrderPhotoZoom('${safeUrl}', '${safeTitle}', '${safeSub}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
                       <div style="flex:1; min-width:0;">
                         <div style="font-weight:800; font-size:13.5px;">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
-                        <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · Bs ${esc(it.price)}</div>
+                        <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))}</div>
                       </div>
                     </div>
                   `;
@@ -3033,7 +3014,7 @@
         const my = formatMMYY(p.created_at);
         const cost = Number(p.unit_cost_bs || 0);
         const note = p.source_note ? ` · ${p.source_note}` : "";
-        return `Ocasión ${my} · Costo Bs ${cost}${note}`;
+        return `Ocasión ${my} · Costo ${bsMask(cost)}${note}`;
       }
       const b = p.bale_id ? getBaleById(p.bale_id) : null;
       return b ? b.name : "Sin fardo asignado";
@@ -3364,7 +3345,7 @@
             </div>
             <div>
               <strong>${p.code} · ${(p.title || "").toUpperCase()}</strong>
-              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · Bs ${p.price}${p.status === "merma" ? " · MERMA" : ""}</div>
+              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · ${bsMask(p.price)}${p.status === "merma" ? " · MERMA" : ""}</div>
               <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
             </div>
           </div>
@@ -3373,7 +3354,7 @@
             <button class="btn btn-sm ${p.status === "reservada" ? "btn-warn" : ""}" onclick="setProductStatusCloud(${p.id}, 'reservada')">Reservada</button>
             <button class="btn btn-sm ${p.status === "vendida" ? "btn-danger" : ""}" onclick="openSaleModal(${p.id})">Vendida</button>
             <button class="btn btn-sm ${p.status === "merma" ? "btn-danger" : ""}" onclick="setProductStatusCloud(${p.id}, 'merma')">Merma</button>
-            <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">Oferta</button>
+            <button class="btn btn-sm" onclick="toggleOfferCloud(${p.id})">${p.old_price ? "Quitar oferta" : "Oferta"}</button>
             <button class="btn btn-sm btn-danger" onclick="deleteProductCloud(${p.id})">Borrar</button>
           </div>
         </div>
@@ -3516,6 +3497,9 @@
           const val = Number(newPrice);
           if (val > 0 && val < Number(p.price)) {
             dbCheck(await sb.from("products").update({ old_price: p.price, price: val }).eq("id", id), "poniendo oferta");
+          } else {
+            showToast(`No se cambió: el precio de oferta debe ser menor que Bs ${p.price}.`);
+            return;
           }
         }
       } catch (_) { return; }
@@ -3555,7 +3539,10 @@
       hideAmounts = !hideAmounts;
       document.getElementById("btnHideMoney").textContent = hideAmounts ? "Mostrar montos" : "Ocultar montos";
       renderEconomy();
+      renderAdmin();
+      renderOrdersModule();
     }
+    function bsMask(v) { return hideAmounts ? "Bs ••••" : `Bs ${v}`; }
     function fmtBs(n, signed = false) {
       if (hideAmounts) return "Bs ••••";
       const val = Number(n) || 0;
