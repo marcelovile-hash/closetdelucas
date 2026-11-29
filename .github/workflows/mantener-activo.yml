@@ -1,0 +1,19 @@
+# Closet de Lucas: evita que Supabase (plan gratis) pause el proyecto por inactividad.
+# Hace 1 consulta de lectura al día con la clave PÚBLICA (la misma que ya está en index.html).
+name: Mantener Supabase activo
+on:
+  schedule:
+    - cron: "17 13 * * *"   # todos los días 13:17 UTC (09:17 Bolivia)
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Consultar catálogo
+        run: |
+          code=$(curl -s -o /tmp/r.json -w "%{http_code}" \
+            "https://mqgzvrzopvdlvswevvfm.supabase.co/rest/v1/store_config?select=id&limit=1" \
+            -H "apikey: sb_publishable_ABHAmlcRdaeD22gklL0b_g_ur2ZbNIt")
+          echo "HTTP $code"; cat /tmp/r.json
+          test "$code" = "200"

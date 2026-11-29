@@ -1427,6 +1427,17 @@
         </div>
       </div>
 
+      <div class="field">
+        <label>Respaldo de tus datos</label>
+        <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
+          <div style="flex:1;">
+            <div id="backupStatus" style="font-size:13px; font-weight:800;">Aún no descargaste un respaldo</div>
+            <div style="font-size:12px; color:var(--ink-muted);">Pedidos, ventas, poleras y fardos. Descárgalo 1 vez por semana.</div>
+          </div>
+          <button type="button" class="btn btn-sm" id="btnBackup" onclick="downloadBackup()">Descargar respaldo</button>
+        </div>
+      </div>
+
       <button class="btn btn-primary" style="width:100%;" onclick="saveConfigToCloud()">Guardar cambios de tienda</button>
     </div>
   </div>
@@ -3240,6 +3251,7 @@
       if (!currentUser) return;
       fillConfigInputs();
       document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
+      refreshBackupStatus();
       document.getElementById("settingsModal").classList.add("open");
     }
     function closeSettingsModal() { document.getElementById("settingsModal").classList.remove("open"); }
@@ -3874,6 +3886,60 @@
       a.href = "data:text/csv;charset=utf-8," + encodeURIComponent(rows.map(r => r.map(csvCell).join(",")).join("\n"));
       a.download = "closetdelucas-economico.csv";
       a.click();
+    }
+
+    /* ================= RESPALDO (solo la dueña) ================= */
+    async function fetchAllRows(table) {
+      const rows = [];
+      for (let from = 0; ; from += 1000) {
+        const { data, error } = await sb.from(table).select("*").order("id", { ascending: true }).range(from, from + 999);
+        if (error) throw new Error(`${table}: ${error.message}`);
+        rows.push(...(data || []));
+        if (!data || data.length < 1000) break;
+      }
+      return rows;
+    }
+    function refreshBackupStatus() {
+      const el = document.getElementById("backupStatus");
+      if (!el) return;
+      let last = "";
+      try { last = localStorage.getItem("cdl_last_backup") || ""; } catch (_) {}
+      el.textContent = last ? `Último respaldo: ${last}` : "Aún no descargaste un respaldo";
+    }
+    async function downloadBackup() {
+      if (!currentUser) { showToast("Entra al Panel para descargar el respaldo."); return; }
+      const btn = document.getElementById("btnBackup");
+      btn.disabled = true; btn.textContent = "Preparando...";
+      try {
+        const tables = ["products", "bales", "sales", "orders", "consent_logs", "store_config"];
+        const data = { app: "closetdelucas", generado: new Date().toISOString(), fecha_bolivia: boToday() };
+        for (const t of tables) data[t] = await fetchAllRows(t);
+        const name = `closetdelucas-respaldo-${boToday()}.json`;
+        const blob = new Blob([JSON.stringify(data, null, 1)], { type: "application/json" });
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+        let shared = false;
+        if (isIOS && navigator.canShare) {
+          const file = new File([blob], name, { type: "application/json" });
+          if (navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file], title: "Respaldo Closet de Lucas" }); shared = true; }
+            catch (e) { if (e && e.name === "AbortError") { btn.disabled = false; btn.textContent = "Descargar respaldo"; return; } }
+          }
+        }
+        if (!shared) {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url; a.download = name;
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 4000);
+        }
+        try { localStorage.setItem("cdl_last_backup", new Date().toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false })); } catch (_) {}
+        refreshBackupStatus();
+        showToast(`Respaldo listo: ${data.products.length} poleras, ${data.orders.length} pedidos, ${data.sales.length} ventas.`);
+      } catch (err) {
+        showToast("No se pudo crear el respaldo: " + (err.message || "revisa tu conexión"));
+      } finally {
+        btn.disabled = false; btn.textContent = "Descargar respaldo";
+      }
     }
 
     function closeModal() { document.getElementById("waModal").classList.remove("open"); releaseHold(); }
