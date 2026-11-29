@@ -590,9 +590,9 @@
       #catRow { grid-template-columns: repeat(4, 1fr); }
       #sizeRow { grid-template-columns: repeat(4, 1fr); gap: 6px; }
       #sizeExtraRow { grid-template-columns: repeat(5, 1fr); gap: 6px; }
-      #statusRow, #sortRow { grid-template-columns: repeat(3, 1fr); }
+      #statusRow { grid-template-columns: repeat(3, 1fr); }
       #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
-      #statusRow .chip, #sortRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
+      #statusRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
       .cat-chip { padding: 6px 4px; min-height: 50px; }
       .grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
       .neu-card { padding: 8px; border-radius: 16px; }
@@ -754,13 +754,6 @@
           <button class="chip active" onclick="setStatusFilter('disponibles', this)">Disponibles</button>
           <button class="chip" onclick="setStatusFilter('oferta', this)">En oferta</button>
           <button class="chip" onclick="setStatusFilter('todas', this)">Todas</button>
-        </div>
-
-        <div class="filter-row" id="sortRow">
-          <span class="filter-label">Ordenar:</span>
-          <button class="chip active" onclick="setSortMode('recientes', this)">Recientes</button>
-          <button class="chip" onclick="setSortMode('precio', this)">Menor precio</button>
-          <button class="chip" onclick="setSortMode('estado', this)">Mejor 10/10</button>
         </div>
       </section>
 
