@@ -1100,16 +1100,16 @@
       <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
         <div class="field" style="margin-bottom:0;">
           <label for="chkCustName">Nombre y apellido *</label>
-          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=this.value.trim().replace(/\s+/g,' '); updateCheckoutConsentState();" />
+          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
         </div>
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); updateCheckoutConsentState()" />
+            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
           </div>
           <div class="field" style="margin-bottom:0;">
             <label for="chkCustCity">Ciudad / Entrega (opc.)</label>
-            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" onblur="this.value=this.value.trim().replace(/\s+/g,' '); saveCustDraft();" />
+            <input type="text" id="chkCustCity" placeholder="Ej. Santa Cruz / La Paz" oninput="saveCustDraft()" onblur="this.value=normCity(this.value); saveCustDraft();" />
           </div>
         </div>
       </div>
@@ -1619,6 +1619,47 @@
     function boToday() {
       const o = boParts(new Date());
       return `${o.year}-${o.month}-${o.day}`;
+    }
+    /* ================= LIMPIEZA DE TEXTO: nombres, ciudades, celulares, notas ================= */
+    const NAME_PARTICLES = new Set(["de", "del", "la", "las", "los", "y", "e", "da", "do", "dos", "al", "en", "con", "por", "para"]);
+    const BO_CITIES = {
+      "santa cruz": "Santa Cruz", "santa cruz de la sierra": "Santa Cruz", "sta cruz": "Santa Cruz", "scz": "Santa Cruz", "santacruz": "Santa Cruz",
+      "la paz": "La Paz", "lp": "La Paz", "lapaz": "La Paz", "el alto": "El Alto", "elalto": "El Alto",
+      "cochabamba": "Cochabamba", "cbba": "Cochabamba", "cocha": "Cochabamba", "sucre": "Sucre", "oruro": "Oruro", "potosi": "Potosí",
+      "tarija": "Tarija", "trinidad": "Trinidad", "cobija": "Cobija", "montero": "Montero", "warnes": "Warnes", "quillacollo": "Quillacollo",
+      "sacaba": "Sacaba", "yacuiba": "Yacuiba", "riberalta": "Riberalta", "camiri": "Camiri", "villazon": "Villazón", "tupiza": "Tupiza",
+      "uyuni": "Uyuni", "guayaramerin": "Guayaramerín", "cotoca": "Cotoca", "la guardia": "La Guardia", "portachuelo": "Portachuelo",
+      "bermejo": "Bermejo", "villa montes": "Villa Montes", "caranavi": "Caranavi", "copacabana": "Copacabana", "vinto": "Vinto",
+      "colcapirhua": "Colcapirhua", "tiquipaya": "Tiquipaya", "san borja": "San Borja"
+    };
+    function cleanSpaces(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); }
+    function capFirst(v) { const t = cleanSpaces(v); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; }
+    /* Pedro Pérez · María de los Ángeles · José-Luis · O'Brien */
+    function titleCaseWords(v, keepAcronyms = false) {
+      return cleanSpaces(v).split(" ").filter(Boolean).map((w, i) => {
+        if (keepAcronyms && w.length <= 4 && w === w.toUpperCase() && /[A-ZÁÉÍÓÚÑ]/.test(w) && !/\d/.test(w)) return w;   // BNB, QR, BCP
+        const lw = w.toLowerCase();
+        if (i > 0 && NAME_PARTICLES.has(lw)) return lw;
+        return lw.replace(/(^|[-'’])([a-záéíóúüñ])/g, (m, a, b) => a + b.toUpperCase());
+      }).join(" ");
+    }
+    function normName(v) { return titleCaseWords(v); }
+    function normCity(v) {
+      const t = cleanSpaces(v);
+      if (!t) return "";
+      const key = t.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\./g, "").replace(/\s+/g, " ").trim();
+      if (BO_CITIES[key]) return BO_CITIES[key];
+      return titleCaseWords(t);   // «4to» y números quedan igual; solo se ordenan las mayúsculas
+    }
+    /* Bolivia: 8 dígitos sin +591 · Otro país: +código y número */
+    function normPhone(v) {
+      const t = String(v == null ? "" : v).trim();
+      let intl = t.startsWith("+");
+      let d = t.replace(/\D/g, "");
+      if (d.startsWith("00")) { d = d.slice(2); intl = true; }
+      if (d.startsWith("591") && d.length === 11) return d.slice(3);
+      if (intl && !d.startsWith("591")) return "+" + d;
+      return d;
     }
     /* Evita que Excel interprete celdas del CSV como fórmulas */
     function csvCell(v) {
@@ -2520,9 +2561,9 @@
       const nameEl = document.getElementById("chkCustName");
       const phoneEl = document.getElementById("chkCustPhone");
       const cityEl = document.getElementById("chkCustCity");
-      const custName = (nameEl.value || "").trim().replace(/\s+/g, " ");
-      const custPhone = (phoneEl.value || "").replace(/[^\d+]/g, "");
-      const custCity = (cityEl.value || "").trim().replace(/\s+/g, " ");
+      const custName = normName(nameEl.value);
+      const custPhone = normPhone(phoneEl.value);
+      const custCity = normCity(cityEl.value);
       nameEl.value = custName;
       phoneEl.value = custPhone;
       cityEl.value = custCity;
@@ -2993,7 +3034,7 @@
           source_type: "ocasion",
           bale_id: null,
           unit_cost_bs: unitCost || 0,
-          source_note: document.getElementById("edSourceNote").value.trim()
+          source_note: capFirst(document.getElementById("edSourceNote").value)
         };
       } else {
         const bId = Number(document.getElementById("edBaleSelect").value) || null;
@@ -3005,7 +3046,7 @@
         category: document.getElementById("edCat").value,
         size: document.getElementById("edSize").value,
         score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 8)),
-        note: document.getElementById("edNote").value.trim(),
+        note: capFirst(document.getElementById("edNote").value),
         ...origPayload
       };
       const { error } = await sb.from("products").update(payload).eq("id", p.id);
@@ -3124,7 +3165,7 @@
       const name = buildBaleCode(document.getElementById("nbNum").value, document.getElementById("nbMonth").value);
       const cost = Math.max(0, Number(document.getElementById("nbCost").value) || 0);
       const qty = Math.max(1, Number(document.getElementById("nbQty").value) || 150);
-      const supplier = document.getElementById("nbSupplier").value.trim();
+      const supplier = titleCaseWords(document.getElementById("nbSupplier").value, true);
       const active = getActiveBale();
       if (active) await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
       const { error } = await sb.from("bales").insert({ name, supplier, cost_bs: cost, total_pieces: qty, is_active: true });
@@ -3169,7 +3210,7 @@
           source_type: "ocasion",
           bale_id: null,
           unit_cost_bs: unitCost || 0,
-          source_note: document.getElementById("origNote").value.trim()
+          source_note: capFirst(document.getElementById("origNote").value)
         };
       } else {
         const bId = Number(document.getElementById("origBaleSelect").value) || null;
@@ -3206,7 +3247,7 @@
           return;
         }
         unitCostBs = Number(rawCost) || 0;
-        sourceNote = document.getElementById("newSourceNote").value.trim();
+        sourceNote = capFirst(document.getElementById("newSourceNote").value);
       }
 
       const btn = document.getElementById("btnPublishProduct");
@@ -3219,7 +3260,7 @@
         const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
         const code = "#" + String(maxCodeNum + 1).padStart(3, "0");
         const category = document.getElementById("newCat").value;
-        const color = document.getElementById("newColor").value.trim();
+        const color = capFirst(document.getElementById("newColor").value.toLowerCase());
         const title = (document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`).toUpperCase();
         const row = {
           code,
@@ -3234,7 +3275,7 @@
           width_cm: Number(document.getElementById("newWidthCm").value) || null,
           length_cm: Number(document.getElementById("newLengthCm").value) || null,
           score: Number(document.getElementById("newCondScore").value) || 9,
-          note: document.getElementById("newCondNote").value.trim(),
+          note: capFirst(document.getElementById("newCondNote").value),
           price: Number(document.getElementById("newPrice").value) || 25,
           status: "disponible",
           img_url: uploadedUrls[0],
@@ -3310,7 +3351,7 @@
       storeConfig.promo_text = document.getElementById("cfgPromo").value.trim();
       storeConfig.promo_active = document.getElementById("cfgPromoActive").checked;
       storeConfig.phone = document.getElementById("cfgPhone").value.trim() || "69312877";
-      storeConfig.bank_label = document.getElementById("cfgBank").value.trim();
+      storeConfig.bank_label = titleCaseWords(document.getElementById("cfgBank").value, true);
       storeConfig.qr_expires = document.getElementById("cfgQrExp").value || null;
       document.getElementById("headerPhoneText").textContent = storeConfig.phone;
       document.getElementById("headerWaBtnText").textContent = `Escribir al ${storeConfig.phone}`;
@@ -3598,7 +3639,7 @@
       if (!b) return;
       const payload = {
         name: document.getElementById("baleName").value.trim() || "Fardo",
-        supplier: document.getElementById("baleSupplier").value.trim(),
+        supplier: titleCaseWords(document.getElementById("baleSupplier").value, true),
         cost_bs: Number(document.getElementById("baleCost").value) || 0,
         total_pieces: Math.max(1, Number(document.getElementById("baleQty").value) || 150),
         ship_bs: Number(document.getElementById("baleShip").value) || 0,
