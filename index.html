@@ -486,6 +486,22 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
       font-size: 13px; font-weight: 700; color: var(--ink);
     }
+    .dest-combo { position: relative; }
+    .dest-suggest-list {
+      position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 600;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      box-shadow: var(--neu-out); max-height: 220px; overflow-y: auto; padding: 4px;
+    }
+    .dest-suggest-item {
+      width: 100%; border: 0; background: transparent; color: var(--ink);
+      text-align: left; padding: 10px 12px; min-height: 42px; border-radius: 10px;
+      font-family: var(--font-body); font-size: 14px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .dest-suggest-item:hover, .dest-suggest-item:active { background: var(--surface-alt); }
+    .dest-suggest-dept { font-size: 11.5px; color: var(--ink-muted); font-weight: 700; }
+    .dest-hint-err { font-size: 11.5px; font-weight: 700; color: var(--danger); margin-top: 4px; }
+    .dest-hint-ok { font-size: 11.5px; font-weight: 700; color: var(--ok); margin-top: 4px; }
     .delivery-box {
       background: var(--ok-soft); color: var(--ok); border-radius: 12px;
       padding: 10px 12px; font-size: 12.5px; font-weight: 700;
@@ -1084,14 +1100,12 @@
             <label for="chkCustPhone">Celular / WhatsApp *</label>
             <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
           </div>
-          <div class="field" style="margin-bottom:0;">
+          <div class="field dest-combo" style="margin-bottom:0;">
             <label for="chkCustCity">Ciudad / Destino *</label>
-            <select id="chkCustCity" onchange="onCheckoutCityChange()"></select>
+            <input type="text" id="chkCustCity" autocomplete="off" placeholder="Escribe ej. Cocha, Cobi, Ribera..." onfocus="openDestSuggest('chkCustCity','chkCustCitySuggest')" oninput="onDestInput('chkCustCity','chkCustCitySuggest', true)" />
+            <div id="chkCustCitySuggest" class="dest-suggest-list" hidden></div>
+            <div id="chkCustCityHint" class="dest-hint-err" hidden>Elige una ciudad de la lista (ej. escribe "Cocha" para Cochabamba).</div>
           </div>
-        </div>
-        <div class="field" id="chkCustCityOtherWrap" style="margin-bottom:0;" hidden>
-          <label for="chkCustCityOther">Escribe tu localidad o provincia *</label>
-          <input type="text" id="chkCustCityOther" placeholder="Ej. San Matías, Reyes, etc." oninput="updateCheckoutConsentState()" onblur="this.value=normCity(this.value); updateCheckoutConsentState();" />
         </div>
       </div>
       <div class="consent-box">
@@ -1601,13 +1615,11 @@
         <button type="button" class="btn btn-sm" onclick="closeEditDestModal()">Cerrar</button>
       </div>
       <div id="editDestSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;"></div>
-      <div class="field">
-        <label for="editDestSelect">Selecciona el destino</label>
-        <select id="editDestSelect" onchange="onEditDestSelectChange()"></select>
-      </div>
-      <div class="field" id="editDestOtherWrap" hidden>
-        <label for="editDestOther">Escribe la localidad o provincia</label>
-        <input type="text" id="editDestOther" placeholder="Ej. San Matías" />
+      <div class="field dest-combo">
+        <label for="editDestInput">Escribe y elige el destino</label>
+        <input type="text" id="editDestInput" autocomplete="off" placeholder="Ej. Ribera, Cobi, Cocha, Santa..." onfocus="openDestSuggest('editDestInput','editDestSuggest')" oninput="onDestInput('editDestInput','editDestSuggest', false)" />
+        <div id="editDestSuggest" class="dest-suggest-list" hidden></div>
+        <div id="editDestHint" class="dest-hint-err" hidden>Elige una ciudad de las sugerencias.</div>
       </div>
       <div style="display:flex; gap:8px;">
         <button type="button" class="btn" style="flex:1;" onclick="closeEditDestModal()">Cancelar</button>
@@ -2487,37 +2499,99 @@
       { dept: "Oruro", items: ["Oruro", "Challapata", "Huanuni", "Caracollo"] },
       { dept: "Potosí", items: ["Potosí", "Uyuni", "Tupiza", "Villazón", "Llallagua", "Uncía", "Betanzos"] }
     ];
-    const BO_DEST_ALL = BO_DESTINOS.flatMap(g => g.items);
+    const BO_DEST_ENTRIES = BO_DESTINOS.flatMap(g => g.items.map(name => ({
+      name,
+      dept: g.dept,
+      norm: name.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(),
+      deptNorm: g.dept.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    })));
+    const BO_DEST_TOP = [
+      "Santa Cruz (local)", "Cochabamba", "La Paz", "El Alto", "Riberalta",
+      "Cobija", "Trinidad", "Tarija", "Sucre", "Oruro", "Potosí", "Montero"
+    ];
 
-    function populateDestSelect(selectId, selectedVal = "") {
-      const sel = document.getElementById(selectId);
-      if (!sel) return;
-      const html = [
-        `<option value="">— Elige destino —</option>`,
-        ...BO_DESTINOS.map(g => `<optgroup label="${esc(g.dept)}">${g.items.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}</optgroup>`),
-        `<optgroup label="Otros"><option value="__otra__">Otra localidad / provincia...</option></optgroup>`
-      ].join("");
-      sel.innerHTML = html;
-      if (selectedVal) {
-        if (BO_DEST_ALL.includes(selectedVal)) sel.value = selectedVal;
-        else sel.value = "__otra__";
+    function normDestSearch(s) {
+      return String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+    }
+
+    /* Solo acepta un destino oficial exacto de Bolivia (ej. "cbba" devuelve "" -> rechazado) */
+    function resolveOfficialDest(raw) {
+      const n = normDestSearch(raw);
+      if (!n) return "";
+      const exact = BO_DEST_ENTRIES.find(e => e.norm === n);
+      return exact ? exact.name : "";
+    }
+
+    function openDestSuggest(inputId, listId) {
+      renderDestSuggest(inputId, listId);
+    }
+
+    function onDestInput(inputId, listId, isCheckout) {
+      renderDestSuggest(inputId, listId);
+      const val = document.getElementById(inputId)?.value || "";
+      const valid = resolveOfficialDest(val);
+      if (isCheckout) {
+        const hint = document.getElementById("chkCustCityHint");
+        if (hint) hint.hidden = !val.trim() || !!valid;
+        updateCheckoutConsentState();
+      } else {
+        const hint = document.getElementById("editDestHint");
+        if (hint) hint.hidden = !val.trim() || !!valid;
       }
     }
 
-    function getCheckoutCityValue() {
-      const sel = document.getElementById("chkCustCity");
-      if (!sel) return "";
-      if (sel.value === "__otra__") return normCity(document.getElementById("chkCustCityOther")?.value || "");
-      return (sel.value || "").trim();
+    function renderDestSuggest(inputId, listId) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(listId);
+      if (!inp || !box) return;
+      const q = normDestSearch(inp.value);
+      let matches;
+      if (!q) {
+        matches = BO_DEST_TOP.map(n => BO_DEST_ENTRIES.find(e => e.name === n)).filter(Boolean);
+      } else {
+        const starts = BO_DEST_ENTRIES.filter(e => e.norm.startsWith(q));
+        const contains = BO_DEST_ENTRIES.filter(e => !e.norm.startsWith(q) && (e.norm.includes(q) || e.deptNorm.startsWith(q)));
+        matches = [...starts, ...contains].slice(0, 10);
+      }
+      if (!matches.length) {
+        box.innerHTML = `<div style="padding:10px 12px; font-size:12.5px; color:var(--danger); font-weight:700;">Sin coincidencias. Escribe el nombre de tu ciudad (ej. "Cocha", "Cobi", "Ribera").</div>`;
+        box.hidden = false;
+        return;
+      }
+      const isChk = inputId === "chkCustCity";
+      const jsArg = s => esc(String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
+      box.innerHTML = matches.map(m => `
+        <button type="button" class="dest-suggest-item" onclick="pickDestSuggestion('${inputId}','${listId}','${jsArg(m.name)}',${isChk})">
+          <span>${esc(m.name)}</span>
+          <span class="dest-suggest-dept">${esc(m.dept)}</span>
+        </button>
+      `).join("");
+      box.hidden = false;
     }
 
-    function onCheckoutCityChange() {
-      const sel = document.getElementById("chkCustCity");
-      const wrap = document.getElementById("chkCustCityOtherWrap");
-      const isOther = sel && sel.value === "__otra__";
-      if (wrap) wrap.hidden = !isOther;
-      if (isOther) setTimeout(() => document.getElementById("chkCustCityOther")?.focus(), 40);
-      updateCheckoutConsentState();
+    function pickDestSuggestion(inputId, listId, destName, isCheckout) {
+      const inp = document.getElementById(inputId);
+      const box = document.getElementById(listId);
+      if (inp) inp.value = destName;
+      if (box) box.hidden = true;
+      if (isCheckout) {
+        const hint = document.getElementById("chkCustCityHint");
+        if (hint) hint.hidden = true;
+        updateCheckoutConsentState();
+      } else {
+        const hint = document.getElementById("editDestHint");
+        if (hint) hint.hidden = true;
+      }
+    }
+
+    document.addEventListener("click", e => {
+      if (!e.target.closest(".dest-combo")) {
+        document.querySelectorAll(".dest-suggest-list").forEach(el => { el.hidden = true; });
+      }
+    });
+
+    function getCheckoutCityValue() {
+      return resolveOfficialDest(document.getElementById("chkCustCity")?.value || "");
     }
 
     function saveCustDraft() {
@@ -2535,20 +2609,11 @@
         const d = JSON.parse(localStorage.getItem("cdl_cust_info") || "{}");
         if (d.name) document.getElementById("chkCustName").value = d.name;
         if (d.phone) document.getElementById("chkCustPhone").value = d.phone;
-        const sel = document.getElementById("chkCustCity");
-        const wrap = document.getElementById("chkCustCityOtherWrap");
-        const oth = document.getElementById("chkCustCityOther");
-        if (sel && !sel.options.length) populateDestSelect("chkCustCity");
-        if (d.city && sel) {
-          if (BO_DEST_ALL.includes(d.city)) {
-            sel.value = d.city;
-            if (wrap) wrap.hidden = true;
-          } else {
-            sel.value = "__otra__";
-            if (wrap) wrap.hidden = false;
-            if (oth) oth.value = d.city;
-          }
-        }
+        const inp = document.getElementById("chkCustCity");
+        const official = resolveOfficialDest(d.city || "");
+        if (inp) inp.value = official;
+        const hint = document.getElementById("chkCustCityHint");
+        if (hint) hint.hidden = true;
       } catch (_) {}
     }
 
@@ -2565,7 +2630,7 @@
       const nameOk = (document.getElementById("chkCustName").value || "").trim().length >= 2;
       const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
       const phoneOk = phoneDigits.length >= 7;
-      const cityOk = getCheckoutCityValue().length >= 2;
+      const cityOk = !!getCheckoutCityValue();
       const checksOk = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
       const ready = nameOk && phoneOk && cityOk && checksOk;
       document.getElementById("btnWaPaid").disabled = !ready;
@@ -3103,30 +3168,28 @@
       if (!o) return;
       activeEditDestOrderId = o.id;
       document.getElementById("editDestSummary").innerHTML = `👤 <strong>${esc(o.customer_name)}</strong> · Actual: <strong>${esc(o.customer_city || "Sin destino")}</strong>`;
-      populateDestSelect("editDestSelect", o.customer_city || "");
-      const isOther = document.getElementById("editDestSelect").value === "__otra__";
-      document.getElementById("editDestOtherWrap").hidden = !isOther;
-      document.getElementById("editDestOther").value = isOther ? (o.customer_city || "") : "";
+      document.getElementById("editDestInput").value = resolveOfficialDest(o.customer_city || "");
+      document.getElementById("editDestSuggest").hidden = true;
+      document.getElementById("editDestHint").hidden = true;
       document.getElementById("editDestModal").classList.add("open");
+      setTimeout(() => document.getElementById("editDestInput")?.focus(), 50);
     }
 
     function closeEditDestModal() {
       document.getElementById("editDestModal").classList.remove("open");
+      document.getElementById("editDestSuggest").hidden = true;
       activeEditDestOrderId = null;
-    }
-
-    function onEditDestSelectChange() {
-      const isOther = document.getElementById("editDestSelect").value === "__otra__";
-      document.getElementById("editDestOtherWrap").hidden = !isOther;
-      if (isOther) setTimeout(() => document.getElementById("editDestOther")?.focus(), 40);
     }
 
     async function saveOrderDestCloud() {
       const o = orders.find(x => Number(x.id) === Number(activeEditDestOrderId));
       if (!o) return;
-      const selVal = document.getElementById("editDestSelect").value;
-      const newCity = selVal === "__otra__" ? normCity(document.getElementById("editDestOther").value) : selVal.trim();
-      if (!newCity || newCity.length < 2) { showToast("Elige o escribe un destino válido"); return; }
+      const newCity = resolveOfficialDest(document.getElementById("editDestInput")?.value || "");
+      if (!newCity) {
+        document.getElementById("editDestHint").hidden = false;
+        showToast("Elige una ciudad de las sugerencias (ej. Cocha → Cochabamba)");
+        return;
+      }
       const btn = document.getElementById("btnSaveOrderDest");
       btn.disabled = true; btn.textContent = "Guardando...";
       try {
