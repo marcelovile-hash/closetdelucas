@@ -1563,35 +1563,41 @@
       </div>
       <div id="deliverSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; background:var(--surface-alt); padding:10px 12px; border-radius:12px; margin-bottom:12px;"></div>
 
-      <div class="field">
+      <div class="field" id="deliverMethodField">
         <label>¿Cómo se entregó el pedido?</label>
-        <div class="method-grid">
-          <button type="button" class="method-btn active" data-m="Recoge en persona" onclick="pickDeliveryMethod(this)">
+        <div class="method-grid" id="deliverMethodGrid">
+          <button type="button" class="method-btn active" id="btnMethodPersona" data-m="Recoge en persona" onclick="pickDeliveryMethod(this)">
             <span class="ico">🤝</span>Recoge en persona
           </button>
-          <button type="button" class="method-btn" data-m="Delivery / Moto" onclick="pickDeliveryMethod(this)">
-            <span class="ico">🛵</span>Delivery / Moto
+          <button type="button" class="method-btn" id="btnMethodYango" data-m="Envío por Yango" onclick="pickDeliveryMethod(this)">
+            <span class="ico">🛵</span>Envío por Yango
           </button>
-          <button type="button" class="method-btn" data-m="Envío por flota" onclick="pickDeliveryMethod(this)">
+          <button type="button" class="method-btn" id="btnMethodFlota" data-m="Envío por flota" onclick="pickDeliveryMethod(this)">
             <span class="ico">🚌</span>Envío por flota
           </button>
         </div>
       </div>
+      <div id="deliverInteriorBadge" style="font-size:13px; font-weight:800; color:var(--accent); background:var(--surface-alt); border:1px solid var(--border); padding:9px 12px; border-radius:12px; margin-bottom:12px;" hidden></div>
+
+      <div class="field" id="deliverTrackingWrap" hidden>
+        <label for="deliverTrackingUrl">🔗 Enlace de seguimiento de Yango (opcional)</label>
+        <input type="text" id="deliverTrackingUrl" placeholder="Pega aquí el link de Yango para mandarlo por WhatsApp" />
+      </div>
 
       <div class="field">
-        <label for="deliverNote">Nota / Nro. de guía o chofer (opcional)</label>
+        <label for="deliverNote" id="deliverNoteLabel">Nota (opcional)</label>
         <input type="text" id="deliverNote" placeholder="Ej. Recogió en el punto de encuentro" />
       </div>
 
       <div class="field">
-        <label>Foto de la guía o comprobante (opcional)</label>
+        <label id="guideLabel">Foto del paquetito entregado (opcional)</label>
         <input type="file" id="guideFileInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
         <label class="upload-zone" for="guideFileInput" id="guideDropZone" style="margin-bottom:0;">
-          <div style="font-weight:800;">📷 Subir foto de guía o paquete</div>
-          <p>Ideal para envíos por flota al interior (queda guardada en el pedido)</p>
+          <div style="font-weight:800;" id="guideDropTitle">📷 Foto del paquetito entregado</div>
+          <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
         </label>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
-          <img id="guidePreviewImg" alt="Vista previa de guía" />
+          <img id="guidePreviewImg" alt="Vista previa" />
           <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">
             Foto lista para guardar
             <div style="font-size:11.5px; color:var(--ink-muted);">Se comprime sola al subir.</div>
@@ -2957,15 +2963,22 @@
               </div>
             ` : `<div style="font-size:13px; color:var(--ink-muted);">${esc(o.items_summary)}</div>`}
 
-            ${b === "entregado" ? `
+            ${b === "entregado" ? (() => {
+              const rawNote = String(o.delivery_note || "");
+              const urlMatch = rawNote.match(/https?:\/\/\S+/i);
+              const trackUrl = urlMatch ? urlMatch[0] : "";
+              const cleanNote = rawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/,"").replace(/^\s*·\s*/,"").trim();
+              return `
               <div class="delivery-box">
                 <div style="flex:1; min-width:0;">
                   <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
-                  ${o.delivery_note ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(o.delivery_note)}</div>` : ""}
+                  ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
+                  ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
                 </div>
-                ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Guía" decoding="async" onclick="openOrderPhotoZoom('${safeGuideUrl}', '${safeGuideTitle}', '${safeGuideSub}', 0)" title="Toca para ver la foto de la guía" />` : ""}
+                ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${safeGuideUrl}', '${safeGuideTitle}', '${safeGuideSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
               </div>
-            ` : ""}
+              `;
+            })() : ""}
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
               ${b === "pendiente" ? `
@@ -3009,12 +3022,33 @@
       }
     }
 
-    function updateDeliverPlaceholder() {
+    function updateDeliverUiByMethod() {
       const inp = document.getElementById("deliverNote");
-      if (!inp) return;
-      if (selectedDeliveryMethod === "Envío por flota") inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
-      else if (selectedDeliveryMethod === "Delivery / Moto") inp.placeholder = "Ej. Moto Yango / nombre del repartidor";
-      else inp.placeholder = "Ej. Recogió en el punto de encuentro";
+      const noteLbl = document.getElementById("deliverNoteLabel");
+      const trackWrap = document.getElementById("deliverTrackingWrap");
+      const gLbl = document.getElementById("guideLabel");
+      const gTitle = document.getElementById("guideDropTitle");
+      const gSub = document.getElementById("guideDropSub");
+      if (trackWrap) trackWrap.hidden = selectedDeliveryMethod !== "Envío por Yango";
+      if (selectedDeliveryMethod === "Envío por flota") {
+        if (noteLbl) noteLbl.textContent = "Flota y Nro. de guía (opcional)";
+        if (inp) inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
+        if (gLbl) gLbl.textContent = "Foto de la guía impresa (opcional)";
+        if (gTitle) gTitle.textContent = "📷 Sacar / subir foto de la guía";
+        if (gSub) gSub.textContent = "Guarda la foto de la guía impresa con el número de encomienda";
+      } else if (selectedDeliveryMethod === "Envío por Yango") {
+        if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
+        if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
+        if (gLbl) gLbl.textContent = "Captura de pantalla de Yango (opcional)";
+        if (gTitle) gTitle.textContent = "📸 Subir captura de Yango";
+        if (gSub) gSub.textContent = "Respaldo del envío en moto por Yango";
+      } else {
+        if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
+        if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
+        if (gLbl) gLbl.textContent = "Foto del paquetito entregado (opcional)";
+        if (gTitle) gTitle.textContent = "📷 Sacar / subir foto del paquetito";
+        if (gSub) gSub.textContent = "Respaldo visual de seguridad al entregar en persona";
+      }
     }
 
     function openDeliverModal(orderId) {
@@ -3027,8 +3061,45 @@
       activeDeliverOrderIds = list.map(x => Number(x.id));
       const first = list[0];
       const destMain = getOrderDestLabel(first);
-      const isLocalScz = destMain === "Santa Cruz (local)" || destMain === "Sin destino";
-      selectedDeliveryMethod = isLocalScz ? "Recoge en persona" : "Envío por flota";
+      const destNorm = normDestSearch(destMain);
+      const isNoDest = destMain === "Sin destino";
+      const isSczCity = destMain === "Santa Cruz (local)" || destNorm === "santa cruz" || destNorm === "santa cruz de la sierra";
+
+      const methodField = document.getElementById("deliverMethodField");
+      const methodGrid = document.getElementById("deliverMethodGrid");
+      const intBadge = document.getElementById("deliverInteriorBadge");
+      const bPers = document.getElementById("btnMethodPersona");
+      const bYango = document.getElementById("btnMethodYango");
+      const bFlota = document.getElementById("btnMethodFlota");
+
+      if (isSczCity) {
+        // Santa Cruz ciudad: solo Recoge en persona o Envío por Yango
+        selectedDeliveryMethod = "Recoge en persona";
+        if (methodField) methodField.hidden = false;
+        if (intBadge) intBadge.hidden = true;
+        if (bPers) bPers.hidden = false;
+        if (bYango) bYango.hidden = false;
+        if (bFlota) bFlota.hidden = true;
+        if (methodGrid) methodGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
+      } else if (!isNoDest) {
+        // Interior / provincia: directo Envío por flota
+        selectedDeliveryMethod = "Envío por flota";
+        if (methodField) methodField.hidden = true;
+        if (intBadge) {
+          intBadge.textContent = `🚌 Envío por flota → ${destMain}`;
+          intBadge.hidden = false;
+        }
+      } else {
+        // Pedido viejo sin ciudad: mostrar las 3 opciones
+        selectedDeliveryMethod = "Recoge en persona";
+        if (methodField) methodField.hidden = false;
+        if (intBadge) intBadge.hidden = true;
+        if (bPers) bPers.hidden = false;
+        if (bYango) bYango.hidden = false;
+        if (bFlota) bFlota.hidden = false;
+        if (methodGrid) methodGrid.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
+      }
+
       const totalBs = list.reduce((acc, x) => acc + (Number(x.total_bs) || 0), 0);
       if (list.length === 1) {
         document.getElementById("deliverSummary").innerHTML = `
@@ -3045,10 +3116,12 @@
         `;
       }
       document.getElementById("deliverNote").value = "";
-      updateDeliverPlaceholder();
+      const trackInp = document.getElementById("deliverTrackingUrl");
+      if (trackInp) trackInp.value = "";
       document.querySelectorAll("#deliverModal .method-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.m === selectedDeliveryMethod);
       });
+      updateDeliverUiByMethod();
       clearGuidePhoto();
       const btn = document.getElementById("btnConfirmDeliver");
       if (btn) btn.textContent = list.length > 1 ? `✓ Confirmar ${list.length} entregas` : "✓ Confirmar entrega";
@@ -3065,7 +3138,7 @@
       selectedDeliveryMethod = btn.dataset.m || "Recoge en persona";
       document.querySelectorAll("#deliverModal .method-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
-      updateDeliverPlaceholder();
+      updateDeliverUiByMethod();
     }
 
     function onGuideFilePicked(e) {
@@ -3098,9 +3171,13 @@
       const first = list[0];
       const ids = list.map(x => x.id);
       const btn = document.getElementById("btnConfirmDeliver");
-      const note = document.getElementById("deliverNote").value.trim();
+      const rawNote = document.getElementById("deliverNote").value.trim();
+      const trackingUrl = selectedDeliveryMethod === "Envío por Yango"
+        ? (document.getElementById("deliverTrackingUrl")?.value || "").trim()
+        : "";
+      const combinedNote = [rawNote, trackingUrl].filter(Boolean).join(" · ");
       btn.disabled = true;
-      btn.textContent = pendingGuideFile ? "Subiendo guía..." : "Guardando...";
+      btn.textContent = pendingGuideFile ? "Subiendo foto..." : "Guardando...";
       try {
         let photoUrl = null;
         if (pendingGuideFile) {
@@ -3109,7 +3186,7 @@
         const payload = {
           delivered_at: new Date().toISOString(),
           delivery_method: selectedDeliveryMethod,
-          delivery_note: note || null,
+          delivery_note: combinedNote || null,
           delivery_photo_url: photoUrl
         };
         const { error } = await sb.from("orders").update(payload).in("id", ids);
@@ -3119,12 +3196,15 @@
         const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
         const verb = selectedDeliveryMethod === "Envío por flota"
           ? (list.length > 1 ? "fueron enviados por flota" : "fue enviado por flota")
-          : (selectedDeliveryMethod === "Delivery / Moto"
-            ? (list.length > 1 ? "ya salieron en moto / delivery" : "ya salió en moto / delivery")
+          : (selectedDeliveryMethod === "Envío por Yango"
+            ? (list.length > 1 ? "ya salieron por Yango" : "ya salió por Yango")
             : (list.length > 1 ? "fueron entregados" : "fue entregado"));
         const refPart = list.length > 1 ? `tus ${list.length} pedidos de Closet de Lucas` : `tu pedido de Closet de Lucas (${first.ref_code})`;
-        const waText = encodeURIComponent(`¡Hola ${first.customer_name}! ${refPart.charAt(0).toUpperCase() + refPart.slice(1)} ${verb}${note ? " (" + note + ")" : ""}. ¡Gracias por tu compra!`);
+        const notePart = rawNote ? ` (${rawNote})` : "";
+        const trackPart = trackingUrl ? `\nSigue tu moto aquí: ${trackingUrl}` : "";
+        const waText = encodeURIComponent(`¡Hola ${first.customer_name}! ${refPart.charAt(0).toUpperCase() + refPart.slice(1)} ${verb}${notePart}.${trackPart}\n¡Gracias por tu compra!`);
         const waHref = waPhone ? `https://wa.me/${waPhone}?text=${waText}` : "";
+        const waBtnLabel = trackingUrl ? "💬 Enviar link por WhatsApp" : "💬 Avisar por WhatsApp";
 
         closeDeliverModal();
         const hadSearch = !!(document.getElementById("orderSearchInput")?.value || "").trim();
@@ -3133,7 +3213,7 @@
         showToast(
           list.length > 1 ? `✓ ${list.length} entregas registradas (${selectedDeliveryMethod})` : `✓ Entrega registrada (${selectedDeliveryMethod})`,
           waHref,
-          waHref ? "💬 Avisar por WhatsApp" : ""
+          waHref ? waBtnLabel : ""
         );
       } catch (err) {
         showToast("Error guardando entrega: " + (err.message || "revisa conexión"));
@@ -4099,10 +4179,11 @@
             : ordBucket === "por_entregar"
               ? `Vendida a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📦 Pagada · Por entregar</span>`
               : `Entregada a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--ok); font-weight:800;">✓ ${esc(ord.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</span>`;
+          const jumpLabel = p.status === "vendida" ? "Ver venta →" : "Ver pedido →";
           buyerStripHtml = `
             <div class="buyer-strip">
               <div class="buyer-strip-info">👤 ${infoLine}</div>
-              <button type="button" class="btn btn-sm btn-primary" onclick="jumpToOrder(${ord.id})">Ver pedido →</button>
+              <button type="button" class="btn btn-sm btn-primary" onclick="jumpToOrder(${ord.id})">${jumpLabel}</button>
             </div>
           `;
         }
