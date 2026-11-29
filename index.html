@@ -1268,9 +1268,7 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">Foto 1 (Principal)</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <label for="slotCam_img_url" class="btn btn-sm btn-primary" style="cursor:pointer;">📷 Cámara</label>
-              <input id="slotCam_img_url" type="file" accept="image/*" capture="environment" hidden onchange="handleSlotPhotoPicked(event, 'img_url')" />
-              <label for="slotFile_img_url" class="btn btn-sm" id="slotBtn_img_url" style="cursor:pointer;">🖼️ Galería</label>
+              <label for="slotFile_img_url" class="btn btn-sm btn-primary" id="slotBtn_img_url" style="cursor:pointer;">Cambiar</label>
               <input id="slotFile_img_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img_url')" />
               <button type="button" class="btn btn-sm btn-danger" id="slotDel_img_url" hidden onclick="removeSlotPhoto('img_url')">Quitar</button>
             </div>
@@ -1284,9 +1282,7 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">Foto 2 (Espalda / Detalle)</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <label for="slotCam_img2_url" class="btn btn-sm btn-primary" style="cursor:pointer;">📷 Cámara</label>
-              <input id="slotCam_img2_url" type="file" accept="image/*" capture="environment" hidden onchange="handleSlotPhotoPicked(event, 'img2_url')" />
-              <label for="slotFile_img2_url" class="btn btn-sm" id="slotBtn_img2_url" style="cursor:pointer;">🖼️ Galería</label>
+              <label for="slotFile_img2_url" class="btn btn-sm btn-primary" id="slotBtn_img2_url" style="cursor:pointer;">+ Agregar foto</label>
               <input id="slotFile_img2_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img2_url')" />
               <button type="button" class="btn btn-sm btn-danger" id="slotDel_img2_url" hidden onclick="removeSlotPhoto('img2_url')">Quitar</button>
             </div>
@@ -1300,9 +1296,7 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">Foto 3 (Etiqueta / Extra)</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <label for="slotCam_img3_url" class="btn btn-sm btn-primary" style="cursor:pointer;">📷 Cámara</label>
-              <input id="slotCam_img3_url" type="file" accept="image/*" capture="environment" hidden onchange="handleSlotPhotoPicked(event, 'img3_url')" />
-              <label for="slotFile_img3_url" class="btn btn-sm" id="slotBtn_img3_url" style="cursor:pointer;">🖼️ Galería</label>
+              <label for="slotFile_img3_url" class="btn btn-sm btn-primary" id="slotBtn_img3_url" style="cursor:pointer;">+ Agregar foto</label>
               <input id="slotFile_img3_url" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event, 'img3_url')" />
               <button type="button" class="btn btn-sm btn-danger" id="slotDel_img3_url" hidden onclick="removeSlotPhoto('img3_url')">Quitar</button>
             </div>
@@ -1475,16 +1469,14 @@
         <h3 style="margin:0;">+ Subir polera al catálogo</h3>
         <button type="button" class="btn btn-sm" onclick="closeUploadModal()">Cerrar</button>
       </div>
-      <div class="upload-zone" id="uploadDropZone" style="cursor:default;">
-        <div style="font-weight:800; margin-bottom:8px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <label class="btn btn-sm btn-primary" for="fileUploadCamera" style="cursor:pointer;">📷 Tomar foto</label>
-          <label class="btn btn-sm" for="fileUpload" style="cursor:pointer;">🖼️ De galería</label>
-        </div>
-        <p id="uploadPrimarySub" style="margin-top:8px;">Hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
-        <input type="file" id="fileUploadCamera" accept="image/*" capture="environment" hidden onchange="onPrimaryFilesChosen(event)" />
+      <label class="upload-zone" for="fileUpload" id="uploadDropZone">
+        <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
+        <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
         <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
-      </div>
+      </label>
       <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
 
       <div class="field">
@@ -1600,14 +1592,10 @@
       <div class="field">
         <label id="guideLabel">Foto del paquetito entregado (opcional)</label>
         <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
-        <input type="file" id="guideFileInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
-        <div id="guideDropZone">
-          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-            <label class="btn btn-sm btn-primary" for="guideCameraInput" style="cursor:pointer;">📷 Tomar foto</label>
-            <label class="btn btn-sm" for="guideFileInput" style="cursor:pointer;">🖼️ De galería</label>
-          </div>
-          <div id="guideDropSub" style="font-size:12px; color:var(--ink-muted); font-weight:600; margin-top:6px;">Respaldo visual de seguridad al entregar en persona</div>
-        </div>
+        <label class="upload-zone" for="guideCameraInput" id="guideDropZone" style="margin-bottom:0;">
+          <div style="font-weight:800;" id="guideDropTitle">📷 Sacar / subir foto del paquetito</div>
+          <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
+        </label>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
           <img id="guidePreviewImg" alt="Vista previa" />
           <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">
