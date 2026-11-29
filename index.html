@@ -547,6 +547,11 @@
     }
     .modal-backdrop.open .modal { transform: translateZ(0); }
     .modal h3 { font-size: 18px; margin-bottom: 8px; }
+    /* Encabezado fijo: el botón Cerrar siempre queda a la vista aunque se baje en el carrito o en los documentos */
+    .modal-head { position: sticky; top: -18px; z-index: 6; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--surface); margin: -18px -18px 12px; padding: 14px 18px 10px; border-bottom: 1px solid var(--border);
+      border-radius: var(--radius) var(--radius) 0 0; }
+    .modal-head h3 { margin: 0; }
     .wa-preview { background: var(--ok-soft); border-radius: var(--radius-sm); padding: 12px; font-size: 13.5px; margin: 10px 0; color: var(--ok); font-weight: 700; box-shadow: var(--neu-in); }
 
     .zoom-modal { max-width: 540px; padding: 16px; }
@@ -1083,7 +1088,7 @@
   <!-- Modal Pago QR + WhatsApp -->
   <div class="modal-backdrop" id="waModal" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal()">
     <div class="modal">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <div class="modal-head">
         <h3 id="modalTitle" style="margin:0;">Pagar por QR o Reservar</h3>
         <button class="btn btn-sm" onclick="closeModal()">Cerrar</button>
       </div>
@@ -1443,7 +1448,7 @@
   <!-- Modal Documentos Legales (Normativa Bolivia) -->
   <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" style="z-index:460;" onclick="if(event.target===this) closeLegalModal()">
     <div class="modal" style="max-width:540px;">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px;">
+      <div class="modal-head">
         <h3 id="legalModalTitle" style="margin:0;">Documento Legal</h3>
         <button class="btn btn-sm" onclick="closeLegalModal()">Cerrar</button>
       </div>
@@ -1681,6 +1686,7 @@
       for (const o of pendings) {
         const ids = (Array.isArray(o.product_ids) ? o.product_ids : []).map(x => Number(x)).filter(Boolean);
         const matched = ids.map(id => products.find(p => Number(p.id) === id)).filter(Boolean);
+        if (matched.length < ids.length) continue;   // falta alguna prenda en el catálogo: no decidir solo
         const anyStillReserved = matched.some(p => p.status === "reservada");
         if (!anyStillReserved) {
           const allSold = matched.length > 0 && matched.every(p => p.status === "vendida");
@@ -1698,8 +1704,8 @@
         sb.from("bales").select("*").order("id", { ascending: false }),
         sb.from("sales").select("*").order("id", { ascending: false }),
         sb.from("products").select("*").order("id", { ascending: false }),
-        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(200),
-        sb.from("orders").select("*").order("id", { ascending: false }).limit(100)
+        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(500),
+        sb.from("orders").select("*").order("id", { ascending: false }).limit(300)
       ]);
       bales = bData || [];
       sales = sData || [];
@@ -2512,7 +2518,12 @@
       cityEl.value = custCity;
       saveCustDraft();
 
-      const refCode = "ACEPT-" + Math.floor(1000 + Math.random() * 9000);
+      const refCode = "ACEPT-" + (() => {
+        const al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sin 0/O/1/I para no confundir
+        const a = new Uint8Array(6);
+        window.crypto.getRandomValues(a);
+        return Array.from(a, b => al[b % al.length]).join("");
+      })();
       let selectedItems = isBagCheckoutMode
         ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
         : (activeModalProduct ? [activeModalProduct] : []);
@@ -2611,7 +2622,7 @@
         ? `${headerLine}\n\n👕 *Detalle del pedido (${selectedItems.length} ${plural}):*\n${bulletLines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${custName}\n📱 *WhatsApp:* ${custPhone}${cityLine}${footerLine}`
         : `👋 ¡Hola *Closet de Lucas*!\nSoy *${custName}* (${custPhone}) y quiero hacer una consulta.`;
 
-      sb.from("consent_logs").insert({
+      const consentSaved = sb.from("consent_logs").insert({
         ref_code: refCode,
         customer_name: custName,
         customer_phone: custPhone,
@@ -2621,7 +2632,8 @@
         terms_version: "v1.0",
         privacy_version: "v1.0",
         user_agent: (navigator.userAgent || "").slice(0, 180)
-      }).then(() => {});
+      }).then(() => {}, () => {});
+      await Promise.race([consentSaved, new Promise(r => setTimeout(r, 2500))]);
 
       closeModal();
       const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
