@@ -584,8 +584,9 @@
       .filter-row { display: grid; gap: 7px; width: 100%; }
       #catRow { grid-template-columns: repeat(4, 1fr); }
       #sizeRow { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+      #sizeExtraRow { grid-template-columns: repeat(5, 1fr); gap: 6px; }
       #statusRow, #sortRow { grid-template-columns: repeat(3, 1fr); }
-      #sizeRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
+      #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
       #statusRow .chip, #sortRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
       .cat-chip { padding: 6px 4px; min-height: 50px; }
       .grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
@@ -730,14 +731,18 @@
 
         <div class="filter-row" id="sizeRow">
           <span class="filter-label">Talla:</span>
-          <button class="chip" onclick="setSize('XS', this)">XS</button>
-          <button class="chip" onclick="setSize('S', this)">S</button>
-          <button class="chip" onclick="setSize('M', this)">M</button>
-          <button class="chip" onclick="setSize('L', this)">L</button>
-          <button class="chip" onclick="setSize('XL', this)">XL</button>
-          <button class="chip" onclick="setSize('2XL', this)">2XL</button>
-          <button class="chip" onclick="setSize('3XL', this)">3XL</button>
-          <button class="chip" onclick="setSize('4XL', this)">4XL</button>
+          <button class="chip" data-size="M" onclick="setSize('M', this)">M</button>
+          <button class="chip" data-size="L" onclick="setSize('L', this)">L</button>
+          <button class="chip" data-size="XL" onclick="setSize('XL', this)">XL</button>
+          <button class="chip" id="btnMoreSizes" onclick="toggleExtraSizes()" aria-expanded="false" title="Más tallas (XS, S, 2XL, 3XL, 4XL)">+</button>
+        </div>
+        <div class="filter-row" id="sizeExtraRow" hidden>
+          <span class="filter-label">Otras:</span>
+          <button class="chip" data-size="XS" onclick="setSize('XS', this)">XS</button>
+          <button class="chip" data-size="S" onclick="setSize('S', this)">S</button>
+          <button class="chip" data-size="2XL" onclick="setSize('2XL', this)">2XL</button>
+          <button class="chip" data-size="3XL" onclick="setSize('3XL', this)">3XL</button>
+          <button class="chip" data-size="4XL" onclick="setSize('4XL', this)">4XL</button>
         </div>
 
         <div class="filter-row" id="statusRow">
@@ -1692,12 +1697,32 @@
       el.classList.add("active");
       renderClient();
     }
+    const EXTRA_SIZES = ["XS", "S", "2XL", "3XL", "4XL"];
+    function toggleExtraSizes() {
+      const row = document.getElementById("sizeExtraRow");
+      const btn = document.getElementById("btnMoreSizes");
+      const willOpen = row.hidden;
+      row.hidden = !willOpen;
+      if (btn) btn.setAttribute("aria-expanded", String(willOpen));
+    }
     function setSize(size, el) {
-      if (selectedSize === size) { selectedSize = "Todos"; el.classList.remove("active"); }
-      else {
+      const extraRow = document.getElementById("sizeExtraRow");
+      const moreBtn = document.getElementById("btnMoreSizes");
+      if (selectedSize === size) {
+        selectedSize = "Todos";
+        document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
+        if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
+      } else {
         selectedSize = size;
-        el.parentElement.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
         el.classList.add("active");
+        if (EXTRA_SIZES.includes(size)) {
+          if (moreBtn) { moreBtn.textContent = `${size} +`; moreBtn.classList.add("active"); }
+          if (extraRow) extraRow.hidden = true;
+          if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
+        } else {
+          if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
+        }
       }
       renderClient();
     }
