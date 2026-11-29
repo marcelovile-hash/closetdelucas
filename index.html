@@ -444,19 +444,59 @@
       background: var(--danger); color: #fff; font-size: 11px; font-weight: 800;
       padding: 1px 7px; border-radius: 999px; line-height: 1.3;
     }
-    .order-filter-pills { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .order-filter-pills .chip { justify-content: center; padding: 8px 6px; font-size: 12.5px; }
+    .order-filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .order-filter-pills .chip { justify-content: center; padding: 7px 11px; font-size: 12.5px; }
     .order-card {
       padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
       box-shadow: var(--neu-out-sm); margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
+      transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
+    }
+    .order-card.highlight {
+      border: 2px solid var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-glow);
     }
     .order-status-tag {
       display: inline-block; font-size: 11px; font-weight: 800; padding: 4px 10px;
       border-radius: 999px; text-transform: uppercase; letter-spacing: 0.03em;
     }
     .order-status-tag.st-pendiente { background: var(--warn-soft); color: var(--warn); }
-    .order-status-tag.st-confirmado { background: var(--ok-soft); color: var(--ok); }
+    .order-status-tag.st-por_entregar { background: var(--surface-alt); color: var(--frio); border: 1px solid var(--border); }
+    .order-status-tag.st-entregado, .order-status-tag.st-confirmado { background: var(--ok-soft); color: var(--ok); }
     .order-status-tag.st-rechazado { background: var(--danger-soft); color: var(--danger); }
+    .buyer-strip {
+      background: var(--surface-alt); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 11px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    }
+    .buyer-strip-info { font-size: 12.5px; line-height: 1.38; color: var(--ink); }
+    .delivery-box {
+      background: var(--ok-soft); color: var(--ok); border-radius: 12px;
+      padding: 10px 12px; font-size: 12.5px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .guide-thumb {
+      width: 54px; height: 54px; border-radius: 10px; object-fit: cover;
+      border: 2px solid var(--ok); cursor: pointer; flex-shrink: 0; background: var(--surface);
+    }
+    .method-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .method-btn {
+      border: 2px solid var(--border); background: var(--surface); color: var(--ink);
+      border-radius: 14px; padding: 10px 6px; text-align: center; cursor: pointer;
+      font-family: var(--font-body); font-size: 12px; font-weight: 800; line-height: 1.25;
+      box-shadow: var(--neu-out-sm); display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .method-btn .ico { font-size: 20px; }
+    .method-btn.active { border-color: var(--accent); background: var(--accent-fill); color: var(--accent-ink); box-shadow: var(--neu-in); }
+    .guide-preview-wrap {
+      display: flex; align-items: center; gap: 10px; background: var(--surface-alt);
+      padding: 8px 10px; border-radius: 12px; border: 1px solid var(--border);
+    }
+    .guide-preview-wrap img { width: 62px; height: 62px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
+    .toast a.toast-action {
+      background: var(--accent-fill); color: var(--accent-ink); padding: 5px 10px;
+      border-radius: 999px; text-decoration: none; font-size: 12px; font-weight: 800;
+      margin-left: 8px; white-space: nowrap;
+    }
     .order-item-row {
       display: flex; align-items: center; gap: 10px; padding: 8px 10px;
       border-radius: 12px; box-shadow: var(--neu-in); background: var(--surface);
@@ -823,118 +863,36 @@
       <div id="adminTabInv">
         <div class="kpi-row tabular" id="adminKpis"></div>
 
-        <div class="admin-grid">
-          <div>
-            <div class="panel-box">
-              <h2>1. Subir polera al catálogo</h2>
-              <label class="upload-zone" for="fileUpload" id="uploadDropZone">
-                <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-                </svg>
-                <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
-                <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
-                <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
-              </label>
-              <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
-
-              <div class="field">
-                <label>¿De dónde viene esta polera?</label>
-                <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                  <button type="button" class="chip active" id="srcBtnFardo" onclick="setUploadSource('fardo')">De un Fardo</button>
-                  <button type="button" class="chip" id="srcBtnOcasion" onclick="setUploadSource('ocasion')">De Ocasión (suelta)</button>
-                </div>
-              </div>
-              <div id="srcFardoBox" class="field">
-                <label for="newBaleSelect">Fardo al que pertenece</label>
-                <div style="display:flex; gap:8px; align-items:center;">
-                  <select id="newBaleSelect" style="flex:1;"></select>
-                  <button type="button" class="btn btn-sm" onclick="openNewBaleModal()">+ Nuevo</button>
-                </div>
-              </div>
-              <div id="srcOcasionBox" hidden>
-                <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
-                  <div class="field"><label for="newUnitCost">Costo de compra (Bs)</label><input type="number" id="newUnitCost" placeholder="Ej. 20" min="0" /></div>
-                  <div class="field"><label for="newSourceNote">Nota interna (opcional)</label><input type="text" id="newSourceNote" placeholder="Ej. Comprada a..." /></div>
-                </div>
-              </div>
-
-              <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
-                <div class="field"><label for="newTitle">Nombre / Marca</label><input type="text" id="newTitle" placeholder="Ej. Polera Nike" /></div>
-                <div class="field"><label for="newColor">Color</label><input type="text" id="newColor" placeholder="Ej. Negra" /></div>
-              </div>
-              <div class="field">
-                <label for="newCat">Categoría (tipo de cuello)</label>
-                <select id="newCat">
-                  <option>Cuello Redondo</option><option>Cuello en V</option><option>Tipo Polo</option>
-                </select>
-              </div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <div class="field">
-                  <label for="newSize">Talla</label>
-                  <select id="newSize">
-                    <option>XS</option><option>S</option><option selected>M</option><option>L</option>
-                    <option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option>
-                  </select>
-                </div>
-                <div class="field"><label for="newPrice">Precio de venta (Bs)</label><input type="number" id="newPrice" value="25" /></div>
-              </div>
-              <div class="field">
-                <label>Precio rápido (1 toque)</label>
-                <div style="display:flex; flex-wrap:wrap; gap:6px;">
-                  <button type="button" class="chip" onclick="setQuickPrice(25)">Bs 25</button>
-                  <button type="button" class="chip" onclick="setQuickPrice(30)">Bs 30</button>
-                  <button type="button" class="chip" onclick="setQuickPrice(35)">Bs 35</button>
-                  <button type="button" class="chip" onclick="setQuickPrice(40)">Bs 40</button>
-                  <button type="button" class="chip" onclick="setQuickPrice(45)">Bs 45</button>
-                </div>
-              </div>
-              <div class="field">
-                <label for="newCondScore">Estado de la prenda (1 al 10)</label>
-                <select id="newCondScore">
-                  <option value="10">10 / 10 — Como nueva</option>
-                  <option value="9" selected>9 / 10 — Impecable</option>
-                  <option value="8">8 / 10 — Muy buena</option>
-                  <option value="7">7 / 10 — Buena</option>
-                  <option value="6">6 / 10 — Aceptable</option>
-                  <option value="5">5 / 10 — Con desgaste</option>
-                  <option value="4">4 / 10 — Varios detalles</option>
-                  <option value="3">3 / 10 — Muy usada</option>
-                  <option value="2">2 / 10 — Para trabajo/casa</option>
-                  <option value="1">1 / 10 — Daño visible</option>
-                </select>
-              </div>
-              <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
-              <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-                <div class="field"><label for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
-                <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
-              </div>
-              <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
+        <div class="panel-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <h2 id="adminInvTitle" style="margin:0;">Poleras disponibles</h2>
+              <div id="adminInvHint" style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Solo lo que tienes listo para vender hoy.</div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal()">+ Subir polera</button>
+              <button type="button" class="btn btn-sm btn-danger" id="btnArchiveSold" onclick="archiveSoldCloud()" hidden>Limpiar vendidas</button>
             </div>
           </div>
-
-          <div class="panel-box">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
-              <h2 style="margin:0;">2. Inventario de poleras</h2>
-              <button class="btn btn-sm btn-danger" onclick="archiveSoldCloud()">Limpiar vendidas</button>
-            </div>
-            <div class="field">
-              <input type="text" id="adminSearchInput" placeholder="Buscar por código (#001), marca o talla..." oninput="renderAdmin()" />
-            </div>
-            <div class="admin-list" id="adminList"></div>
+          <div class="field">
+            <input type="text" id="adminSearchInput" placeholder="Buscar por código (#001), marca, talla o comprador..." oninput="renderAdmin()" />
           </div>
+          <div class="admin-list" id="adminList"></div>
         </div>
       </div>
 
       <!-- ================= PESTAÑA PEDIDOS Y CLIENTES ================= -->
       <div id="adminTabOrd" hidden>
         <div class="panel-box">
-          <h2>Control de Pedidos y Clientes</h2>
+          <h2 style="margin-bottom:4px;">Control de Pedidos y Entregas</h2>
+          <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:12px;">Por confirmar → Por entregar → Entregados</div>
           <div class="field">
-            <input type="text" id="orderSearchInput" placeholder="Buscar por nombre, celular, ciudad, #003, marca o ACEPT..." oninput="renderOrdersModule()" />
+            <input type="text" id="orderSearchInput" placeholder="Buscar por nombre, celular, ciudad, #003, guía o ACEPT..." oninput="renderOrdersModule()" />
           </div>
           <div class="order-filter-pills" id="orderFilterPills">
             <button type="button" class="chip active" data-of="pendiente" onclick="setOrderStatusFilter('pendiente', this)" id="ofBtnPendiente">Por confirmar (0)</button>
-            <button type="button" class="chip" data-of="confirmado" onclick="setOrderStatusFilter('confirmado', this)" id="ofBtnConfirmado">Confirmados (0)</button>
+            <button type="button" class="chip" data-of="por_entregar" onclick="setOrderStatusFilter('por_entregar', this)" id="ofBtnPorEntregar">Por entregar (0)</button>
+            <button type="button" class="chip" data-of="entregado" onclick="setOrderStatusFilter('entregado', this)" id="ofBtnEntregado">Entregados (0)</button>
             <button type="button" class="chip" data-of="rechazado" onclick="setOrderStatusFilter('rechazado', this)" id="ofBtnRechazado">Liberados (0)</button>
             <button type="button" class="chip" data-of="todos" onclick="setOrderStatusFilter('todos', this)" id="ofBtnTodos">Todos (0)</button>
           </div>
@@ -1468,8 +1426,153 @@
     </div>
   </div>
 
+  <!-- Modal Subir Polera al Catálogo -->
+  <div class="modal-backdrop" id="uploadProductModal" role="dialog" aria-modal="true" style="z-index:445;" onclick="if(event.target===this) closeUploadModal()">
+    <div class="modal" style="max-width:480px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">+ Subir polera al catálogo</h3>
+        <button type="button" class="btn btn-sm" onclick="closeUploadModal()">Cerrar</button>
+      </div>
+      <label class="upload-zone" for="fileUpload" id="uploadDropZone">
+        <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+        </svg>
+        <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
+        <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
+        <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
+      </label>
+      <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
+
+      <div class="field">
+        <label>¿De dónde viene esta polera?</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="srcBtnFardo" onclick="setUploadSource('fardo')">De un Fardo</button>
+          <button type="button" class="chip" id="srcBtnOcasion" onclick="setUploadSource('ocasion')">De Ocasión (suelta)</button>
+        </div>
+      </div>
+      <div id="srcFardoBox" class="field">
+        <label for="newBaleSelect">Fardo al que pertenece</label>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <select id="newBaleSelect" style="flex:1;"></select>
+          <button type="button" class="btn btn-sm" onclick="openNewBaleModal()">+ Nuevo</button>
+        </div>
+      </div>
+      <div id="srcOcasionBox" hidden>
+        <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
+          <div class="field"><label for="newUnitCost">Costo de compra (Bs)</label><input type="number" id="newUnitCost" placeholder="Ej. 20" min="0" /></div>
+          <div class="field"><label for="newSourceNote">Nota interna (opcional)</label><input type="text" id="newSourceNote" placeholder="Ej. Comprada a..." /></div>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
+        <div class="field"><label for="newTitle">Nombre / Marca</label><input type="text" id="newTitle" placeholder="Ej. Polera Nike" /></div>
+        <div class="field"><label for="newColor">Color</label><input type="text" id="newColor" placeholder="Ej. Negra" /></div>
+      </div>
+      <div class="field">
+        <label for="newCat">Categoría (tipo de cuello)</label>
+        <select id="newCat">
+          <option>Cuello Redondo</option><option>Cuello en V</option><option>Tipo Polo</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field">
+          <label for="newSize">Talla</label>
+          <select id="newSize">
+            <option>XS</option><option>S</option><option selected>M</option><option>L</option>
+            <option>XL</option><option>2XL</option><option>3XL</option><option>4XL</option>
+          </select>
+        </div>
+        <div class="field"><label for="newPrice">Precio de venta (Bs)</label><input type="number" id="newPrice" value="25" /></div>
+      </div>
+      <div class="field">
+        <label>Precio rápido (1 toque)</label>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          <button type="button" class="chip" onclick="setQuickPrice(25)">Bs 25</button>
+          <button type="button" class="chip" onclick="setQuickPrice(30)">Bs 30</button>
+          <button type="button" class="chip" onclick="setQuickPrice(35)">Bs 35</button>
+          <button type="button" class="chip" onclick="setQuickPrice(40)">Bs 40</button>
+          <button type="button" class="chip" onclick="setQuickPrice(45)">Bs 45</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="newCondScore">Estado de la prenda (1 al 10)</label>
+        <select id="newCondScore">
+          <option value="10">10 / 10 — Como nueva</option>
+          <option value="9" selected>9 / 10 — Impecable</option>
+          <option value="8">8 / 10 — Muy buena</option>
+          <option value="7">7 / 10 — Buena</option>
+          <option value="6">6 / 10 — Aceptable</option>
+          <option value="5">5 / 10 — Con desgaste</option>
+          <option value="4">4 / 10 — Varios detalles</option>
+          <option value="3">3 / 10 — Muy usada</option>
+          <option value="2">2 / 10 — Para trabajo/casa</option>
+          <option value="1">1 / 10 — Daño visible</option>
+        </select>
+      </div>
+      <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div class="field"><label for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
+        <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
+      </div>
+      <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
+    </div>
+  </div>
+
+  <!-- Modal Registrar Entrega + Foto de Guía (Opcional) -->
+  <div class="modal-backdrop" id="deliverModal" role="dialog" aria-modal="true" style="z-index:455;" onclick="if(event.target===this) closeDeliverModal()">
+    <div class="modal" style="max-width:450px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">📦 Registrar entrega</h3>
+        <button type="button" class="btn btn-sm" onclick="closeDeliverModal()">Cerrar</button>
+      </div>
+      <div id="deliverSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; background:var(--surface-alt); padding:10px 12px; border-radius:12px; margin-bottom:12px;"></div>
+
+      <div class="field">
+        <label>¿Cómo se entregó el pedido?</label>
+        <div class="method-grid">
+          <button type="button" class="method-btn active" data-m="Recoge en persona" onclick="pickDeliveryMethod(this)">
+            <span class="ico">🤝</span>Recoge en persona
+          </button>
+          <button type="button" class="method-btn" data-m="Delivery / Moto" onclick="pickDeliveryMethod(this)">
+            <span class="ico">🛵</span>Delivery / Moto
+          </button>
+          <button type="button" class="method-btn" data-m="Envío por flota" onclick="pickDeliveryMethod(this)">
+            <span class="ico">🚌</span>Envío por flota
+          </button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="deliverNote">Nota / Nro. de guía o chofer (opcional)</label>
+        <input type="text" id="deliverNote" placeholder="Ej. Recogió en el punto de encuentro" />
+      </div>
+
+      <div class="field">
+        <label>Foto de la guía o comprobante (opcional)</label>
+        <input type="file" id="guideFileInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
+        <label class="upload-zone" for="guideFileInput" id="guideDropZone" style="margin-bottom:0;">
+          <div style="font-weight:800;">📷 Subir foto de guía o paquete</div>
+          <p>Ideal para envíos por flota al interior (queda guardada en el pedido)</p>
+        </label>
+        <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
+          <img id="guidePreviewImg" alt="Vista previa de guía" />
+          <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">
+            Foto lista para guardar
+            <div style="font-size:11.5px; color:var(--ink-muted);">Se comprime sola al subir.</div>
+          </div>
+          <button type="button" class="btn btn-sm btn-danger" onclick="clearGuidePhoto()">Quitar</button>
+        </div>
+      </div>
+
+      <div style="display:flex; gap:8px; margin-top:8px;">
+        <button type="button" class="btn" style="flex:1;" onclick="closeDeliverModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmDeliver" style="flex:1.5;" onclick="confirmDeliveryCloud()">✓ Confirmar entrega</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast -->
-  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><a id="toastAction" class="toast-action" hidden target="_blank" rel="noopener"></a></div>
 
   <script>
     const SUPABASE_URL = "https://mqgzvrzopvdlvswevvfm.supabase.co";
@@ -1589,12 +1692,23 @@
       return res;
     }
 
-    function showToast(text) {
+    function showToast(text, actionHref = "", actionLabel = "") {
       const toast = document.getElementById("toast");
       document.getElementById("toastText").textContent = text;
+      const act = document.getElementById("toastAction");
+      if (act) {
+        if (actionHref && actionLabel) {
+          act.href = actionHref;
+          act.textContent = actionLabel;
+          act.hidden = false;
+        } else {
+          act.hidden = true;
+          act.removeAttribute("href");
+        }
+      }
       toast.classList.add("show");
       clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toast.classList.remove("show"), 4200);
+      toastTimer = setTimeout(() => toast.classList.remove("show"), actionHref ? 7500 : 4200);
     }
 
     /* Escapa texto escrito por clientes antes de pintarlo con innerHTML (evita que un "nombre" ejecute código en el Panel) */
@@ -2383,12 +2497,54 @@
     }
 
     let orderStatusFilter = "pendiente";
+    let highlightOrderId = null;
+    let activeDeliverOrderId = null;
+    let selectedDeliveryMethod = "Recoge en persona";
+    let pendingGuideFile = null;
+    let pendingGuidePreviewUrl = "";
+
+    function getOrderBucket(o) {
+      if (!o) return "todos";
+      if (o.status === "pendiente") return "pendiente";
+      if (o.status === "rechazado") return "rechazado";
+      if (o.status === "confirmado" && !o.delivered_at) return "por_entregar";
+      return "entregado";
+    }
+
+    function getOrderForProduct(prodId) {
+      const idNum = Number(prodId);
+      if (!idNum) return null;
+      return orders.find(o => o.status !== "rechazado" && Array.isArray(o.product_ids) && o.product_ids.map(Number).includes(idNum)) || null;
+    }
 
     function setOrderStatusFilter(status, el) {
       orderStatusFilter = status;
-      document.querySelectorAll("#orderFilterPills .chip").forEach(c => c.classList.remove("active"));
-      if (el) el.classList.add("active");
+      document.querySelectorAll("#orderFilterPills .chip").forEach(c => {
+        c.classList.toggle("active", el ? c === el : c.dataset.of === status);
+      });
       renderOrdersModule();
+    }
+
+    function jumpToOrder(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      const bucket = getOrderBucket(o);
+      orderStatusFilter = bucket;
+      highlightOrderId = Number(o.id);
+      const searchEl = document.getElementById("orderSearchInput");
+      if (searchEl) searchEl.value = "";
+      switchAdminTab("ord", { keepFilter: true });
+      document.querySelectorAll("#orderFilterPills .chip").forEach(c => c.classList.toggle("active", c.dataset.of === bucket));
+      renderOrdersModule();
+      setTimeout(() => {
+        const el = document.getElementById("orderCard_" + o.id);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 80);
+      setTimeout(() => {
+        highlightOrderId = null;
+        const el = document.getElementById("orderCard_" + o.id);
+        if (el) el.classList.remove("highlight");
+      }, 2400);
     }
 
     function getOrderItemsWithPhotos(o) {
@@ -2422,27 +2578,35 @@
     }
 
     function renderOrdersModule() {
-      const pendingCount = orders.filter(o => o.status === "pendiente").length;
-      const confCount = orders.filter(o => o.status === "confirmado").length;
-      const rejCount = orders.filter(o => o.status === "rechazado").length;
+      const pendingCount = orders.filter(o => getOrderBucket(o) === "pendiente").length;
+      const toDeliverCount = orders.filter(o => getOrderBucket(o) === "por_entregar").length;
+      const deliveredCount = orders.filter(o => getOrderBucket(o) === "entregado").length;
+      const rejCount = orders.filter(o => getOrderBucket(o) === "rechazado").length;
       const allCount = orders.length;
+      const actionNeeded = pendingCount + toDeliverCount;
 
       const navBtn = document.getElementById("btnViewAdmin");
-      if (navBtn) navBtn.textContent = pendingCount ? `Panel Dueña (${pendingCount})` : "Panel Dueña";
+      if (navBtn) navBtn.textContent = actionNeeded ? `Panel Dueña (${actionNeeded})` : "Panel Dueña";
       const badge = document.getElementById("ordTabBadge");
       if (badge) {
-        badge.textContent = String(pendingCount);
-        badge.hidden = pendingCount === 0;
+        badge.textContent = String(actionNeeded);
+        badge.hidden = actionNeeded === 0;
       }
 
       const bP = document.getElementById("ofBtnPendiente");
-      const bC = document.getElementById("ofBtnConfirmado");
+      const bPE = document.getElementById("ofBtnPorEntregar");
+      const bE = document.getElementById("ofBtnEntregado");
       const bR = document.getElementById("ofBtnRechazado");
       const bT = document.getElementById("ofBtnTodos");
       if (bP) bP.textContent = `Por confirmar (${pendingCount})`;
-      if (bC) bC.textContent = `Confirmados (${confCount})`;
+      if (bPE) bPE.textContent = `Por entregar (${toDeliverCount})`;
+      if (bE) bE.textContent = `Entregados (${deliveredCount})`;
       if (bR) bR.textContent = `Liberados (${rejCount})`;
       if (bT) bT.textContent = `Todos (${allCount})`;
+
+      document.querySelectorAll("#orderFilterPills .chip").forEach(c => {
+        c.classList.toggle("active", c.dataset.of === orderStatusFilter);
+      });
 
       const listEl = document.getElementById("ordersModuleList");
       if (!listEl) return;
@@ -2451,12 +2615,14 @@
       const normTxt = v => String(v == null ? "" : v).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
       const q = normTxt(document.getElementById("orderSearchInput")?.value || "").trim();
       const filtered = orders.filter(o => {
-        if (!q && orderStatusFilter !== "todos" && o.status !== orderStatusFilter) return false;   // con texto escrito se busca en todos
+        const b = getOrderBucket(o);
+        if (!q && orderStatusFilter !== "todos" && b !== orderStatusFilter) return false;   // con texto escrito se busca en todos
         if (!q) return true;
         const items = getOrderItemsWithPhotos(o);
         const hay = normTxt([
           o.customer_name, o.customer_phone, o.customer_city || "", o.ref_code, o.items_summary || "",
-          o.status === "pendiente" ? "por confirmar pendiente" : (o.status === "confirmado" ? "confirmado vendido" : "liberado rechazado"),
+          o.delivery_method || "", o.delivery_note || "",
+          b === "pendiente" ? "por confirmar pendiente" : (b === "por_entregar" ? "por entregar pagado confirmado" : (b === "entregado" ? "entregado cerrado" : "liberado rechazado")),
           ...items.map(it => `${it.code} ${it.title} ${it.size}`)
         ].join(" "));
         return q.split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
@@ -2469,13 +2635,20 @@
 
       const buscandoNota = q ? `<div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:8px;">Buscando en todos los pedidos (${filtered.length})</div>` : "";
       listEl.innerHTML = buscandoNota + filtered.map(o => {
-        const dt = new Date(o.created_at).toLocaleString("es-BO", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+        const b = getOrderBucket(o);
+        const dt = new Date(o.created_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+        const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
         const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
         const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
         const items = getOrderItemsWithPhotos(o);
-        const stLabel = o.status === "pendiente" ? "Por confirmar" : (o.status === "confirmado" ? "Confirmado" : "Liberado");
+        const stLabel = b === "pendiente" ? "Por confirmar" : (b === "por_entregar" ? "📦 Por entregar" : (b === "entregado" ? "✓ Entregado" : "Liberado"));
+        const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+        const safeGuideUrl = o.delivery_photo_url ? jsArg(o.delivery_photo_url) : "";
+        const safeGuideTitle = jsArg(`Guía / Entrega · ${o.customer_name}`);
+        const safeGuideSub = jsArg(`${o.delivery_method || "Entregado"}${o.delivery_note ? " · " + o.delivery_note : ""}${delDt ? " · " + delDt : ""}`);
+
         return `
-          <div class="order-card">
+          <div class="order-card ${highlightOrderId === Number(o.id) ? "highlight" : ""}" id="orderCard_${o.id}">
             <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
               <div>
                 <strong style="font-size:15.5px;">👤 ${esc(o.customer_name)}</strong>
@@ -2485,7 +2658,7 @@
                 <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">Ref. términos: <strong>${esc(o.ref_code)}</strong></div>
               </div>
               <div style="text-align:right;">
-                <span class="order-status-tag st-${esc(o.status)}">${stLabel}</span>
+                <span class="order-status-tag st-${esc(b)}">${stLabel}</span>
                 <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(o.total_bs))}</div>
               </div>
             </div>
@@ -2493,7 +2666,6 @@
             ${items.length ? `
               <div style="display:flex; flex-direction:column; gap:7px;">
                 ${items.map(it => {
-                  const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
                   const safeUrl = jsArg(it.img_url);
                   const safeTitle = jsArg(`${it.code} · ${(it.title || "").toUpperCase()}`);
                   const safeSub = jsArg(`Talla ${it.size} · Bs ${it.price}`);
@@ -2510,10 +2682,26 @@
               </div>
             ` : `<div style="font-size:13px; color:var(--ink-muted);">${esc(o.items_summary)}</div>`}
 
+            ${b === "entregado" ? `
+              <div class="delivery-box">
+                <div style="flex:1; min-width:0;">
+                  <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
+                  ${o.delivery_note ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(o.delivery_note)}</div>` : ""}
+                </div>
+                ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Guía" decoding="async" onclick="openOrderPhotoZoom('${safeGuideUrl}', '${safeGuideTitle}', '${safeGuideSub}', 0)" title="Toca para ver la foto de la guía" />` : ""}
+              </div>
+            ` : ""}
+
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
-              ${o.status === "pendiente" ? `
+              ${b === "pendiente" ? `
                 <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
                 <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
+              ` : ""}
+              ${b === "por_entregar" ? `
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1.5;" onclick="openDeliverModal(${o.id})">📦 Marcar entregado</button>
+              ` : ""}
+              ${b === "entregado" ? `
+                <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
               ` : ""}
               ${waPhone ? `<a class="btn btn-sm" href="https://wa.me/${waPhone}" target="_blank" rel="noopener" style="text-decoration:none;">💬 WhatsApp</a>` : ""}
             </div>
@@ -2525,11 +2713,12 @@
     async function confirmPendingOrder(orderId) {
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
-      if (!confirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas y se sumarán a Económico.`)) return;
+      if (!confirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas, se sumarán a Económico y pasará a «Por entregar».`)) return;
       // Todo ocurre en el servidor en un solo paso (función confirm_order): una sola vez, con el precio que vio el cliente
       try {
         const { data, error } = await sb.rpc("confirm_order", { p_order_id: o.id });
         if (error) throw error;
+        orderStatusFilter = "por_entregar";
         await loadOwnerData();
         if (!data || !data.ok) {
           showToast(data && data.reason === "ya_resuelto" ? "Este pedido ya estaba resuelto (no se duplicó nada)." : "No se pudo confirmar el pedido.");
@@ -2538,9 +2727,136 @@
         if (data.skipped && data.skipped.length) {
           alert(`Pedido confirmado, pero estas prendas ya no estaban para vender: ${data.skipped.join(", ")}.\n\nRevisa si hay que devolver ese dinero al cliente.`);
         }
-        showToast(`Pedido de ${o.customer_name} confirmado (Bs ${o.total_bs})`);
+        showToast(`Pago confirmado · ${o.customer_name} pasó a «Por entregar»`);
       } catch (err) {
         showToast("Error confirmando pedido: " + (err.message || "revisa conexión"));
+      }
+    }
+
+    function updateDeliverPlaceholder() {
+      const inp = document.getElementById("deliverNote");
+      if (!inp) return;
+      if (selectedDeliveryMethod === "Envío por flota") inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
+      else if (selectedDeliveryMethod === "Delivery / Moto") inp.placeholder = "Ej. Moto Yango / nombre del repartidor";
+      else inp.placeholder = "Ej. Recogió en el punto de encuentro";
+    }
+
+    function openDeliverModal(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      activeDeliverOrderId = o.id;
+      const cityLow = (o.customer_city || "").toLowerCase();
+      selectedDeliveryMethod = (cityLow.includes("flota") || cityLow.includes("cochabamba") || cityLow.includes("la paz") || cityLow.includes("sucre") || cityLow.includes("tarija") || cityLow.includes("oruro") || cityLow.includes("potosi") || cityLow.includes("trinidad") || cityLow.includes("cobija"))
+        ? "Envío por flota"
+        : "Recoge en persona";
+      document.getElementById("deliverSummary").innerHTML = `
+        👤 <strong>${esc(o.customer_name)}</strong> · 📱 ${esc(o.customer_phone)}<br>
+        ${o.customer_city ? "📍 " + esc(o.customer_city) + " · " : ""}<strong>${bsMask(esc(o.total_bs))}</strong>
+      `;
+      document.getElementById("deliverNote").value = "";
+      updateDeliverPlaceholder();
+      document.querySelectorAll("#deliverModal .method-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.m === selectedDeliveryMethod);
+      });
+      clearGuidePhoto();
+      document.getElementById("deliverModal").classList.add("open");
+    }
+
+    function closeDeliverModal() {
+      document.getElementById("deliverModal").classList.remove("open");
+      clearGuidePhoto();
+      activeDeliverOrderId = null;
+    }
+
+    function pickDeliveryMethod(btn) {
+      selectedDeliveryMethod = btn.dataset.m || "Recoge en persona";
+      document.querySelectorAll("#deliverModal .method-btn").forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      updateDeliverPlaceholder();
+    }
+
+    function onGuideFilePicked(e) {
+      const file = (e.target.files || [])[0];
+      e.target.value = "";
+      if (!file) return;
+      if (pendingGuidePreviewUrl) { try { URL.revokeObjectURL(pendingGuidePreviewUrl); } catch (_) {} }
+      pendingGuideFile = file;
+      pendingGuidePreviewUrl = URL.createObjectURL(file);
+      document.getElementById("guidePreviewImg").src = pendingGuidePreviewUrl;
+      document.getElementById("guidePreviewWrap").hidden = false;
+      document.getElementById("guideDropZone").hidden = true;
+    }
+
+    function clearGuidePhoto() {
+      if (pendingGuidePreviewUrl) { try { URL.revokeObjectURL(pendingGuidePreviewUrl); } catch (_) {} }
+      pendingGuideFile = null;
+      pendingGuidePreviewUrl = "";
+      const img = document.getElementById("guidePreviewImg");
+      if (img) img.removeAttribute("src");
+      const wrap = document.getElementById("guidePreviewWrap");
+      const drop = document.getElementById("guideDropZone");
+      if (wrap) wrap.hidden = true;
+      if (drop) drop.hidden = false;
+    }
+
+    async function confirmDeliveryCloud() {
+      const o = orders.find(x => Number(x.id) === Number(activeDeliverOrderId));
+      if (!o) return;
+      const btn = document.getElementById("btnConfirmDeliver");
+      const note = document.getElementById("deliverNote").value.trim();
+      btn.disabled = true;
+      btn.textContent = pendingGuideFile ? "Subiendo guía..." : "Guardando...";
+      try {
+        let photoUrl = null;
+        if (pendingGuideFile) {
+          photoUrl = await uploadToStorage(pendingGuideFile, "guides");
+        }
+        const payload = {
+          delivered_at: new Date().toISOString(),
+          delivery_method: selectedDeliveryMethod,
+          delivery_note: note || null,
+          delivery_photo_url: photoUrl
+        };
+        const { error } = await sb.from("orders").update(payload).eq("id", o.id);
+        if (error) throw error;
+
+        const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
+        const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+        const verb = selectedDeliveryMethod === "Envío por flota"
+          ? "fue enviado por flota"
+          : (selectedDeliveryMethod === "Delivery / Moto" ? "ya salió en moto / delivery" : "fue entregado");
+        const waText = encodeURIComponent(`¡Hola ${o.customer_name}! Tu pedido de Closet de Lucas (${o.ref_code}) ${verb}${note ? " (" + note + ")" : ""}. ¡Gracias por tu compra!`);
+        const waHref = waPhone ? `https://wa.me/${waPhone}?text=${waText}` : "";
+
+        closeDeliverModal();
+        orderStatusFilter = "entregado";
+        await loadOwnerData();
+        showToast(`✓ Entrega registrada (${selectedDeliveryMethod})`, waHref, waHref ? "💬 Avisar por WhatsApp" : "");
+      } catch (err) {
+        showToast("Error guardando entrega: " + (err.message || "revisa conexión"));
+      } finally {
+        btn.disabled = false;
+        btn.textContent = "✓ Confirmar entrega";
+      }
+    }
+
+    async function undoDeliveryCloud(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      if (!confirm(`¿Devolver el pedido de ${o.customer_name} a «Por entregar»?`)) return;
+      try {
+        const { error } = await sb.from("orders").update({
+          delivered_at: null,
+          delivery_method: null,
+          delivery_note: null,
+          delivery_photo_url: null
+        }).eq("id", o.id);
+        if (error) throw error;
+        orderStatusFilter = "por_entregar";
+        await loadOwnerData();
+        showToast(`Pedido de ${o.customer_name} devuelto a «Por entregar»`);
+      } catch (err) {
+        showToast("Error al deshacer entrega: " + (err.message || "revisa conexión"));
       }
     }
 
@@ -3298,6 +3614,7 @@
           document.getElementById("newSourceNote").value = "";
         }
         await loadOwnerData();
+        closeUploadModal();
         showToast(`Polera ${code} publicada con ${uploadedUrls.length} foto(s)`);
       } catch (err) {
         showToast("Error al subir: " + (err.message || "revisa conexión"));
@@ -3305,6 +3622,15 @@
         btn.disabled = false;
         renderPendingPhotos();
       }
+    }
+
+    function openUploadModal() {
+      if (!currentUser) return;
+      document.getElementById("uploadProductModal").classList.add("open");
+    }
+    function closeUploadModal() {
+      const m = document.getElementById("uploadProductModal");
+      if (m) m.classList.remove("open");
     }
 
     function openSettingsModal() {
@@ -3374,9 +3700,9 @@
       updateAdminQrPreview();
     }
 
-    let adminInvFilter = "todas";
+    let adminInvFilter = "disponible";
     function setAdminInvFilter(f) {
-      adminInvFilter = (adminInvFilter === f && f !== "todas") ? "todas" : f;
+      adminInvFilter = f;
       renderAdmin();
     }
 
@@ -3388,22 +3714,55 @@
       const vend = products.filter(p => p.status === "vendida").length;
 
       document.getElementById("adminKpis").innerHTML = `
-        <div class="kpi ${adminInvFilter === "todas" ? "active-kpi" : ""}" onclick="setAdminInvFilter('todas')"><strong>${total}</strong><span>En catálogo</span></div>
         <div class="kpi ${adminInvFilter === "disponible" ? "active-kpi" : ""}" onclick="setAdminInvFilter('disponible')"><strong style="color:var(--ok)">${disp}</strong><span>Disponibles</span></div>
         <div class="kpi ${adminInvFilter === "reservada" ? "active-kpi" : ""}" onclick="setAdminInvFilter('reservada')"><strong style="color:var(--warn)">${res}</strong><span>Reservadas</span></div>
         <div class="kpi ${adminInvFilter === "vendida" ? "active-kpi" : ""}" onclick="setAdminInvFilter('vendida')"><strong style="color:var(--danger)">${vend}</strong><span>Vendidas</span></div>
+        <div class="kpi ${adminInvFilter === "todas" ? "active-kpi" : ""}" onclick="setAdminInvFilter('todas')"><strong>${total}</strong><span>Todas</span></div>
       `;
 
+      const titles = {
+        disponible: ["Poleras disponibles", "Solo lo que tienes listo para vender hoy."],
+        reservada: ["Poleras reservadas", "Esperando confirmación de pago QR."],
+        vendida: ["Poleras vendidas", "Toca «Ver pedido» para ver comprador, envío o registrar entrega."],
+        todas: ["Todo el inventario", "Incluye disponibles, reservadas y vendidas."]
+      };
+      const tEl = document.getElementById("adminInvTitle");
+      const hEl = document.getElementById("adminInvHint");
+      const cleanBtn = document.getElementById("btnArchiveSold");
+      if (tEl) tEl.textContent = (titles[adminInvFilter] || titles.todas)[0];
+      if (hEl) hEl.textContent = (titles[adminInvFilter] || titles.todas)[1];
+      if (cleanBtn) cleanBtn.hidden = (adminInvFilter !== "vendida" && adminInvFilter !== "todas") || vend === 0;
+
       const list = products.filter(p => {
-        if (adminInvFilter !== "todas" && p.status !== adminInvFilter) return false;
+        if (!q && adminInvFilter !== "todas" && p.status !== adminInvFilter) return false;
         if (!q) return true;
         const origTxt = getProductOriginLabel(p);
-        return `${p.code} ${p.title} ${p.size} ${p.category} ${p.color || ""} ${origTxt}`.toLowerCase().includes(q);
+        const ord = getOrderForProduct(p.id);
+        const buyerTxt = ord ? `${ord.customer_name || ""} ${ord.customer_city || ""} ${ord.customer_phone || ""}` : "";
+        return `${p.code} ${p.title} ${p.size} ${p.category} ${p.color || ""} ${origTxt} ${buyerTxt}`.toLowerCase().includes(q);
       });
       document.getElementById("adminList").innerHTML = list.length ? list.map(p => {
         const origLabel = getProductOriginLabel(p);
         const origColor = p.source_type === "ocasion" ? "var(--accent)" : (p.bale_id ? "var(--ink-muted)" : "var(--warn)");
         const photoCount = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
+        const ord = (p.status === "vendida" || p.status === "reservada") ? getOrderForProduct(p.id) : null;
+        const ordBucket = ord ? getOrderBucket(ord) : null;
+        let buyerStripHtml = "";
+        if (ord) {
+          const delDt = ord.delivered_at ? new Date(ord.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+          const cityPart = ord.customer_city ? ` · ${esc(ord.customer_city)}` : "";
+          const infoLine = ordBucket === "pendiente"
+            ? `Reservada por <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--warn); font-weight:800;">Pago QR por confirmar</span>`
+            : ordBucket === "por_entregar"
+              ? `Vendida a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📦 Pagada · Por entregar</span>`
+              : `Entregada a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--ok); font-weight:800;">✓ ${esc(ord.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</span>`;
+          buyerStripHtml = `
+            <div class="buyer-strip">
+              <div class="buyer-strip-info">👤 ${infoLine}</div>
+              <button type="button" class="btn btn-sm btn-primary" onclick="jumpToOrder(${ord.id})">Ver pedido →</button>
+            </div>
+          `;
+        }
         return `
         <div class="admin-item">
           <button type="button" class="admin-edit-pencil" onclick="openEditProdModal(${p.id})" title="Editar prenda y origen" aria-label="Editar ${p.code}">
@@ -3422,6 +3781,7 @@
               <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
             </div>
           </div>
+          ${buyerStripHtml}
           <div class="admin-actions">
             <button class="btn btn-sm ${p.status === "disponible" ? "btn-ok" : ""}" onclick="setProductStatusCloud(${p.id}, 'disponible')">Disponible</button>
             <button class="btn btn-sm ${p.status === "reservada" ? "btn-warn" : ""}" onclick="setProductStatusCloud(${p.id}, 'reservada')">Reservada</button>
@@ -3587,16 +3947,26 @@
     }
 
     async function archiveSoldCloud() {
-      const soldIds = products.filter(p => p.status === "vendida").map(p => p.id);
-      if (!soldIds.length) { showToast("No hay vendidas para limpiar"); return; }
-      if (!confirm(`¿Quitar ${soldIds.length} polera(s) vendida(s) del catálogo? (Tus ventas quedan guardadas en Económico)`)) return;
-      try { dbCheck(await sb.from("products").delete().in("id", soldIds), "limpiando vendidas"); } catch (_) { return; }
+      const allSold = products.filter(p => p.status === "vendida");
+      if (!allSold.length) { showToast("No hay vendidas para limpiar"); return; }
+      const safeToClean = allSold.filter(p => {
+        const ord = getOrderForProduct(p.id);
+        return !ord || getOrderBucket(ord) === "entregado";
+      });
+      const pendingDeliveryCount = allSold.length - safeToClean.length;
+      if (!safeToClean.length) {
+        showToast("Hay vendidas pendientes de entrega: entrégalas en Pedidos antes de limpiarlas.");
+        return;
+      }
+      const extraNote = pendingDeliveryCount ? `\n\n(${pendingDeliveryCount} vendida(s) todavía «Por entregar» NO se tocarán).` : "";
+      if (!confirm(`¿Quitar ${safeToClean.length} polera(s) ya vendida(s) y entregada(s) del catálogo? (Tus ventas y pedidos quedan guardados).${extraNote}`)) return;
+      try { dbCheck(await sb.from("products").delete().in("id", safeToClean.map(p => p.id)), "limpiando vendidas"); } catch (_) { return; }
       await loadOwnerData();
-      showToast("Vendidas limpiadas del catálogo");
+      showToast(`${safeToClean.length} vendida(s) limpiadas del catálogo`);
     }
 
     /* ================= ECONÓMICO / GANANCIAS ================= */
-    function switchAdminTab(tab) {
+    function switchAdminTab(tab, opts = {}) {
       adminTab = tab;
       document.getElementById("adminTabInv").hidden = tab !== "inv";
       document.getElementById("adminTabOrd").hidden = tab !== "ord";
@@ -3605,8 +3975,16 @@
       document.getElementById("tabAdminOrd").classList.toggle("active", tab === "ord");
       document.getElementById("tabAdminEco").classList.toggle("active", tab === "eco");
       if (tab === "inv") renderAdmin();
-      else if (tab === "ord") renderOrdersModule();
-      else renderEconomy();
+      else if (tab === "ord") {
+        if (!opts.keepFilter) {
+          const pCount = orders.filter(o => getOrderBucket(o) === "pendiente").length;
+          const eCount = orders.filter(o => getOrderBucket(o) === "por_entregar").length;
+          if (pCount > 0) orderStatusFilter = "pendiente";
+          else if (eCount > 0) orderStatusFilter = "por_entregar";
+          else orderStatusFilter = "entregado";
+        }
+        renderOrdersModule();
+      } else renderEconomy();
     }
     function toggleHideAmounts() {
       hideAmounts = !hideAmounts;
