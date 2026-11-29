@@ -1,0 +1,13 @@
+{
+  "name": "Closet de Lucas",
+  "short_name": "Closet de Lucas",
+  "description": "Catálogo de poleras seleccionadas — Closet de Lucas",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#FFFEEC",
+  "theme_color": "#FFFEEC",
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
