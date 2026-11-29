@@ -469,6 +469,12 @@
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
     }
     .buyer-strip-info { font-size: 12.5px; line-height: 1.38; color: var(--ink); }
+    .batch-deliver-box {
+      background: var(--surface-alt); border: 2px solid var(--accent);
+      border-radius: 14px; padding: 11px 12px; margin-bottom: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    }
+    .batch-deliver-info { font-size: 13px; line-height: 1.35; color: var(--ink); }
     .delivery-box {
       background: var(--ok-soft); color: var(--ok); border-radius: 12px;
       padding: 10px 12px; font-size: 12.5px; font-weight: 700;
@@ -2498,10 +2504,16 @@
 
     let orderStatusFilter = "pendiente";
     let highlightOrderId = null;
-    let activeDeliverOrderId = null;
+    let activeDeliverOrderIds = [];
     let selectedDeliveryMethod = "Recoge en persona";
     let pendingGuideFile = null;
     let pendingGuidePreviewUrl = "";
+
+    function getCustomerGroupKey(o) {
+      const digits = String(o.customer_phone || "").replace(/\D/g, "");
+      if (digits.length >= 7) return "p:" + digits.slice(-8);
+      return "n:" + String(o.customer_name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+    }
 
     function getOrderBucket(o) {
       if (!o) return "todos";
@@ -2634,7 +2646,29 @@
       }
 
       const buscandoNota = q ? `<div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:8px;">Buscando en todos los pedidos (${filtered.length})</div>` : "";
-      listEl.innerHTML = buscandoNota + filtered.map(o => {
+      const byCust = new Map();
+      filtered.forEach(o => {
+        if (getOrderBucket(o) !== "por_entregar") return;
+        const k = getCustomerGroupKey(o);
+        if (!byCust.has(k)) byCust.set(k, []);
+        byCust.get(k).push(o);
+      });
+      const batchBoxesHtml = Array.from(byCust.values()).filter(g => g.length >= 2).map(g => {
+        const first = g[0];
+        const totalBs = g.reduce((acc, x) => acc + (Number(x.total_bs) || 0), 0);
+        const totalPoleras = g.reduce((acc, x) => acc + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
+        const idsCsv = g.map(x => Number(x.id)).join(",");
+        return `
+          <div class="batch-deliver-box">
+            <div class="batch-deliver-info">
+              <strong>👤 ${esc(first.customer_name)}</strong> · <strong>${g.length} pedidos por entregar</strong><br>
+              <span style="color:var(--ink-muted); font-weight:700;">${totalPoleras} polera(s) · Total ${bsMask(totalBs)}</span>
+            </div>
+            <button type="button" class="btn btn-sm btn-primary" onclick="openDeliverBatchModal([${idsCsv}])">📦 Entregar los ${g.length} juntos</button>
+          </div>
+        `;
+      }).join("");
+      listEl.innerHTML = buscandoNota + batchBoxesHtml + filtered.map(o => {
         const b = getOrderBucket(o);
         const dt = new Date(o.created_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
@@ -2742,30 +2776,48 @@
     }
 
     function openDeliverModal(orderId) {
-      const o = orders.find(x => Number(x.id) === Number(orderId));
-      if (!o) return;
-      activeDeliverOrderId = o.id;
-      const cityLow = (o.customer_city || "").toLowerCase();
+      openDeliverBatchModal([Number(orderId)]);
+    }
+
+    function openDeliverBatchModal(orderIds) {
+      const list = (Array.isArray(orderIds) ? orderIds : []).map(id => orders.find(x => Number(x.id) === Number(id))).filter(Boolean);
+      if (!list.length) return;
+      activeDeliverOrderIds = list.map(x => Number(x.id));
+      const first = list[0];
+      const cityLow = list.map(x => x.customer_city || "").join(" ").toLowerCase();
       selectedDeliveryMethod = (cityLow.includes("flota") || cityLow.includes("cochabamba") || cityLow.includes("la paz") || cityLow.includes("sucre") || cityLow.includes("tarija") || cityLow.includes("oruro") || cityLow.includes("potosi") || cityLow.includes("trinidad") || cityLow.includes("cobija"))
         ? "Envío por flota"
         : "Recoge en persona";
-      document.getElementById("deliverSummary").innerHTML = `
-        👤 <strong>${esc(o.customer_name)}</strong> · 📱 ${esc(o.customer_phone)}<br>
-        ${o.customer_city ? "📍 " + esc(o.customer_city) + " · " : ""}<strong>${bsMask(esc(o.total_bs))}</strong>
-      `;
+      const totalBs = list.reduce((acc, x) => acc + (Number(x.total_bs) || 0), 0);
+      if (list.length === 1) {
+        document.getElementById("deliverSummary").innerHTML = `
+          👤 <strong>${esc(first.customer_name)}</strong> · 📱 ${esc(first.customer_phone)}<br>
+          ${first.customer_city ? "📍 " + esc(first.customer_city) + " · " : ""}<strong>${bsMask(esc(first.total_bs))}</strong>
+        `;
+      } else {
+        const allItems = list.flatMap(x => getOrderItemsWithPhotos(x));
+        const codes = allItems.map(it => it.code).filter(Boolean).join(", ");
+        document.getElementById("deliverSummary").innerHTML = `
+          👤 <strong>${esc(first.customer_name)}</strong> · 📱 ${esc(first.customer_phone)}<br>
+          📦 <strong>${list.length} pedidos juntos</strong> · ${allItems.length} polera(s) · <strong>${bsMask(totalBs)}</strong>
+          ${codes ? `<div style="font-size:12px; margin-top:3px;">Prendas: ${esc(codes)}</div>` : ""}
+        `;
+      }
       document.getElementById("deliverNote").value = "";
       updateDeliverPlaceholder();
       document.querySelectorAll("#deliverModal .method-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.m === selectedDeliveryMethod);
       });
       clearGuidePhoto();
+      const btn = document.getElementById("btnConfirmDeliver");
+      if (btn) btn.textContent = list.length > 1 ? `✓ Confirmar ${list.length} entregas` : "✓ Confirmar entrega";
       document.getElementById("deliverModal").classList.add("open");
     }
 
     function closeDeliverModal() {
       document.getElementById("deliverModal").classList.remove("open");
       clearGuidePhoto();
-      activeDeliverOrderId = null;
+      activeDeliverOrderIds = [];
     }
 
     function pickDeliveryMethod(btn) {
@@ -2800,8 +2852,10 @@
     }
 
     async function confirmDeliveryCloud() {
-      const o = orders.find(x => Number(x.id) === Number(activeDeliverOrderId));
-      if (!o) return;
+      const list = activeDeliverOrderIds.map(id => orders.find(x => Number(x.id) === Number(id))).filter(Boolean);
+      if (!list.length) return;
+      const first = list[0];
+      const ids = list.map(x => x.id);
       const btn = document.getElementById("btnConfirmDeliver");
       const note = document.getElementById("deliverNote").value.trim();
       btn.disabled = true;
@@ -2817,21 +2871,29 @@
           delivery_note: note || null,
           delivery_photo_url: photoUrl
         };
-        const { error } = await sb.from("orders").update(payload).eq("id", o.id);
+        const { error } = await sb.from("orders").update(payload).in("id", ids);
         if (error) throw error;
 
-        const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
+        const cleanDigits = String(first.customer_phone || "").replace(/\D/g, "");
         const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
         const verb = selectedDeliveryMethod === "Envío por flota"
-          ? "fue enviado por flota"
-          : (selectedDeliveryMethod === "Delivery / Moto" ? "ya salió en moto / delivery" : "fue entregado");
-        const waText = encodeURIComponent(`¡Hola ${o.customer_name}! Tu pedido de Closet de Lucas (${o.ref_code}) ${verb}${note ? " (" + note + ")" : ""}. ¡Gracias por tu compra!`);
+          ? (list.length > 1 ? "fueron enviados por flota" : "fue enviado por flota")
+          : (selectedDeliveryMethod === "Delivery / Moto"
+            ? (list.length > 1 ? "ya salieron en moto / delivery" : "ya salió en moto / delivery")
+            : (list.length > 1 ? "fueron entregados" : "fue entregado"));
+        const refPart = list.length > 1 ? `tus ${list.length} pedidos de Closet de Lucas` : `tu pedido de Closet de Lucas (${first.ref_code})`;
+        const waText = encodeURIComponent(`¡Hola ${first.customer_name}! ${refPart.charAt(0).toUpperCase() + refPart.slice(1)} ${verb}${note ? " (" + note + ")" : ""}. ¡Gracias por tu compra!`);
         const waHref = waPhone ? `https://wa.me/${waPhone}?text=${waText}` : "";
 
         closeDeliverModal();
-        orderStatusFilter = "entregado";
+        const hadSearch = !!(document.getElementById("orderSearchInput")?.value || "").trim();
+        if (!hadSearch) orderStatusFilter = "entregado";
         await loadOwnerData();
-        showToast(`✓ Entrega registrada (${selectedDeliveryMethod})`, waHref, waHref ? "💬 Avisar por WhatsApp" : "");
+        showToast(
+          list.length > 1 ? `✓ ${list.length} entregas registradas (${selectedDeliveryMethod})` : `✓ Entrega registrada (${selectedDeliveryMethod})`,
+          waHref,
+          waHref ? "💬 Avisar por WhatsApp" : ""
+        );
       } catch (err) {
         showToast("Error guardando entrega: " + (err.message || "revisa conexión"));
       } finally {
