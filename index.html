@@ -1198,7 +1198,6 @@
       </div>
       <div id="photosProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
       <div id="photosSlotsBox" style="display:flex; flex-direction:column; gap:10px;"></div>
-      <input id="photoSlotInput" type="file" accept="image/*" hidden onchange="handleSlotPhotoPicked(event)" />
     </div>
   </div>
 
@@ -2597,7 +2596,10 @@
           <div style="flex:1; min-width:0;">
             <div style="font-size:13.5px; font-weight:800;">${s.label}</div>
             <div style="display:flex; gap:6px; flex-wrap:wrap; margin-top:6px;">
-              <button type="button" class="btn btn-sm btn-primary" onclick="triggerSlotPhoto('${s.key}')">${s.url ? "Cambiar" : "+ Agregar foto"}</button>
+              <label class="btn btn-sm btn-primary" style="position:relative; overflow:hidden; cursor:pointer;">
+                ${s.url ? "Cambiar" : "+ Agregar foto"}
+                <input type="file" accept="image/*" style="position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%;" onchange="handleSlotPhotoPicked(event, '${s.key}')" />
+              </label>
               ${s.canRemove && s.url ? `<button type="button" class="btn btn-sm btn-danger" onclick="removeSlotPhoto('${s.key}')">Quitar</button>` : ""}
             </div>
           </div>
@@ -2605,20 +2607,14 @@
       `).join("");
     }
 
-    function triggerSlotPhoto(slotKey) {
-      activePhotoSlotKey = slotKey;
-      const inp = document.getElementById("photoSlotInput");
-      inp.value = "";
-      inp.click();
-    }
-
-    async function handleSlotPhotoPicked(e) {
+    async function handleSlotPhotoPicked(e, slotKey) {
       const file = (e.target.files || [])[0];
+      const key = slotKey || activePhotoSlotKey;
       if (!file || !activePhotosProductId) return;
       try {
         showToast("Subiendo foto...");
         const url = await uploadToStorage(file, "products");
-        const { error } = await sb.from("products").update({ [activePhotoSlotKey]: url }).eq("id", activePhotosProductId);
+        const { error } = await sb.from("products").update({ [key]: url }).eq("id", activePhotosProductId);
         if (error) throw error;
         await loadOwnerData();
         const updated = products.find(x => x.id === activePhotosProductId);
