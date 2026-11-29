@@ -1481,15 +1481,14 @@
         <h3 style="margin:0;">+ Subir polera al catálogo</h3>
         <button type="button" class="btn btn-sm" onclick="closeUploadModal()">Cerrar</button>
       </div>
-      <div class="upload-zone" id="uploadDropZone" role="button" tabindex="0" onclick="triggerPhotoPicker('upload')">
+      <label class="upload-zone" for="fileUpload" id="uploadDropZone">
         <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
         </svg>
         <div style="font-weight:800; margin-top:4px;" id="uploadPrimaryLabel">+ Agregar foto del celular (0/3)</div>
         <p id="uploadPrimarySub">Toca para sumar hasta 3 fotos de esta polera · Toca una miniatura para activar o desactivar su check</p>
-      </div>
-      <input type="file" id="fileUpload" accept="image/*" multiple hidden onchange="onPrimaryFilesChosen(event)" />
-      <input type="file" id="fileUploadCamera" accept="image/*" capture="environment" hidden onchange="onPrimaryFilesChosen(event)" />
+        <input type="file" id="fileUpload" accept="image/*" capture="environment" multiple hidden onchange="onPrimaryFilesChosen(event)" />
+      </label>
       <div class="upload-thumbs-row" id="uploadThumbsRow" hidden></div>
 
       <div class="field">
@@ -1605,14 +1604,13 @@
       <div class="field">
         <label id="guideLabel">Foto del paquete entregado (opcional)</label>
         <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
-        <input type="file" id="guideFileInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
-        <div class="upload-zone" id="guideDropZone" role="button" tabindex="0" style="margin-bottom:0;" onclick="triggerPhotoPicker('deliver')">
+        <label class="upload-zone" for="guideCameraInput" id="guideDropZone" style="margin-bottom:0;">
           <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
           </svg>
           <div style="font-weight:800; margin-top:4px;" id="guideDropTitle">+ Sacar o subir foto del paquete</div>
           <p id="guideDropSub">Respaldo visual de seguridad al entregar en persona</p>
-        </div>
+        </label>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
           <img id="guidePreviewImg" alt="Vista previa" />
           <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">
@@ -1648,16 +1646,6 @@
         <button type="button" class="btn" style="flex:1;" onclick="closeEditDestModal()">Cancelar</button>
         <button type="button" class="btn btn-primary" id="btnSaveOrderDest" style="flex:1.4;" onclick="saveOrderDestCloud()">Guardar destino</button>
       </div>
-    </div>
-  </div>
-
-  <!-- Hoja limpia estilo iPhone para elegir Cámara o Galería en Android -->
-  <div class="photo-sheet-backdrop" id="photoSourceSheet" hidden onclick="if(event.target===this) closePhotoSourceSheet()">
-    <div class="photo-sheet-card">
-      <div class="photo-sheet-title">¿De dónde quieres cargar la foto?</div>
-      <button type="button" class="btn btn-primary" onclick="choosePhotoSource('camera')">📷 Tomar foto</button>
-      <button type="button" class="btn" onclick="choosePhotoSource('gallery')">🖼️ Elegir de galería</button>
-      <button type="button" class="btn btn-sm" style="margin-top:2px;" onclick="closePhotoSourceSheet()">Cancelar</button>
     </div>
   </div>
 
@@ -3166,37 +3154,6 @@
       document.querySelectorAll("#deliverModal .method-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
       updateDeliverUiByMethod();
-    }
-
-    const IS_ANDROID_DEV = /Android/i.test(navigator.userAgent || "");
-    let activePhotoPickerTarget = null;
-
-    function triggerPhotoPicker(target) {
-      if (IS_ANDROID_DEV) {
-        activePhotoPickerTarget = target;
-        const sheet = document.getElementById("photoSourceSheet");
-        if (sheet) sheet.hidden = false;
-        return;
-      }
-      // En iPhone / Mac abre directo el selector nativo (iOS muestra Fototeca / Tomar foto)
-      const id = target === "upload" ? "fileUpload" : "guideFileInput";
-      document.getElementById(id)?.click();
-    }
-
-    function closePhotoSourceSheet() {
-      const sheet = document.getElementById("photoSourceSheet");
-      if (sheet) sheet.hidden = true;
-      activePhotoPickerTarget = null;
-    }
-
-    function choosePhotoSource(source) {
-      const target = activePhotoPickerTarget;
-      closePhotoSourceSheet();
-      if (!target) return;
-      let inputId = "";
-      if (target === "upload") inputId = source === "camera" ? "fileUploadCamera" : "fileUpload";
-      else inputId = source === "camera" ? "guideCameraInput" : "guideFileInput";
-      document.getElementById(inputId)?.click();
     }
 
     function onGuideFilePicked(e) {
