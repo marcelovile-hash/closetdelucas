@@ -2721,20 +2721,23 @@
     let pendingGuideFile = null;
     let pendingGuidePreviewUrl = "";
 
-    /* Validación estricta para "Entregar juntos": mismo celular (últimos 8 dígitos) Y mismo nombre + apellido completos */
-    function getCustomerGroupKey(o) {
-      const digits = String(o.customer_phone || "").replace(/\D/g, "");
-      const normFullName = String(o.customer_name || "")
-        .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase().trim().replace(/\s+/g, " ");
-      const words = normFullName.split(" ").filter(Boolean);
-      if (digits.length < 7 || words.length < 2) return null;
-      return `${digits.slice(-8)}|${normFullName}`;
+    /* Agrupación para "Entregar juntos": mismo celular (últimos 8 dígitos) Y mismo destino */
+    function isSczLocalText(s) {
+      const n = normDestSearch(s);
+      return n === "santa cruz (local)" || n === "santa cruz" || n === "santa cruz de la sierra";
     }
 
     function getOrderDestLabel(o) {
       const raw = String(o.customer_city || "").trim();
-      return raw || "Sin destino";
+      if (!raw) return "Sin destino";
+      if (isSczLocalText(raw)) return "Santa Cruz (local)";
+      return raw;
+    }
+
+    function getCustomerGroupKey(o) {
+      const digits = String(o.customer_phone || "").replace(/\D/g, "");
+      if (digits.length < 7) return null;
+      return `${digits.slice(-8)}|${getOrderDestLabel(o)}`;
     }
 
     function setOrderDestFilter(dest) {
@@ -3175,9 +3178,8 @@
       activeDeliverOrderIds = list.map(x => Number(x.id));
       const first = list[0];
       const destMain = getOrderDestLabel(first);
-      const destNorm = normDestSearch(destMain);
       const isNoDest = destMain === "Sin destino";
-      const isSczCity = destMain === "Santa Cruz (local)" || destNorm === "santa cruz" || destNorm === "santa cruz de la sierra";
+      const isSczCity = isSczLocalText(destMain);
 
       const methodField = document.getElementById("deliverMethodField");
       const methodGrid = document.getElementById("deliverMethodGrid");
