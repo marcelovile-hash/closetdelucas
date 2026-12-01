@@ -1207,22 +1207,24 @@
           <button type="button" class="chip" id="payMethodCash" onclick="selectPayMethod('Efectivo')">Efectivo</button>
         </div>
       </div>
-      <div style="margin:12px 0; padding:10px 12px; border-radius:12px; box-shadow:var(--neu-in);">
-        <label style="display:flex; align-items:center; gap:9px; cursor:pointer; font-size:13.5px; font-weight:800; color:var(--ink);">
-          <input type="checkbox" id="saleAddOrder" onchange="toggleSaleOrderFields()" style="width:18px; height:18px; accent-color:var(--accent);" />
-          <span>📦 Queda pendiente por entregar (agregar a Pedidos)</span>
-        </label>
-        <div id="saleOrderFields" hidden style="margin-top:10px;">
-          <div class="field"><label for="saleCustName">Nombre y apellido del cliente</label><input type="text" id="saleCustName" placeholder="Ej. Pedro Rifarsche" /></div>
-          <div class="field"><label for="saleCustPhone">Celular / WhatsApp</label><input type="tel" id="saleCustPhone" placeholder="Ej. 69031099" /></div>
-          <div class="field" style="margin-bottom:0;">
-            <label for="saleCustCity">Ciudad / Destino en Bolivia</label>
-            <div class="dest-combo">
-              <input type="text" id="saleCustCity" autocomplete="off" placeholder="Escribe ciudad (ej. Santa Cruz, Ribera...)" onfocus="openDestSuggest('saleCustCity','saleDestSuggest')" oninput="onDestInput('saleCustCity','saleDestSuggest',false)" />
-              <div class="dest-suggest-list" id="saleDestSuggest" hidden></div>
-            </div>
-            <div id="saleDestHint" hidden style="font-size:11.5px; color:var(--danger); font-weight:700; margin-top:4px;">Elige un destino oficial de la lista.</div>
+      <div class="field">
+        <label>Estado de la entrega</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="saleDelivPending" onclick="selectSaleDelivery('por_entregar')">📦 Queda por entregar</button>
+          <button type="button" class="chip" id="saleDelivDone" onclick="selectSaleDelivery('entregado')">🤝 Ya la entregué</button>
+        </div>
+      </div>
+      <div style="margin:10px 0 12px; padding:10px 12px; border-radius:12px; box-shadow:var(--neu-in);">
+        <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted); margin-bottom:8px;">Datos del comprador (obligatorios)</div>
+        <div class="field"><label for="saleCustName">Nombre y apellido</label><input type="text" id="saleCustName" placeholder="Ej. Pedro Rifarsche" /></div>
+        <div class="field"><label for="saleCustPhone">Celular / WhatsApp</label><input type="tel" id="saleCustPhone" placeholder="Ej. 69031099" /></div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="saleCustCity">Ciudad / Destino en Bolivia</label>
+          <div class="dest-combo">
+            <input type="text" id="saleCustCity" autocomplete="off" placeholder="Escribe ciudad (ej. Santa Cruz, Ribera...)" onfocus="openDestSuggest('saleCustCity','saleDestSuggest')" oninput="onDestInput('saleCustCity','saleDestSuggest',false)" />
+            <div class="dest-suggest-list" id="saleDestSuggest" hidden></div>
           </div>
+          <div id="saleDestHint" hidden style="font-size:11.5px; color:var(--danger); font-weight:700; margin-top:4px;">Elige un destino oficial de la lista.</div>
         </div>
       </div>
       <button class="btn btn-primary" style="width:100%;" onclick="confirmRealSale()">Registrar venta y marcar Vendida</button>
@@ -4773,10 +4775,7 @@
       document.getElementById("payMethodQr").classList.add("active");
       document.getElementById("payMethodCash").classList.remove("active");
       checkSaleFloorWarning();
-      const chkOrder = document.getElementById("saleAddOrder");
-      if (chkOrder) chkOrder.checked = false;
-      const ordFields = document.getElementById("saleOrderFields");
-      if (ordFields) ordFields.hidden = true;
+      selectSaleDelivery("por_entregar");
       ["saleCustName", "saleCustPhone", "saleCustCity"].forEach(fid => {
         const el = document.getElementById(fid);
         if (el) el.value = "";
@@ -4785,10 +4784,11 @@
       if (saleHint) saleHint.hidden = true;
       document.getElementById("saleModal").classList.add("open");
     }
-    function toggleSaleOrderFields() {
-      const chk = document.getElementById("saleAddOrder");
-      const box = document.getElementById("saleOrderFields");
-      if (box) box.hidden = !(chk && chk.checked);
+    let saleDeliveryMode = "por_entregar";
+    function selectSaleDelivery(mode) {
+      saleDeliveryMode = mode === "entregado" ? "entregado" : "por_entregar";
+      document.getElementById("saleDelivPending")?.classList.toggle("active", saleDeliveryMode === "por_entregar");
+      document.getElementById("saleDelivDone")?.classList.toggle("active", saleDeliveryMode === "entregado");
     }
     function closeSaleModal() { document.getElementById("saleModal").classList.remove("open"); }
     function selectPayMethod(m) {
@@ -4821,20 +4821,16 @@
       const p = products.find(x => x.id === activeSaleProductId);
       if (!p) return;
       const realPrice = Math.max(0, Number(document.getElementById("saleRealPrice").value) || Number(p.price));
-      const addOrder = !!document.getElementById("saleAddOrder")?.checked;
-      let custName = "", custPhone = "", custCity = "";
-      if (addOrder) {
-        custName = (document.getElementById("saleCustName")?.value || "").trim();
-        custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
-        custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
-        if (!custName) { showToast("Escribe el nombre y apellido del cliente"); return; }
-        if (custPhone.length < 7) { showToast("Escribe un celular / WhatsApp válido"); return; }
-        if (!custCity) {
-          const h = document.getElementById("saleDestHint");
-          if (h) h.hidden = false;
-          showToast("Elige un destino oficial de la lista");
-          return;
-        }
+      const custName = (document.getElementById("saleCustName")?.value || "").trim();
+      const custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
+      const custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
+      if (!custName) { showToast("Escribe el nombre y apellido del comprador"); return; }
+      if (custPhone.length < 7) { showToast("Escribe un celular / WhatsApp válido"); return; }
+      if (!custCity) {
+        const h = document.getElementById("saleDestHint");
+        if (h) h.hidden = false;
+        showToast("Elige un destino oficial de la lista");
+        return;
       }
       const isOc = p.source_type === "ocasion";
       const activeBale = getActiveBale();
@@ -4860,36 +4856,40 @@
           await sb.from("products").update({ status: p.status }).eq("id", p.id);   // deshacer: la venta no quedó guardada
           dbCheck(ins, "guardando la venta");
         }
-        if (addOrder) {
-          const refCode = "VENTA-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-          const nowIso = new Date().toISOString();
-          dbCheck(await sb.from("orders").insert({
-            ref_code: refCode,
-            customer_name: custName,
-            customer_phone: custPhone,
-            customer_city: custCity,
-            product_ids: [p.id],
-            items_summary: `${p.code} · ${p.title} (Talla ${p.size} · Bs ${Number(realPrice).toFixed(2)})`,
-            total_bs: realPrice,
-            status: "confirmado",
-            created_at: nowIso,
-            resolved_at: nowIso,
-            items_snapshot: [{
-              id: p.id,
-              code: p.code,
-              size: p.size,
-              price: realPrice,
-              title: p.title,
-              img_url: p.img_url || null
-            }]
-          }), "agregando a Por entregar");
+        const refCode = "VENTA-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+        const nowIso = new Date().toISOString();
+        const isDelivered = saleDeliveryMode === "entregado";
+        const ordPayload = {
+          ref_code: refCode,
+          customer_name: custName,
+          customer_phone: custPhone,
+          customer_city: custCity,
+          product_ids: [p.id],
+          items_summary: `${p.code} · ${p.title} (Talla ${p.size} · Bs ${Number(realPrice).toFixed(2)})`,
+          total_bs: realPrice,
+          status: "confirmado",
+          created_at: nowIso,
+          resolved_at: nowIso,
+          items_snapshot: [{
+            id: p.id,
+            code: p.code,
+            size: p.size,
+            price: realPrice,
+            title: p.title,
+            img_url: p.img_url || null
+          }]
+        };
+        if (isDelivered) {
+          ordPayload.delivered_at = nowIso;
+          ordPayload.delivery_method = "Recoge en persona";
         }
+        dbCheck(await sb.from("orders").insert(ordPayload), "registrando pedido del comprador");
       } catch (_) { return; }
       closeSaleModal();
       await loadOwnerData();
-      showToast(addOrder
-        ? `Venta ${p.code} registrada y agregada a «Por entregar» (${custName})`
-        : `Venta ${p.code} registrada: Bs ${realPrice} (${selectedPayMethod})`);
+      showToast(saleDeliveryMode === "entregado"
+        ? `Venta ${p.code} registrada en «Entregados» (${custName})`
+        : `Venta ${p.code} registrada en «Por entregar» (${custName})`);
     }
 
     function exportEcoCsv() {
