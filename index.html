@@ -714,13 +714,17 @@
       .filters-card { padding: 10px; border-radius: 16px; gap: 9px; margin-bottom: 14px; }
       .filter-label { display: none; }
       .filter-row { display: grid; gap: 7px; width: 100%; }
-      #catRow { grid-template-columns: repeat(4, 1fr); }
+      #lineRow { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      #catRow { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      #catRow.cols-2 { grid-template-columns: repeat(2, 1fr); }
+      #catRow.cols-4 { grid-template-columns: repeat(4, 1fr); }
       #sizeRow { grid-template-columns: repeat(4, 1fr); gap: 6px; }
       #sizeExtraRow { grid-template-columns: repeat(5, 1fr); gap: 6px; }
       #statusRow { grid-template-columns: repeat(3, 1fr); }
-      #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
+      #lineRow .chip, #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
       #statusRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
-      .cat-chip { padding: 6px 4px; min-height: 50px; }
+      .cat-chip { flex-direction: column; gap: 2px; padding: 6px 4px; min-height: 52px; font-size: 11px; line-height: 1.1; }
+      .cat-chip .collar-svg { width: 24px; height: 24px; }
       .grid { grid-template-columns: repeat(2, 1fr); gap: 11px; }
       .neu-card { padding: 8px; border-radius: 16px; }
       .card-img { border-radius: 12px; }
@@ -831,34 +835,17 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input class="search-input" type="text" id="searchInput" aria-label="Buscar poleras" placeholder="Busca cuello, talla, color, 9/10 o precio..." oninput="renderClient()" />
+          <input class="search-input" type="text" id="searchInput" aria-label="Buscar prendas" placeholder="Busca prenda, talla, color, 9/10 o precio..." oninput="renderClient()" />
         </div>
 
-        <div class="filter-row" id="catRow">
-          <span class="filter-label">Categoría:</span>
-          <button class="chip cat-chip active" onclick="setCategory('Todas', this)" aria-label="Todas las categorías">Todas</button>
-          <button class="chip cat-chip" onclick="setCategory('Cuello Redondo', this)" aria-label="Cuello Redondo" title="Cuello Redondo">
-            <svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path d="M13 10L18 8.5C20.5 13 27.5 13 30 8.5L35 10L43 17L38.5 23.5L34.5 20.5V39.5H13.5V20.5L9.5 23.5L5 17L13 10Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-              <path d="M18 8.5C20 14.5 28 14.5 30 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
-            </svg>
-          </button>
-          <button class="chip cat-chip" onclick="setCategory('Cuello en V', this)" aria-label="Cuello en V" title="Cuello en V">
-            <svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path d="M13 10L18 8.5L24 19L30 8.5L35 10L43 17L38.5 23.5L34.5 20.5V39.5H13.5V20.5L9.5 23.5L5 17L13 10Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-              <path d="M18 8.5L24 19.5L30 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
-          <button class="chip cat-chip" onclick="setCategory('Tipo Polo', this)" aria-label="Tipo Polo" title="Tipo Polo">
-            <svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true">
-              <path d="M13 11L18 9H30L35 11L43 18L38.5 24L34.5 21V40H13.5V21L9.5 24L5 18L13 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
-              <path d="M24 14V27" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
-              <circle cx="24" cy="19.5" r="1.5" fill="currentColor"/><circle cx="24" cy="24.5" r="1.5" fill="currentColor"/>
-              <path d="M18 8.5L14 16L22.5 14.5L24 12.5L18 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
-              <path d="M30 8.5L34 16L25.5 14.5L24 12.5L30 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
-            </svg>
-          </button>
+        <div class="filter-row" id="lineRow" hidden>
+          <span class="filter-label">Línea:</span>
+          <button class="chip active" data-sec="Todo" onclick="setSection('Todo', this)">Todo</button>
+          <button class="chip" data-sec="Casual" onclick="setSection('Casual', this)">Casual</button>
+          <button class="chip" data-sec="Deportiva" onclick="setSection('Deportiva', this)">Deportiva</button>
         </div>
+
+        <div class="filter-row" id="catRow" hidden></div>
 
         <div class="filter-row" id="sizeRow">
           <span class="filter-label">Talla:</span>
@@ -1008,7 +995,7 @@
 
           <div>
             <div class="panel-box">
-              <h2>¿Qué te deja más plata este mes? (por cuello)</h2>
+              <h2>¿Qué te deja más plata este mes? (Línea y tipo)</h2>
               <div class="eco-table-wrap" id="ecoCategoryRanking"></div>
             </div>
 
@@ -1369,10 +1356,17 @@
         <div class="field"><label for="edTitle">Nombre / Marca</label><input type="text" id="edTitle" /></div>
         <div class="field"><label for="edPrice">Precio (Bs)</label><input type="number" id="edPrice" min="1" /></div>
       </div>
+      <div class="field">
+        <label>Línea de la prenda</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="edSecCasual" onclick="setEditSection('Casual')">Casual</button>
+          <button type="button" class="chip" id="edSecDeportiva" onclick="setEditSection('Deportiva')">Deportiva</button>
+        </div>
+      </div>
       <div style="display:grid; grid-template-columns:1.2fr 1fr; gap:8px;">
         <div class="field">
-          <label for="edCat">Categoría</label>
-          <select id="edCat"><option>Cuello Redondo</option><option>Cuello en V</option><option>Tipo Polo</option></select>
+          <label for="edCat">Tipo de prenda</label>
+          <select id="edCat"></select>
         </div>
         <div class="field">
           <label for="edSize">Talla</label>
@@ -1556,10 +1550,15 @@
         <div class="field"><label for="newColor">Color</label><input type="text" id="newColor" placeholder="Ej. Negra" /></div>
       </div>
       <div class="field">
-        <label for="newCat">Categoría (tipo de cuello)</label>
-        <select id="newCat">
-          <option>Cuello Redondo</option><option>Cuello en V</option><option>Tipo Polo</option>
-        </select>
+        <label>Línea de la prenda</label>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button type="button" class="chip active" id="newSecCasual" onclick="setUploadSection('Casual')">Casual</button>
+          <button type="button" class="chip" id="newSecDeportiva" onclick="setUploadSection('Deportiva')">Deportiva</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="newCat">Tipo de prenda</label>
+        <select id="newCat" onchange="updateUploadMeasureLabels()"></select>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div class="field">
@@ -1598,8 +1597,8 @@
       </div>
       <div class="field"><label for="newCondNote">Detalle del estado (opcional)</label><input type="text" id="newCondNote" placeholder="Ej. Mancha leve, cuello craquelado..." /></div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-        <div class="field"><label for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
-        <div class="field"><label for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
+        <div class="field"><label id="lblNewWidthCm" for="newWidthCm">Ancho axila cm</label><input type="number" id="newWidthCm" placeholder="Ej. 55" /></div>
+        <div class="field"><label id="lblNewLengthCm" for="newLengthCm">Largo cm</label><input type="number" id="newLengthCm" placeholder="Ej. 72" /></div>
       </div>
       <button class="btn btn-primary" id="btnPublishProduct" style="width:100%;" onclick="publishNewProducts()">Publicar en el catálogo</button>
     </div>
@@ -2193,11 +2192,117 @@
       );
       renderClient();
     }
+    const SECTION_CATEGORIES = {
+      Casual: ["Cuello Redondo", "Cuello en V", "Tipo Polo", "Camisa", "Otra Casual"],
+      Deportiva: ["Polera Deportiva", "Sin mangas", "Short", "Buzo", "Canguro", "Conjunto", "Otra Deportiva"]
+    };
+    const SHORT_CAT_LABELS = {
+      "Cuello Redondo": "Redondo",
+      "Cuello en V": "Cuello V",
+      "Tipo Polo": "Tipo Polo",
+      "Camisa": "Camisa",
+      "Otra Casual": "Otra",
+      "Polera Deportiva": "Poleras",
+      "Sin mangas": "Sin mangas",
+      "Short": "Shorts",
+      "Buzo": "Buzos",
+      "Canguro": "Canguro",
+      "Conjunto": "Conjunto",
+      "Otra Deportiva": "Otra"
+    };
+    const CATEGORY_SVGS = {
+      "Todas": `<svg class="collar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>`,
+      "Cuello Redondo": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 10L18 8.5C20.5 13 27.5 13 30 8.5L35 10L43 17L38.5 23.5L34.5 20.5V39.5H13.5V20.5L9.5 23.5L5 17L13 10Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 8.5C20 14.5 28 14.5 30 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+      "Cuello en V": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 10L18 8.5L24 19L30 8.5L35 10L43 17L38.5 23.5L34.5 20.5V39.5H13.5V20.5L9.5 23.5L5 17L13 10Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 8.5L24 19.5L30 8.5" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      "Tipo Polo": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 11L18 9H30L35 11L43 18L38.5 24L34.5 21V40H13.5V21L9.5 24L5 18L13 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 14V27" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><circle cx="24" cy="19.5" r="1.5" fill="currentColor"/><circle cx="24" cy="24.5" r="1.5" fill="currentColor"/><path d="M18 8.5L14 16L22.5 14.5L24 12.5L18 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M30 8.5L34 16L25.5 14.5L24 12.5L30 8.5Z" fill="var(--chip-bg)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>`,
+      "Polera Deportiva": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 10L18 8.5C20.5 13 27.5 13 30 8.5L35 10L43 17L38.5 23.5L34.5 20.5V39.5H13.5V20.5L9.5 23.5L5 17L13 10Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 24L25 20L23.5 26L27.5 22" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+      "Sin mangas": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M16 8H20C20.5 13.5 27.5 13.5 28 8H32V15C32 19 35 21 36 22V40H12V22C13 21 16 19 16 15V8Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/></svg>`,
+      "Short": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M11 11H37L40 36H27L24 24L21 36H8L11 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><line x1="11" y1="17" x2="37" y2="17" stroke="currentColor" stroke-width="2"/></svg>`,
+      "Buzo": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 8H35L38 40H27L24 21L21 40H10L13 8Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><line x1="13" y1="14" x2="35" y2="14" stroke="currentColor" stroke-width="2"/></svg>`,
+      "Canguro": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M17 13C17 6.5 31 6.5 31 13" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/><path d="M17 13L7 21L10.5 34H15V40H33V34H37.5L41 21L31 13" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M21 13V18M27 13V18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M18 30H30L31.5 36H16.5L18 30Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></svg>`,
+      "Camisa": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 11L18 9H30L35 11L43 18L38.5 24L34.5 21V40H13.5V21L9.5 24L5 18L13 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="24" y1="12" x2="24" y2="40" stroke="currentColor" stroke-width="2"/></svg>`,
+      "Conjunto": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M14 7H34L38 14L34 17V25H14V17L10 14L14 7Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M15 28H33L35 41H26L24 34L22 41H13L15 28Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>`
+    };
+    let selectedSection = "Todo";
+
+    function setSection(sec, el) {
+      selectedSection = sec;
+      selectedCategory = "Todas";
+      document.querySelectorAll("#lineRow .chip").forEach(c => c.classList.toggle("active", c.dataset.sec === sec));
+      renderClient();
+    }
+
     function setCategory(cat, el) {
       selectedCategory = cat;
-      el.parentElement.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
-      el.classList.add("active");
+      document.querySelectorAll("#catRow .chip").forEach(c => c.classList.toggle("active", c.dataset.cat === cat));
       renderClient();
+    }
+
+    function renderClientFilters() {
+      const visibleBase = products.filter(p => {
+        if (p.status === "merma") return false;
+        if (statusFilter === "disponibles" && p.status === "vendida") return false;
+        if (statusFilter === "oferta" && (!p.old_price || p.status === "vendida")) return false;
+        return true;
+      });
+      const hasCasual = visibleBase.some(p => (p.section || "Casual") === "Casual");
+      const hasDeportiva = visibleBase.some(p => (p.section || "Casual") === "Deportiva");
+      const hasBoth = hasCasual && hasDeportiva;
+
+      const lineRow = document.getElementById("lineRow");
+      const catRow = document.getElementById("catRow");
+      if (!lineRow || !catRow) return;
+
+      if (hasBoth) {
+        lineRow.hidden = false;
+        lineRow.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.sec === selectedSection));
+      } else {
+        lineRow.hidden = true;
+        selectedSection = hasDeportiva ? "Deportiva" : "Casual";
+      }
+
+      // En "Todo" cuando existen ambas líneas, ocultamos la fila 2 para ahorrar pantalla (Opción 1)
+      if (hasBoth && selectedSection === "Todo") {
+        catRow.hidden = true;
+        selectedCategory = "Todas";
+        return;
+      }
+
+      const activeSec = selectedSection === "Todo" ? "Casual" : selectedSection;
+      const secProds = visibleBase.filter(p => (p.section || "Casual") === activeSec);
+      const presentCatsSet = new Set(secProds.map(p => p.category).filter(Boolean));
+      const orderedCats = (SECTION_CATEGORIES[activeSec] || []).filter(c => presentCatsSet.has(c));
+      // Agregar cualquier categoría histórica no listada que tenga stock
+      presentCatsSet.forEach(c => { if (!orderedCats.includes(c)) orderedCats.push(c); });
+
+      if (selectedCategory !== "Todas" && !orderedCats.includes(selectedCategory)) {
+        selectedCategory = "Todas";
+      }
+
+      // Si solo hay 0 o 1 subcategoría con stock, no hace falta mostrar barra de subcategorías
+      if (orderedCats.length <= 1) {
+        catRow.hidden = true;
+        selectedCategory = "Todas";
+        return;
+      }
+
+      catRow.hidden = false;
+      const totalBtns = orderedCats.length + 1;
+      catRow.classList.remove("cols-2", "cols-4");
+      if (totalBtns === 2) catRow.classList.add("cols-2");
+      else if (totalBtns === 4) catRow.classList.add("cols-4");
+
+      const chipsHtml = [
+        `<button class="chip cat-chip ${selectedCategory === "Todas" ? "active" : ""}" data-cat="Todas" onclick="setCategory('Todas', this)" aria-label="Todas">${CATEGORY_SVGS["Todas"]}<span>Todas</span></button>`,
+        ...orderedCats.map(cat => {
+          const svg = CATEGORY_SVGS[cat] || CATEGORY_SVGS["Cuello Redondo"];
+          const shortLbl = SHORT_CAT_LABELS[cat] || cat;
+          const safeCat = cat.replace(/'/g, "\\'");
+          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${cat}" onclick="setCategory('${safeCat}', this)" aria-label="${cat}" title="${cat}">${svg}<span>${shortLbl}</span></button>`;
+        })
+      ].join("");
+
+      catRow.innerHTML = `<span class="filter-label">Tipo:</span>${chipsHtml}`;
     }
     const EXTRA_SIZES = ["XS", "S", "2XL", "3XL", "4XL"];
     function toggleExtraSizes() {
@@ -2243,6 +2348,7 @@
     }
 
     function renderClient() {
+      renderClientFilters();
       const q = document.getElementById("searchInput").value.trim().toLowerCase();
       const hasPromo = storeConfig.promo_active && (storeConfig.promo_text || "").trim().length > 0;
       const availCount = products.filter(p => p.status === "disponible").length;
@@ -2259,13 +2365,15 @@
       const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
       const filtered = products.filter(p => {
         if (p.status === "merma") return false;
+        const pSec = p.section || "Casual";
+        if (selectedSection !== "Todo" && pSec !== selectedSection) return false;
         if (selectedCategory !== "Todas" && p.category !== selectedCategory) return false;
         if (selectedSize !== "Todos" && p.size !== selectedSize) return false;
         if (statusFilter === "disponibles" && p.status === "vendida") return false;
         if (statusFilter === "oferta" && (!p.old_price || p.status === "vendida")) return false;
         if (tokens.length) {
           const searchable = [
-            p.code, p.title, p.color || "", p.category, `talle ${p.size}`, `talla ${p.size}`,
+            p.code, p.title, p.color || "", pSec, p.category, `talle ${p.size}`, `talla ${p.size}`,
             `estado ${p.score}/10`, `${p.score}/10`, p.note || "", `bs ${p.price}`, String(p.price),
             p.status, p.old_price ? "oferta promo" : ""
           ].join(" ").toLowerCase();
@@ -2287,7 +2395,7 @@
 
       const grid = document.getElementById("productGrid");
       if (!filtered.length) {
-        grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center;">Aún no hay poleras con esos filtros.</div>`;
+        grid.innerHTML = `<div class="panel-box" style="grid-column:1/-1; text-align:center;">Aún no hay prendas con esos filtros.</div>`;
         updateBagBar();
         return;
       }
@@ -2299,8 +2407,10 @@
         const isRes = p.status === "reservada" && !heldIds.has(Number(p.id));
         const inBag = bagIds.includes(p.id);
         const scoreColor = p.score >= 9 ? "var(--ok)" : p.score >= 7 ? "var(--ink)" : "var(--warn)";
-        const measureText = (p.width_cm && p.length_cm) ? `${p.width_cm}×${p.length_cm} cm` : "";
+        const isBottom = p.category === "Short" || p.category === "Buzo";
+        const measureText = (p.width_cm && p.length_cm) ? `${isBottom ? "Cintura " : ""}${p.width_cm}×${p.length_cm} cm` : "";
         const totalPhotos = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
+        const pSec = p.section || "Casual";
         return `
           <article class="neu-card ${isSold ? "is-sold" : ""}">
             <div class="card-img" onclick="openZoomModal(${p.id})">
@@ -2316,7 +2426,7 @@
               </button>
             </div>
             <div class="card-body">
-              <div class="card-cat">${p.category}</div>
+              <div class="card-cat">${pSec} · ${p.category}</div>
               <div class="card-title">${(p.title || "").toUpperCase()}</div>
               <div class="card-meta">
                 <span class="size-pill">Talla ${p.size}</span>
@@ -4008,6 +4118,50 @@
       document.getElementById("edOrigOcasionBox").hidden = editOriginType !== "ocasion";
     }
 
+    let uploadSection = "Casual";
+    let editSection = "Casual";
+
+    function setUploadSection(sec, persist = true) {
+      uploadSection = sec === "Deportiva" ? "Deportiva" : "Casual";
+      const bC = document.getElementById("newSecCasual");
+      const bD = document.getElementById("newSecDeportiva");
+      if (bC) bC.classList.toggle("active", uploadSection === "Casual");
+      if (bD) bD.classList.toggle("active", uploadSection === "Deportiva");
+      const sel = document.getElementById("newCat");
+      if (sel) {
+        const opts = SECTION_CATEGORIES[uploadSection] || SECTION_CATEGORIES.Casual;
+        sel.innerHTML = opts.map(o => `<option>${o}</option>`).join("");
+      }
+      updateUploadMeasureLabels();
+      if (persist) { try { localStorage.setItem("cdl_upload_section", uploadSection); } catch (_) {} }
+    }
+
+    function updateUploadMeasureLabels() {
+      const cat = document.getElementById("newCat")?.value || "";
+      const isBottom = cat === "Short" || cat === "Buzo";
+      const lblW = document.getElementById("lblNewWidthCm");
+      const inpW = document.getElementById("newWidthCm");
+      const inpL = document.getElementById("newLengthCm");
+      if (lblW) lblW.textContent = isBottom ? "Cintura cm" : "Ancho axila cm";
+      if (inpW) inpW.placeholder = isBottom ? "Ej. 40" : "Ej. 55";
+      if (inpL) inpL.placeholder = cat === "Buzo" ? "Ej. 102" : (cat === "Short" ? "Ej. 46" : "Ej. 72");
+    }
+
+    function setEditSection(sec, currentCat = null) {
+      editSection = sec === "Deportiva" ? "Deportiva" : "Casual";
+      const bC = document.getElementById("edSecCasual");
+      const bD = document.getElementById("edSecDeportiva");
+      if (bC) bC.classList.toggle("active", editSection === "Casual");
+      if (bD) bD.classList.toggle("active", editSection === "Deportiva");
+      const sel = document.getElementById("edCat");
+      if (sel) {
+        const opts = [...(SECTION_CATEGORIES[editSection] || SECTION_CATEGORIES.Casual)];
+        if (currentCat && !opts.includes(currentCat)) opts.unshift(currentCat);
+        sel.innerHTML = opts.map(o => `<option>${o}</option>`).join("");
+        if (currentCat) sel.value = currentCat;
+      }
+    }
+
     function openEditProdModal(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
@@ -4016,10 +4170,10 @@
       document.getElementById("editProdCode").textContent = p.code;
       document.getElementById("edTitle").value = (p.title || "").toUpperCase();
       document.getElementById("edPrice").value = p.price || 25;
-      document.getElementById("edCat").value = p.category || "Cuello Redondo";
+      setEditSection(p.section || "Casual", p.category || "Cuello Redondo");
       document.getElementById("edSize").value = p.size || "M";
       document.getElementById("edNote").value = p.note || "";
-      document.getElementById("edScore").value = String(p.score || 8);
+      document.getElementById("edScore").value = String(p.score || 9);
       const isOc = p.source_type === "ocasion";
       setEditOriginType(isOc ? "ocasion" : "fardo");
       if (p.bale_id) document.getElementById("edBaleSelect").value = String(p.bale_id);
@@ -4049,9 +4203,10 @@
       const payload = {
         title: (document.getElementById("edTitle").value.trim() || p.title || "").toUpperCase(),
         price: Math.max(1, Number(document.getElementById("edPrice").value) || 25),
+        section: editSection,
         category: document.getElementById("edCat").value,
         size: document.getElementById("edSize").value,
-        score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 8)),
+        score: Math.max(1, Math.min(10, Number(document.getElementById("edScore").value) || 9)),
         note: capFirst(document.getElementById("edNote").value),
         ...origPayload
       };
@@ -4267,13 +4422,14 @@
         const code = "#" + String(maxCodeNum + 1).padStart(3, "0");
         const category = document.getElementById("newCat").value;
         const color = capFirst(document.getElementById("newColor").value.toLowerCase());
-        const title = (document.getElementById("newTitle").value.trim() || `Polera ${category}${color ? " " + color : ""}`).toUpperCase();
+        const title = (document.getElementById("newTitle").value.trim() || `${category}${color ? " " + color : ""}`).toUpperCase();
         const row = {
           code,
           bale_id: selectedBaleId,
           source_type: uploadSourceType,
           unit_cost_bs: unitCostBs,
           source_note: sourceNote,
+          section: uploadSection,
           category,
           color,
           title,
@@ -4315,6 +4471,9 @@
 
     function openUploadModal() {
       if (!currentUser) return;
+      let savedSec = "Casual";
+      try { const s = localStorage.getItem("cdl_upload_section"); if (s === "Deportiva") savedSec = "Deportiva"; } catch (_) {}
+      setUploadSection(savedSec, false);
       document.getElementById("uploadProductModal").classList.add("open");
     }
     function closeUploadModal() {
@@ -4823,18 +4982,33 @@
           ${tiers.map(t => `<tr><td><strong>${t.name}</strong></td><td>${t.sold}</td><td><strong>${fmtBs(t.rev)}</strong></td></tr>`).join("")}
         </table>
       `;
-      const cats = ["Tipo Polo", "Cuello Redondo", "Cuello en V"].map(name => {
+      const secRows = ["Casual", "Deportiva"].map(sec => {
+        const list = mSales.filter(s => (s.section || "Casual") === sec);
+        const rev = list.reduce((a, s) => a + Number(s.sold_price || 0), 0);
+        const gain = list.filter(s => s.source_type === "ocasion").reduce((a, s) => a + Number(s.sold_price || 0) - Number(s.unit_cost_bs || 0), 0);
+        return { name: sec, sold: list.length, rev, gain };
+      }).filter(r => r.sold > 0);
+      const uniqueCats = Array.from(new Set(mSales.map(s => s.category).filter(Boolean)));
+      const cats = uniqueCats.map(name => {
         const list = mSales.filter(s => s.category === name);
         const rev = list.reduce((a, s) => a + Number(s.sold_price || 0), 0);
         const gain = list.filter(s => s.source_type === "ocasion").reduce((a, s) => a + Number(s.sold_price || 0) - Number(s.unit_cost_bs || 0), 0);
-        return { name, sold: list.length, avg: list.length ? rev / list.length : 0, rev, gain };
-      });
-      document.getElementById("ecoCategoryRanking").innerHTML = `
-        <table class="eco-table tabular">
-          <tr><th>Cuello</th><th>Vendidas</th><th>Total</th><th>Ganancia ocasión</th></tr>
-          ${cats.map(c => `<tr><td><strong>${c.name}</strong></td><td>${c.sold}</td><td>${fmtBs(c.rev)}</td><td><strong style="color:${c.gain >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(c.gain, true)}</strong></td></tr>`).join("")}
-        </table>
-      `;
+        return { name, sold: list.length, rev, gain };
+      }).sort((a, b) => b.rev - a.rev);
+      document.getElementById("ecoCategoryRanking").innerHTML = !mSales.length
+        ? `<div style="font-size:13px; color:var(--ink-muted); padding:6px 0;">Aún no hay ventas en este mes.</div>`
+        : `
+          ${secRows.length > 1 ? `
+            <table class="eco-table tabular" style="margin-bottom:10px;">
+              <tr><th>Línea</th><th>Vendidas</th><th>Total</th><th>Ganancia ocasión</th></tr>
+              ${secRows.map(r => `<tr><td><strong>${r.name}</strong></td><td>${r.sold}</td><td>${fmtBs(r.rev)}</td><td><strong style="color:${r.gain >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(r.gain, true)}</strong></td></tr>`).join("")}
+            </table>
+          ` : ""}
+          <table class="eco-table tabular">
+            <tr><th>Tipo de prenda</th><th>Vendidas</th><th>Total</th><th>Ganancia ocasión</th></tr>
+            ${cats.map(c => `<tr><td><strong>${c.name}</strong></td><td>${c.sold}</td><td>${fmtBs(c.rev)}</td><td><strong style="color:${c.gain >= 0 ? "var(--ok)" : "var(--danger)"};">${fmtBs(c.gain, true)}</strong></td></tr>`).join("")}
+          </table>
+        `;
     }
 
     function computeBaleMetrics(bale) {
@@ -5007,6 +5181,7 @@
           bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
           source_type: isOc ? "ocasion" : "fardo",
           unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
+          section: p.section || "Casual",
           category: p.category,
           sold_price: realPrice,
           pay_method: selectedPayMethod
