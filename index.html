@@ -1077,7 +1077,7 @@
   </div>
 
   <!-- Modal Pago QR + WhatsApp -->
-  <div class="modal-backdrop" id="waModal" role="dialog" aria-modal="true" onclick="if(event.target===this) closeModal()">
+  <div class="modal-backdrop" id="waModal" role="dialog" aria-modal="true" onclick="if(event.target===this && !checkoutOrderCreated) closeModal()">
     <div class="modal">
       <div class="modal-head">
         <h3 id="modalTitle" style="margin:0;">Pagar por QR o Reservar</h3>
@@ -1092,53 +1092,72 @@
         <div id="modalProdPrice" class="tabular" style="font-family:var(--font-head); font-weight:800; font-size:18px; color:var(--accent);"></div>
       </div>
       <div id="modalBagList" style="display:none; margin-bottom:12px;"></div>
-      <div id="modalQrSection" style="text-align:center; padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm); margin-bottom:12px;">
-        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em;">Pago directo con QR Bancario</div>
-        <div id="modalBankLabel" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin:2px 0 8px;"></div>
-        <div style="display:inline-block; padding:8px; background:var(--qr-paper); border-radius:12px; box-shadow:var(--neu-in);">
-          <img id="modalQrImg" src="" alt="QR de pago bancario" style="width:160px; height:160px; display:block; object-fit:contain;" />
-        </div>
-        <div style="margin-top:8px;"><button class="btn btn-sm" onclick="downloadQr()">Descargar QR para tu app del banco</button></div>
-      </div>
       <div id="holdTimer" hidden style="text-align:center; font-weight:800; font-size:13px; color:var(--accent); padding:8px 10px; border-radius:10px; box-shadow:var(--neu-in); margin-bottom:10px;" role="status" aria-live="polite"></div>
       <div class="wa-preview" id="modalMsg"></div>
-      <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
-        <div class="field" style="margin-bottom:0;">
-          <label for="chkCustName">Nombre y apellido *</label>
-          <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div class="field" style="margin-bottom:0;">
-            <label for="chkCustPhone">Celular / WhatsApp *</label>
-            <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
+
+      <!-- PASO 1: Datos obligatorios del comprador -->
+      <div id="checkoutStep1" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm); margin-bottom:12px;">
+        <div id="chkStep1Badge" style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 1 · Tus datos para la entrega</div>
+        <div id="checkoutStep1Fields">
+          <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
+            <div class="field" style="margin-bottom:0;">
+              <label for="chkCustName">Nombre y apellido *</label>
+              <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="field" style="margin-bottom:0;">
+                <label for="chkCustPhone">Celular / WhatsApp *</label>
+                <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
+              </div>
+              <div class="field dest-combo" style="margin-bottom:0;">
+                <label for="chkCustCity">Ciudad / Destino *</label>
+                <input type="text" id="chkCustCity" autocomplete="off" placeholder="Escribe ej. Cocha, Cobi, Ribera..." onfocus="openDestSuggest('chkCustCity','chkCustCitySuggest')" oninput="onDestInput('chkCustCity','chkCustCitySuggest', true)" />
+                <div id="chkCustCitySuggest" class="dest-suggest-list" hidden></div>
+                <div id="chkCustCityHint" class="dest-hint-err" hidden>Elige una ciudad de la lista (ej. escribe "Cocha" para Cochabamba).</div>
+              </div>
+            </div>
           </div>
-          <div class="field dest-combo" style="margin-bottom:0;">
-            <label for="chkCustCity">Ciudad / Destino *</label>
-            <input type="text" id="chkCustCity" autocomplete="off" placeholder="Escribe ej. Cocha, Cobi, Ribera..." onfocus="openDestSuggest('chkCustCity','chkCustCitySuggest')" oninput="onDestInput('chkCustCity','chkCustCitySuggest', true)" />
-            <div id="chkCustCitySuggest" class="dest-suggest-list" hidden></div>
-            <div id="chkCustCityHint" class="dest-hint-err" hidden>Elige una ciudad de la lista (ej. escribe "Cocha" para Cochabamba).</div>
+          <div class="consent-box">
+            <label class="consent-row">
+              <input type="checkbox" id="chkAcceptTerms" onchange="updateCheckoutConsentState()" />
+              <span>Acepto los <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('terms')">Términos y Condiciones</button> y la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('refunds')">Política de Cambios y Reembolsos</button> (v1.0).</span>
+            </label>
+            <label class="consent-row">
+              <input type="checkbox" id="chkAcceptPrivacy" onchange="updateCheckoutConsentState()" />
+              <span>Acepto la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('privacy')">Política de Privacidad</button> (v1.0).</span>
+            </label>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            <button type="button" class="btn btn-primary" id="btnUnlockAndReserve" disabled onclick="unlockQrAndReserveOrder()">
+              Continuar · Apartar mi pedido y ver QR →
+            </button>
+            <button type="button" class="btn" id="btnWaAsk" disabled onclick="confirmWhatsAppAction('ask')">
+              <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
+              Solo consultar por WhatsApp
+            </button>
           </div>
         </div>
+        <div id="checkoutStep1Summary" hidden style="font-size:13px; font-weight:700; color:var(--ink);"></div>
       </div>
-      <div class="consent-box">
-        <label class="consent-row">
-          <input type="checkbox" id="chkAcceptTerms" onchange="updateCheckoutConsentState()" />
-          <span>Acepto los <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('terms')">Términos y Condiciones</button> y la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('refunds')">Política de Cambios y Reembolsos</button> (v1.0).</span>
-        </label>
-        <label class="consent-row">
-          <input type="checkbox" id="chkAcceptPrivacy" onchange="updateCheckoutConsentState()" />
-          <span>Acepto la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('privacy')">Política de Privacidad</button> (v1.0).</span>
-        </label>
-      </div>
-      <div style="display:flex; flex-direction:column; gap:8px;">
-        <button class="btn btn-primary" id="btnWaPaid" disabled onclick="confirmWhatsAppAction('paid')">
-          <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
-          Ya pagué · Enviar comprobante por WhatsApp
-        </button>
-        <button class="btn" id="btnWaAsk" disabled onclick="confirmWhatsAppAction('ask')">
-          <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
-          Solo consultar / reservar por WhatsApp
-        </button>
+
+      <!-- PASO 2: QR Bancario (bloqueado hasta completar Paso 1) -->
+      <div id="checkoutStep2Wrap" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm);">
+        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 2 · Pago con QR Bancario</div>
+        <div id="modalQrLocked" style="padding:14px 12px; border-radius:12px; box-shadow:var(--neu-in); text-align:center; font-size:13px; font-weight:700; color:var(--ink-muted); line-height:1.45;">
+          🔒 Completa tus datos en el <strong>Paso 1</strong> para apartar tu pedido y mostrar el QR de pago.
+        </div>
+        <div id="modalQrSection" hidden style="text-align:center;">
+          <div id="checkoutReservedBanner" style="background:var(--ok-soft); color:var(--ok); padding:8px 10px; border-radius:10px; font-size:12.5px; font-weight:800; margin-bottom:10px;"></div>
+          <div id="modalBankLabel" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin:2px 0 8px;"></div>
+          <div style="display:inline-block; padding:8px; background:var(--qr-paper); border-radius:12px; box-shadow:var(--neu-in);">
+            <img id="modalQrImg" src="" alt="QR de pago bancario" style="width:160px; height:160px; display:block; object-fit:contain;" />
+          </div>
+          <div style="margin:10px 0;"><button type="button" class="btn btn-sm" style="width:100%; justify-content:center;" onclick="downloadQr()">⬇ Descargar QR para tu app del banco</button></div>
+          <button type="button" class="btn btn-primary" id="btnWaPaid" style="width:100%; justify-content:center;" onclick="confirmWhatsAppAction('paid')">
+            <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
+            Ya pagué · Enviar comprobante por WhatsApp
+          </button>
+        </div>
       </div>
     </div>
   </div>
@@ -1944,6 +1963,7 @@
       products = prods || [];
       renderClient();
       openDeepLinkedProduct();
+      restoreActiveQrOrderIfAny();
     }
 
     async function syncOrphanPendingOrders() {
@@ -2374,10 +2394,33 @@
     }
     function closePhoneModal() { document.getElementById("phoneModal").classList.remove("open"); }
 
+    let checkoutHasQr = false;
+    let checkoutOrderCreated = false;
+    let activeCheckoutSnap = null;
+
     function showQrOrHide(allowQr) {
       const canShow = allowQr && !!storeConfig.qr_url && !isQrExpired();
-      document.getElementById("modalQrSection").style.display = canShow ? "block" : "none";
-      document.getElementById("btnWaPaid").style.display = canShow ? "inline-flex" : "none";
+      checkoutHasQr = canShow;
+      checkoutOrderCreated = false;
+      activeCheckoutSnap = null;
+      const step2 = document.getElementById("checkoutStep2Wrap");
+      const locked = document.getElementById("modalQrLocked");
+      const qrSec = document.getElementById("modalQrSection");
+      const btnUnl = document.getElementById("btnUnlockAndReserve");
+      const step1Fields = document.getElementById("checkoutStep1Fields");
+      const step1Sum = document.getElementById("checkoutStep1Summary");
+      const badge1 = document.getElementById("chkStep1Badge");
+      const msgEl = document.getElementById("modalMsg");
+
+      if (step1Fields) step1Fields.hidden = false;
+      if (step1Sum) step1Sum.hidden = true;
+      if (badge1) badge1.textContent = canShow ? "Paso 1 · Tus datos para la entrega" : "Tus datos de contacto";
+      if (btnUnl) btnUnl.hidden = !canShow;
+      if (step2) step2.hidden = !canShow;
+      if (locked) locked.hidden = false;
+      if (qrSec) qrSec.hidden = true;
+      if (msgEl) msgEl.hidden = canShow;
+
       if (canShow) {
         document.getElementById("modalBankLabel").textContent = storeConfig.bank_label || "QR Bancario";
         document.getElementById("modalQrImg").src = storeConfig.qr_url;
@@ -2666,8 +2709,11 @@
       const cityOk = !!getCheckoutCityValue();
       const checksOk = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
       const ready = nameOk && phoneOk && cityOk && checksOk;
-      document.getElementById("btnWaPaid").disabled = !ready;
+      const btnUnl = document.getElementById("btnUnlockAndReserve");
+      if (btnUnl) btnUnl.disabled = !ready;
       document.getElementById("btnWaAsk").disabled = !ready;
+      const btnPaid = document.getElementById("btnWaPaid");
+      if (btnPaid) btnPaid.disabled = !checkoutOrderCreated;
     }
 
     function renderConsentLogs() {
@@ -3408,7 +3454,74 @@
       }
     }
 
-    async function confirmWhatsAppAction(type) {
+    function genRefCode() {
+      const al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sin 0/O/1/I para no confundir
+      const a = new Uint8Array(6);
+      window.crypto.getRandomValues(a);
+      return "ACEPT-" + Array.from(a, b => al[b % al.length]).join("");
+    }
+
+    function renderStep2UnlockedView(snap) {
+      checkoutOrderCreated = true;
+      activeCheckoutSnap = snap;
+      const step1Fields = document.getElementById("checkoutStep1Fields");
+      const step1Sum = document.getElementById("checkoutStep1Summary");
+      const locked = document.getElementById("modalQrLocked");
+      const qrSec = document.getElementById("modalQrSection");
+      const banner = document.getElementById("checkoutReservedBanner");
+      const total = (snap.items || []).reduce((s, p) => s + Number(p.price || 0), 0);
+
+      if (step1Fields) step1Fields.hidden = true;
+      if (step1Sum) {
+        step1Sum.innerHTML = `👤 <strong>${esc(snap.custName)}</strong> · ${esc(snap.custPhone)} · 📍 ${esc(snap.custCity)}`;
+        step1Sum.hidden = false;
+      }
+      if (locked) locked.hidden = true;
+      if (qrSec) qrSec.hidden = false;
+      if (banner) {
+        banner.textContent = snap.orderNotSaved
+          ? `⚠️ Conexión inestable: paga el QR y envía tu comprobante por WhatsApp`
+          : `✓ Pedido apartado a tu nombre (${snap.refCode}) · Ya figura en tienda`;
+      }
+      document.getElementById("modalBankLabel").textContent = `${storeConfig.bank_label || "QR Bancario"} · Total Bs ${total}`;
+      document.getElementById("modalQrImg").src = storeConfig.qr_url;
+      // Ocultar botones "Quitar" del resumen porque el pedido ya fue creado en tienda
+      document.querySelectorAll("#modalBagList button").forEach(b => { b.hidden = true; });
+      updateCheckoutConsentState();
+    }
+
+    function restoreActiveQrOrderIfAny() {
+      try {
+        const raw = sessionStorage.getItem("cdl_active_qr_order");
+        if (!raw || !storeConfig.qr_url || isQrExpired()) return;
+        const snap = JSON.parse(raw);
+        if (!snap || !snap.createdAt || (Date.now() - snap.createdAt) > 25 * 60 * 1000) {
+          sessionStorage.removeItem("cdl_active_qr_order");
+          return;
+        }
+        const items = Array.isArray(snap.items) ? snap.items : [];
+        if (!items.length) return;
+        const total = items.reduce((s, p) => s + Number(p.price || 0), 0);
+        document.getElementById("modalTitle").textContent = `Tu pedido apartado (${items.length} ${items.length === 1 ? "polera" : "poleras"})`;
+        document.getElementById("modalProductSummary").style.display = "none";
+        const bagList = document.getElementById("modalBagList");
+        bagList.style.display = "block";
+        bagList.innerHTML = items.map(p => `
+          <div class="bag-item-row">
+            <img src="${esc(p.img_url || "")}" alt="" />
+            <div style="flex:1; min-width:0;">
+              <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
+              <div style="font-size:12px; color:var(--ink-muted);">Talla ${esc(p.size)} · Bs ${esc(p.price)}</div>
+            </div>
+          </div>
+        `).join("") + `<div style="text-align:right; font-family:var(--font-head); font-weight:800; font-size:18px; color:var(--accent);">Total: Bs ${total}</div>`;
+        showQrOrHide(true);
+        renderStep2UnlockedView(snap);
+        document.getElementById("waModal").classList.add("open");
+      } catch (_) {}
+    }
+
+    async function unlockQrAndReserveOrder() {
       const nameEl = document.getElementById("chkCustName");
       const phoneEl = document.getElementById("chkCustPhone");
       const custName = normName(nameEl.value);
@@ -3418,92 +3531,149 @@
       phoneEl.value = custPhone;
       saveCustDraft();
 
-      const refCode = "ACEPT-" + (() => {
-        const al = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sin 0/O/1/I para no confundir
-        const a = new Uint8Array(6);
-        window.crypto.getRandomValues(a);
-        return Array.from(a, b => al[b % al.length]).join("");
-      })();
       let selectedItems = isBagCheckoutMode
         ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
         : (activeModalProduct ? [activeModalProduct] : []);
+      if (!selectedItems.length) { showToast("Tu carrito está vacío."); return; }
 
-      // Si el cliente tocó "Ya pagué por QR", reservamos en Supabase y creamos el pedido pendiente.
-      // Si eso falla NO seguimos en silencio: se avisa al cliente y el WhatsApp lleva una marca para Ivanna.
-      let orderNotSaved = false;
-      if (type === "paid" && selectedItems.length) {
-        const itemIds = selectedItems.map(p => p.id);
-        const paidBtn = document.getElementById("btnWaPaid");
-        if (paidBtn.dataset.busy === "1") return;
-        paidBtn.dataset.busy = "1";
-        paidBtn.disabled = true;
-        let rpcRes = null, rpcErr = null;
-        try {
-          const r = await sb.rpc("submit_qr_order", {
-            p_ref_code: refCode,
-            p_customer_name: custName,
-            p_customer_phone: custPhone,
-            p_customer_city: custCity,
-            p_product_ids: itemIds,
-            p_token: getHoldToken()
-          });
-          rpcRes = r.data; rpcErr = r.error;
-        } catch (e) {
-          rpcErr = e;
-        } finally {
-          paidBtn.dataset.busy = "";
-          updateCheckoutConsentState();
-        }
+      const unlBtn = document.getElementById("btnUnlockAndReserve");
+      if (unlBtn.dataset.busy === "1") return;
+      unlBtn.dataset.busy = "1";
+      unlBtn.disabled = true;
+      const origTxt = unlBtn.textContent;
+      unlBtn.textContent = "Apartando tu pedido...";
 
-        if (!rpcErr && rpcRes && rpcRes.ok === false && rpcRes.reason === "none_available") {
-          showToast("¡Ups! Esta polera acaba de ser reservada por otra persona.");
-          await loadPublicData();
-          closeModal();
-          return;
-        }
+      const refCode = genRefCode();
+      const itemIds = selectedItems.map(p => p.id);
+      let rpcRes = null, rpcErr = null, orderNotSaved = false;
+      try {
+        const r = await sb.rpc("submit_qr_order", {
+          p_ref_code: refCode,
+          p_customer_name: custName,
+          p_customer_phone: custPhone,
+          p_customer_city: custCity,
+          p_product_ids: itemIds,
+          p_token: getHoldToken()
+        });
+        rpcRes = r.data; rpcErr = r.error;
+      } catch (e) {
+        rpcErr = e;
+      } finally {
+        unlBtn.dataset.busy = "";
+        unlBtn.textContent = origTxt;
+        updateCheckoutConsentState();
+      }
 
-        if (!rpcErr && rpcRes && rpcRes.ok) {
-          const resIds = (Array.isArray(rpcRes.reserved_ids) ? rpcRes.reserved_ids : itemIds).map(Number);
-          const missing = selectedItems.filter(p => !resIds.includes(Number(p.id)));
-          if (missing.length) {
-            // Solo se reservaron algunas: el mensaje y el total se ajustan a lo realmente reservado
-            showToast(`Ya no estaban disponibles: ${missing.map(p => p.code).join(", ")}. Tu pedido sigue con el resto.`);
-            selectedItems = selectedItems.filter(p => resIds.includes(Number(p.id)));
-          }
-          products.forEach(p => { if (resIds.includes(Number(p.id))) p.status = "reservada"; });
-          heldIds = new Set();   // ya son un pedido: la reserva temporal pasó a pedido
-          setHoldTimer(0);
-          if (isBagCheckoutMode) bagIds = [];
-          renderClient();
-        } else {
-          // Rechazos claros del servidor (datos inválidos o demasiados pedidos): no es un problema de conexión
-          const errMsg = String((rpcErr && rpcErr.message) || "");
-          const knownReasons = {
-            nombre_invalido: "Revisa tu nombre (entre 2 y 60 letras).",
-            caracteres_no_permitidos: "Tu nombre o ciudad tiene caracteres no permitidos (< > { } `).",
-            ciudad_muy_larga: "La ciudad o referencia es muy larga (máx. 80 caracteres).",
-            celular_invalido: "Revisa tu número de celular.",
-            demasiadas_prendas: "Máximo 30 poleras por pedido.",
-            demasiados_pedidos_pendientes: "Ya tienes pedidos esperando confirmación. Escríbenos por WhatsApp y te ayudamos.",
-            tienda_saturada: "Hay muchos pedidos por confirmar. Escríbenos por WhatsApp."
-          };
-          const reasonKey = Object.keys(knownReasons).find(k => errMsg.includes(k));
-          if (reasonKey) { showToast(knownReasons[reasonKey]); return; }
-          orderNotSaved = true;
-          const goAnyway = confirm(
-            "No pudimos registrar tu pedido en la tienda (problema de conexión).\n\n" +
-            "• Si AÚN NO pagaste: toca Cancelar, revisa tu internet e inténtalo de nuevo.\n" +
-            "• Si YA pagaste: toca Aceptar y envía tu comprobante por WhatsApp; te confirmaremos a mano."
-          );
-          if (!goAnyway) return;
+      if (!rpcErr && rpcRes && rpcRes.ok === false && rpcRes.reason === "none_available") {
+        showToast("¡Ups! Esta polera acaba de ser reservada por otra persona.");
+        await loadPublicData();
+        closeModal();
+        return;
+      }
+
+      if (!rpcErr && rpcRes && rpcRes.ok) {
+        const resIds = (Array.isArray(rpcRes.reserved_ids) ? rpcRes.reserved_ids : itemIds).map(Number);
+        const missing = selectedItems.filter(p => !resIds.includes(Number(p.id)));
+        if (missing.length) {
+          showToast(`Ya no estaban disponibles: ${missing.map(p => p.code).join(", ")}. Tu pedido sigue con el resto.`);
+          selectedItems = selectedItems.filter(p => resIds.includes(Number(p.id)));
         }
+        products.forEach(p => { if (resIds.includes(Number(p.id))) p.status = "reservada"; });
+        heldIds = new Set();
+        setHoldTimer(0);
+        if (isBagCheckoutMode) bagIds = [];
+        renderClient();
+      } else {
+        const errMsg = String((rpcErr && rpcErr.message) || "");
+        const knownReasons = {
+          nombre_invalido: "Revisa tu nombre (entre 2 y 60 letras).",
+          caracteres_no_permitidos: "Tu nombre o ciudad tiene caracteres no permitidos (< > { } `).",
+          ciudad_muy_larga: "La ciudad o referencia es muy larga (máx. 80 caracteres).",
+          celular_invalido: "Revisa tu número de celular.",
+          demasiadas_prendas: "Máximo 30 poleras por pedido.",
+          demasiados_pedidos_pendientes: "Ya tienes pedidos esperando confirmación. Escríbenos por WhatsApp y te ayudamos.",
+          tienda_saturada: "Hay muchos pedidos por confirmar. Escríbenos por WhatsApp."
+        };
+        const reasonKey = Object.keys(knownReasons).find(k => errMsg.includes(k));
+        if (reasonKey) { showToast(knownReasons[reasonKey]); return; }
+        orderNotSaved = true;
+        const goAnyway = confirm(
+          "No pudimos apartar automáticamente tu pedido (problema de conexión).\n\n" +
+          "¿Deseas ver igual el QR y enviar tu comprobante por WhatsApp para que te confirmemos a mano?"
+        );
+        if (!goAnyway) return;
       }
 
       const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
-      const itemsSummary = selectedItems.length
-        ? selectedItems.map(p => p.code).join(" + ") + ` (Bs ${total})`
-        : "Consulta general";
+      const itemsSummary = selectedItems.map(p => p.code).join(" + ") + ` (Bs ${total})`;
+      sb.from("consent_logs").insert({
+        ref_code: refCode,
+        customer_name: custName,
+        customer_phone: custPhone,
+        customer_city: custCity,
+        items_summary: itemsSummary,
+        action_type: "Pago QR / WhatsApp",
+        terms_version: "v1.0",
+        privacy_version: "v1.0",
+        user_agent: (navigator.userAgent || "").slice(0, 180)
+      }).then(() => {}, () => {});
 
+      const snap = {
+        refCode,
+        custName,
+        custPhone,
+        custCity,
+        orderNotSaved,
+        createdAt: Date.now(),
+        items: selectedItems.map(p => ({
+          id: p.id, code: p.code, title: p.title, size: p.size, price: p.price, img_url: p.img_url
+        }))
+      };
+      try { sessionStorage.setItem("cdl_active_qr_order", JSON.stringify(snap)); } catch (_) {}
+      renderStep2UnlockedView(snap);
+    }
+
+    async function confirmWhatsAppAction(type) {
+      let custName, custPhone, custCity, refCode, selectedItems, orderNotSaved = false;
+
+      if (type === "paid" && checkoutOrderCreated && activeCheckoutSnap) {
+        ({ custName, custPhone, custCity, refCode, orderNotSaved } = activeCheckoutSnap);
+        selectedItems = activeCheckoutSnap.items || [];
+        try { sessionStorage.removeItem("cdl_active_qr_order"); } catch (_) {}
+      } else {
+        const nameEl = document.getElementById("chkCustName");
+        const phoneEl = document.getElementById("chkCustPhone");
+        custName = normName(nameEl.value);
+        custPhone = normPhone(phoneEl.value);
+        custCity = getCheckoutCityValue();
+        nameEl.value = custName;
+        phoneEl.value = custPhone;
+        saveCustDraft();
+
+        refCode = genRefCode();
+        selectedItems = isBagCheckoutMode
+          ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
+          : (activeModalProduct ? [activeModalProduct] : []);
+
+        const totalAsk = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
+        const itemsSummaryAsk = selectedItems.length
+          ? selectedItems.map(p => p.code).join(" + ") + ` (Bs ${totalAsk})`
+          : "Consulta general";
+        const consentSaved = sb.from("consent_logs").insert({
+          ref_code: refCode,
+          customer_name: custName,
+          customer_phone: custPhone,
+          customer_city: custCity,
+          items_summary: itemsSummaryAsk,
+          action_type: "Consulta / Reserva",
+          terms_version: "v1.0",
+          privacy_version: "v1.0",
+          user_agent: (navigator.userAgent || "").slice(0, 180)
+        }).then(() => {}, () => {});
+        await Promise.race([consentSaved, new Promise(r => setTimeout(r, 2500))]);
+      }
+
+      const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
       const plural = selectedItems.length === 1 ? "polera" : "poleras";
       const bulletLines = selectedItems
         .map(p => `• ${p.code} · ${(p.title || "").toUpperCase()} · Talla ${p.size} — *Bs ${p.price}*`)
@@ -3511,7 +3681,7 @@
 
       const headerLine = type === "paid"
         ? `👋 ¡Hola *Closet de Lucas*!\nAcabo de pagar mi pedido por *QR* 💳`
-        : `👋 ¡Hola *Closet de Lucas*!\nQuiero *consultar / reservar* este pedido:`;
+        : `👋 ¡Hola *Closet de Lucas*!\nQuiero *consultar* este pedido:`;
 
       const cityLine = custCity ? `\n📍 *Ciudad / Entrega:* ${custCity}` : "";
       const footerLine = type === "paid"
@@ -3522,20 +3692,7 @@
         ? `${headerLine}\n\n👕 *Detalle del pedido (${selectedItems.length} ${plural}):*\n${bulletLines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${custName}\n📱 *WhatsApp:* ${custPhone}${cityLine}${footerLine}`
         : `👋 ¡Hola *Closet de Lucas*!\nSoy *${custName}* (${custPhone}) y quiero hacer una consulta.`;
 
-      const consentSaved = sb.from("consent_logs").insert({
-        ref_code: refCode,
-        customer_name: custName,
-        customer_phone: custPhone,
-        customer_city: custCity,
-        items_summary: itemsSummary,
-        action_type: type === "paid" ? "Pago QR / WhatsApp" : "Consulta / Reserva",
-        terms_version: "v1.0",
-        privacy_version: "v1.0",
-        user_agent: (navigator.userAgent || "").slice(0, 180)
-      }).then(() => {}, () => {});
-      await Promise.race([consentSaved, new Promise(r => setTimeout(r, 2500))]);
-
-      closeModal();
+      closeModal(true);
       const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) window.location.href = waUrl;
@@ -5041,7 +5198,18 @@
       }
     }
 
-    function closeModal() { document.getElementById("waModal").classList.remove("open"); releaseHold(); }
+    function closeModal(force) {
+      if (checkoutOrderCreated && !force) {
+        if (!confirm("Tu pedido ya quedó apartado en la tienda. ¿Seguro que deseas cerrar esta pantalla de pago QR?")) return;
+      }
+      document.getElementById("waModal").classList.remove("open");
+      if (checkoutOrderCreated) {
+        try { sessionStorage.removeItem("cdl_active_qr_order"); } catch (_) {}
+        checkoutOrderCreated = false;
+        activeCheckoutSnap = null;
+      }
+      releaseHold();
+    }
     function openDeepLinkedProduct() {
       const h = (window.location.hash || "").replace("#", "");
       if (h === "admin" || h === "pedidos") {
