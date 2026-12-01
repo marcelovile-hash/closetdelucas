@@ -2880,7 +2880,10 @@
     /* Agrupación para "Entregar juntos": mismo celular (últimos 8 dígitos) Y mismo destino */
     function isSczLocalText(s) {
       const n = normDestSearch(s);
-      return n === "santa cruz (local)" || n === "santa cruz" || n === "santa cruz de la sierra";
+      if (!n) return false;
+      if (n === "santa cruz (local)" || n === "santa cruz" || n === "santa cruz de la sierra" || n === "scz" || n === "local") return true;
+      if ((n.startsWith("santa cruz") || n.startsWith("scz")) && !/(montero|warnes|cotoca|yapacani|camiri|vallegrande|san ignacio|robore|puerto suarez|san julian|portachuelo|samaipata)/.test(n)) return true;
+      return false;
     }
 
     function getOrderDestLabel(o) {
@@ -3344,33 +3347,17 @@
       const bYango = document.getElementById("btnMethodYango");
       const bFlota = document.getElementById("btnMethodFlota");
 
-      if (isSczCity) {
-        // Santa Cruz ciudad: solo Recoge en persona o Envío por Yango
-        selectedDeliveryMethod = "Recoge en persona";
-        if (methodField) methodField.hidden = false;
-        if (intBadge) intBadge.hidden = true;
-        if (bPers) bPers.hidden = false;
-        if (bYango) bYango.hidden = false;
-        if (bFlota) bFlota.hidden = true;
-        if (methodGrid) methodGrid.style.gridTemplateColumns = "repeat(2, minmax(0, 1fr))";
-      } else if (!isNoDest) {
-        // Interior / provincia: directo Envío por flota
-        selectedDeliveryMethod = "Envío por flota";
-        if (methodField) methodField.hidden = true;
-        if (intBadge) {
-          intBadge.textContent = `🚌 Envío por flota → ${destMain}`;
-          intBadge.hidden = false;
-        }
-      } else {
-        // Pedido viejo sin ciudad: mostrar las 3 opciones
-        selectedDeliveryMethod = "Recoge en persona";
-        if (methodField) methodField.hidden = false;
-        if (intBadge) intBadge.hidden = true;
-        if (bPers) bPers.hidden = false;
-        if (bYango) bYango.hidden = false;
-        if (bFlota) bFlota.hidden = false;
-        if (methodGrid) methodGrid.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
-      }
+      // Mostrar SIEMPRE las 3 opciones para que la dueña nunca quede bloqueada en un método incorrecto
+      if (methodField) methodField.hidden = false;
+      if (intBadge) intBadge.hidden = true;
+      if (bPers) bPers.hidden = false;
+      if (bYango) bYango.hidden = false;
+      if (bFlota) bFlota.hidden = false;
+      if (methodGrid) methodGrid.style.gridTemplateColumns = "repeat(3, minmax(0, 1fr))";
+      selectedDeliveryMethod = (!isSczCity && !isNoDest) ? "Envío por flota" : "Recoge en persona";
+      [bPers, bYango, bFlota].forEach(b => {
+        if (b) b.classList.toggle("active", b.dataset.m === selectedDeliveryMethod);
+      });
 
       const totalBs = list.reduce((acc, x) => acc + (Number(x.total_bs) || 0), 0);
       if (list.length === 1) {
