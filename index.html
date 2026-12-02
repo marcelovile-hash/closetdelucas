@@ -342,6 +342,18 @@
       box-shadow: var(--neu-out-sm); line-height: 1;
     }
     .search-clear-btn:active { box-shadow: var(--neu-in); transform: translateY(-50%) scale(0.92); }
+    /* Botones dentro de los campos del login: ✕ para borrar y ojito para ver la contraseña */
+    .input-act { position: relative; }
+    .input-act input { padding-right: 46px; }
+    .input-act.two input { padding-right: 86px; }
+    .input-act-btns { position: absolute; right: 7px; top: 50%; transform: translateY(-50%); display: flex; gap: 6px; }
+    .field-act-btn {
+      width: 32px; height: 32px; border-radius: 50%; border: 0; padding: 0;
+      background: var(--surface-alt); color: var(--ink); font-size: 14px; font-weight: 800; line-height: 1;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--neu-out-sm);
+    }
+    .field-act-btn[hidden] { display: none; }
+    .field-act-btn:active { box-shadow: var(--neu-in); transform: scale(0.94); }
     .header-links { display: flex; flex-direction: column; align-items: flex-start; gap: 0; margin-top: 4px; }
     .header-link {
       display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; min-height: 28px;
@@ -1117,8 +1129,26 @@
         <h3 style="margin:0;">Acceso Panel Dueña</h3>
         <button class="btn btn-sm" onclick="closeLoginModal()">Cerrar</button>
       </div>
-      <div class="field"><label for="loginEmail">Correo electrónico</label><input type="email" id="loginEmail" placeholder="tu-correo@gmail.com" disabled autocomplete="username" /></div>
-      <div class="field"><label for="loginPass">Contraseña</label><input type="password" id="loginPass" placeholder="••••••••" disabled autocomplete="current-password" /></div>
+      <div class="field"><label for="loginEmail">Correo electrónico</label>
+        <div class="input-act">
+          <input type="email" id="loginEmail" placeholder="tu-correo@gmail.com" disabled autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false" inputmode="email" oninput="syncLoginClear('loginEmail')" onkeydown="if(event.key==='Enter') submitOwnerLogin()" />
+          <div class="input-act-btns">
+            <button type="button" class="field-act-btn" id="clear_loginEmail" hidden onclick="clearLoginField('loginEmail')" aria-label="Borrar el correo">✕</button>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label for="loginPass">Contraseña</label>
+        <div class="input-act two">
+          <input type="password" id="loginPass" placeholder="••••••••" disabled autocomplete="current-password" oninput="syncLoginClear('loginPass')" onkeydown="if(event.key==='Enter') submitOwnerLogin()" />
+          <div class="input-act-btns">
+            <button type="button" class="field-act-btn" id="clear_loginPass" hidden onclick="clearLoginField('loginPass')" aria-label="Borrar la contraseña">✕</button>
+            <button type="button" class="field-act-btn" id="btnTogglePass" onclick="toggleLoginPass()" aria-label="Mostrar contraseña" aria-pressed="false">
+              <svg id="eyeOn" class="icon" style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+              <svg id="eyeOff" class="icon" hidden style="width:17px;height:17px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a19.8 19.8 0 0 1 5.06-5.94M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 7 11 7a19.9 19.9 0 0 1-3.17 4.19M14.12 14.12A3 3 0 1 1 9.88 9.88"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+            </button>
+          </div>
+        </div>
+      </div>
       <div id="loginError" class="eco-alert danger" hidden></div>
       <button class="btn btn-primary" id="btnLoginSubmit" style="width:100%;" onclick="submitOwnerLogin()">Ingresar al Panel</button>
     </div>
@@ -2238,6 +2268,31 @@
       modal.classList.add("open");
       startLockCountdown();
     }
+    function syncLoginClear(id) {
+      const inp = document.getElementById(id), btn = document.getElementById("clear_" + id);
+      if (inp && btn) btn.hidden = !inp.value.length;
+    }
+    function clearLoginField(id) {
+      const inp = document.getElementById(id);
+      if (!inp) return;
+      inp.value = "";
+      syncLoginClear(id);
+      inp.focus();
+    }
+    function setLoginPassVisible(show) {
+      const p = document.getElementById("loginPass"), b = document.getElementById("btnTogglePass");
+      if (!p || !b) return;
+      p.type = show ? "text" : "password";
+      b.setAttribute("aria-pressed", show ? "true" : "false");
+      b.setAttribute("aria-label", show ? "Ocultar contraseña" : "Mostrar contraseña");
+      document.getElementById("eyeOn").hidden = show;
+      document.getElementById("eyeOff").hidden = !show;
+    }
+    function toggleLoginPass() {
+      const p = document.getElementById("loginPass");
+      setLoginPassVisible(p.type === "password");
+      p.focus();
+    }
     function closeLoginModal() {
       clearInterval(lockCountdownTimer);
       lockCountdownTimer = null;
@@ -2247,6 +2302,8 @@
       document.getElementById("loginEmail").disabled = true;
       document.getElementById("loginPass").disabled = true;
       document.getElementById("loginPass").value = "";
+      setLoginPassVisible(false);          // la contraseña nunca queda a la vista al cerrar
+      syncLoginClear("loginEmail"); syncLoginClear("loginPass");
     }
 
     async function submitOwnerLogin() {
@@ -2267,6 +2324,9 @@
           const left = MAX_LOGIN_ATTEMPTS - nextFails;
           errEl.textContent = `Correo o contraseña incorrectos. Te ${left === 1 ? "queda 1 intento" : "quedan " + left + " intentos"} antes del bloqueo de 10 min.`;
           errEl.hidden = false;
+          // Se limpia solo la contraseña y el cursor queda ahí para reescribirla (el correo se conserva).
+          const pw = document.getElementById("loginPass");
+          pw.value = ""; syncLoginClear("loginPass"); pw.focus();
         }
         return;
       }
