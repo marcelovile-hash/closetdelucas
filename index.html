@@ -2795,7 +2795,7 @@
     /* Catálogo oficial de destinos de Bolivia (departamentos y provincias principales) */
     const BO_DESTINOS = [
       { dept: "Santa Cruz", items: [
-        "Santa Cruz (local)", "Montero", "Warnes", "Cotoca", "La Guardia", "El Torno",
+        "Santa Cruz", "Montero", "Warnes", "Cotoca", "La Guardia", "El Torno",
         "Camiri", "San Ignacio de Velasco", "San José de Chiquitos", "Roboré",
         "Puerto Suárez / Quijarro", "Vallegrande", "Samaipata", "Yapacaní",
         "San Julián", "Ascensión de Guarayos", "Concepción", "Comarapa", "Mairana", "Portachuelo"
@@ -2825,7 +2825,7 @@
       deptNorm: g.dept.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
     })));
     const BO_DEST_TOP = [
-      "Santa Cruz (local)", "Cochabamba", "La Paz", "El Alto", "Riberalta",
+      "Santa Cruz", "Cochabamba", "La Paz", "El Alto", "Riberalta",
       "Cobija", "Trinidad", "Tarija", "Sucre", "Oruro", "Potosí", "Montero"
     ];
 
@@ -3014,7 +3014,7 @@
     function getOrderDestLabel(o) {
       const raw = String(o.customer_city || "").trim();
       if (!raw) return "Sin destino";
-      if (isSczLocalText(raw)) return "Santa Cruz (local)";
+      if (isSczLocalText(raw)) return "Santa Cruz";
       return raw;
     }
 
@@ -3237,8 +3237,8 @@
           });
           if (orderDestFilter !== "todos" && !destCounts.has(orderDestFilter)) orderDestFilter = "todos";
           const sortedDests = Array.from(destCounts.entries()).sort((a, b) => {
-            if (a[0] === "Santa Cruz (local)") return -1;
-            if (b[0] === "Santa Cruz (local)") return 1;
+            if (a[0] === "Santa Cruz") return -1;
+            if (b[0] === "Santa Cruz") return 1;
             if (a[0] === "Sin destino") return 1;
             if (b[0] === "Sin destino") return -1;
             return b[1] - a[1] || a[0].localeCompare(b[0], "es");
@@ -3247,7 +3247,7 @@
           destBar.innerHTML = [
             `<button type="button" class="chip ${orderDestFilter === "todos" ? "active" : ""}" onclick="setOrderDestFilter('todos')">Todos los destinos (${toDeliverList.length})</button>`,
             ...sortedDests.map(([d, cnt]) => {
-              const ico = d === "Santa Cruz (local)" ? "📍" : (d === "Sin destino" ? "⚠️" : "🚌");
+              const ico = d === "Santa Cruz" ? "📍" : (d === "Sin destino" ? "⚠️" : "🚌");
               return `<button type="button" class="chip ${orderDestFilter === d ? "active" : ""}" onclick="setOrderDestFilter('${jsArgD(d)}')">${ico} ${esc(d)} (${cnt})</button>`;
             })
           ].join("");
@@ -3281,7 +3281,7 @@
       let routeBannerHtml = "";
       if (!q && orderStatusFilter === "por_entregar" && orderDestFilter !== "todos") {
         const routePoleras = filtered.reduce((acc, x) => acc + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
-        const icoR = orderDestFilter === "Santa Cruz (local)" ? "📍" : (orderDestFilter === "Sin destino" ? "⚠️" : "🚌");
+        const icoR = orderDestFilter === "Santa Cruz" ? "📍" : (orderDestFilter === "Sin destino" ? "⚠️" : "🚌");
         routeBannerHtml = `
           <div class="dest-route-banner">
             <span>${icoR} Destino: <strong>${esc(orderDestFilter)}</strong> · ${filtered.length} pedido(s) · ${routePoleras} polera(s)</span>
