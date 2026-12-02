@@ -1341,7 +1341,10 @@
 
   <!-- Barra flotante de abajo (V2) -->
   <nav class="v2-nav" id="v2Nav" aria-label="Navegación de la tienda">
-    <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab(clientTab === 'fav' ? 'tienda' : 'fav')">
+    <button type="button" class="on exp" data-tab="tienda" aria-label="Tienda" aria-pressed="true" onclick="setClientTab('tienda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4.5h13L20 9M4 9v10.5h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9"/></svg><span class="nav-lbl">Tienda</span>
+    </button>
+    <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab('fav')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span class="nav-lbl">Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
     </button>
     <button type="button" id="navBagBtn" aria-label="Carrito" onclick="openBagCheckout()">
