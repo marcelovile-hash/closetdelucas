@@ -992,6 +992,13 @@
     .ord-size button.on { background:var(--struct); color:var(--struct-ink); box-shadow:none; }
     .rec-chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
     .rec-chips button.on { background:var(--struct); color:var(--struct-ink); box-shadow:none; }
+
+    #bigConfirm { position:fixed; inset:0; z-index:800; background:rgba(43,46,51,.55); display:none; align-items:flex-end; justify-content:center; padding:16px; }
+    #bigConfirm.open { display:flex; }
+    #bigConfirm .bc-box { width:min(100%,430px); background:var(--bg); border-radius:28px; padding:22px 20px 18px; box-shadow:var(--neu-out); }
+    #bigConfirm .bc-msg { font-family:var(--font-head); font-weight:800; font-size:22px; line-height:1.3; white-space:pre-line; margin:0 0 18px; }
+    #bigConfirm .bc-btns { display:grid; gap:10px; }
+    #bigConfirm .btn { min-height:60px; font-size:20px; font-weight:800; justify-content:center; }
   </style>
 </head>
 <body>
@@ -1411,6 +1418,16 @@
           </button>
           <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envíalo por WhatsApp.</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="bigConfirm" role="alertdialog" aria-modal="true" aria-labelledby="bcMsg">
+    <div class="bc-box">
+      <p class="bc-msg" id="bcMsg"></p>
+      <div class="bc-btns">
+        <button type="button" class="btn btn-primary" id="bcYes"></button>
+        <button type="button" class="btn" id="bcNo"></button>
       </div>
     </div>
   </div>
@@ -3920,7 +3937,7 @@
     async function confirmPendingOrder(orderId) {
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
-      if (!confirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas, se sumarán a Económico y pasará a «Por entregar».`)) return;
+      if (!await bigConfirm(`¿Confirmar que recibiste el pago QR de Bs ${o.total_bs} de ${o.customer_name}? Se marcarán como Vendidas, se sumarán a Económico y pasará a «Por entregar».`)) return;
       // Todo ocurre en el servidor en un solo paso (función confirm_order): una sola vez, con el precio que vio el cliente
       try {
         const { data, error } = await sb.rpc("confirm_order", { p_order_id: o.id });
@@ -3937,7 +3954,7 @@
         showToast(`Pago confirmado · ${o.customer_name} pasó a «Por entregar»`);
         const updatedOrder = orders.find(x => Number(x.id) === Number(o.id)) || o;
         const waConfirmUrl = buildOrderWhatsAppUrl([updatedOrder]);
-        if (waConfirmUrl && confirm(`✅ Pago confirmado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
+        if (waConfirmUrl && await bigConfirm(`✅ Pago confirmado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
           const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
           if (isMobile) window.location.href = waConfirmUrl;
           else window.open(waConfirmUrl, "_blank", "noopener");
@@ -4164,7 +4181,7 @@
     async function undoDeliveryCloud(orderId) {
       const o = orders.find(x => Number(x.id) === Number(orderId));
       if (!o) return;
-      if (!confirm(`¿Devolver el pedido de ${o.customer_name} a «Por entregar»?`)) return;
+      if (!await bigConfirm(`¿Devolver el pedido de ${o.customer_name} a «Por entregar»?`)) return;
       try {
         const { error } = await sb.from("orders").update({
           delivered_at: null,
@@ -4226,7 +4243,7 @@
     async function rejectPendingOrder(orderId) {
       const o = orders.find(x => x.id === orderId);
       if (!o) return;
-      if (!confirm(`¿Rechazar el pedido de ${o.customer_name} y liberar sus prendas de vuelta a Disponible?`)) return;
+      if (!await bigConfirm(`¿Rechazar el pedido de ${o.customer_name} y liberar sus prendas de vuelta a Disponible?`)) return;
       try {
         const { data, error } = await sb.rpc("reject_order", { p_order_id: o.id });
         if (error) throw error;
@@ -4329,7 +4346,7 @@
       if (!o) return;
       const it = getOrderItemsWithPhotos(o).find(x => Number(x.id) === Number(productId));
       const nombrePrenda = it ? `${it.code} · ${(it.title || "").toUpperCase()}` : "esta prenda";
-      if (!confirm(`¿Quitar ${nombrePrenda} de la reserva de ${o.customer_name}?\n\nSolo esa prenda vuelve a Disponible. Las demás siguen reservadas.`)) return;
+      if (!await bigConfirm(`¿Quitar ${nombrePrenda} de la reserva de ${o.customer_name}?\n\nSolo esa prenda vuelve a Disponible. Las demás siguen reservadas.`)) return;
       try {
         const { data, error } = await sb.rpc("quitar_de_reserva", { p_order_id: o.id, p_product_id: Number(productId) });
         if (error) throw error;
@@ -4345,7 +4362,7 @@
         const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
         const esIntl = String(o.customer_phone || "").trim().startsWith("+");
         const waPhone = esIntl ? cleanDigits : (cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : ""));
-        if (waPhone && confirm(`¿Quieres avisarle a ${o.customer_name} por WhatsApp?`)) {
+        if (waPhone && await bigConfirm(`¿Quieres avisarle a ${o.customer_name} por WhatsApp?`)) {
           const resto = data.cerrada ? "" : " El resto de tus prendas sigue reservado.";
           const msg = `Hola *${o.customer_name}* 👋\nTe escribo de *Closet de Lucas*: otra persona pidió la polera *${nombrePrenda}* que tenías reservada, así que la tuvimos que liberar.${resto}\n¡Gracias por entender! 🙏`;
           const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
@@ -4412,7 +4429,7 @@
         showToast(`Cobrado · ${o.customer_name} pasó a «Por entregar»${libres}`);
         const updated = orders.find(x => Number(x.id) === Number(o.id)) || o;
         const waUrl = buildOrderWhatsAppUrl([updated]);
-        if (waUrl && confirm(`✅ Cobrado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
+        if (waUrl && await bigConfirm(`✅ Cobrado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
           const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
           if (isMobile) window.location.href = waUrl;
           else window.open(waUrl, "_blank", "noopener");
@@ -4678,6 +4695,27 @@
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) window.location.href = waUrl;
       else window.open(waUrl, "_blank", "noopener");
+    }
+
+    // Ventana grande de confirmación (reemplaza el aviso pequeño del navegador; pensada para la vista de Ivanna)
+    function bigConfirm(msg) {
+      return new Promise(resolve => {
+        const box = document.getElementById("bigConfirm");
+        const text = String(msg || "");
+        let yes = "Sí", no = "No";
+        if (/WhatsApp/i.test(text)) { yes = "Abrir WhatsApp"; no = "Ahora no"; }
+        else if (/recibiste el pago/i.test(text)) { yes = "Sí, me llegó el pago"; no = "Todavía no"; }
+        else if (/Rechazar|Quitar|borrar|Devolver/i.test(text)) { yes = "Sí, hacerlo"; no = "No, volver"; }
+        document.getElementById("bcMsg").textContent = text;
+        const bY = document.getElementById("bcYes"), bN = document.getElementById("bcNo");
+        bY.textContent = yes; bN.textContent = no;
+        const done = v => { box.classList.remove("open"); document.removeEventListener("keydown", onKey); bY.onclick = bN.onclick = null; resolve(v); };
+        const onKey = e => { if (e.key === "Escape") done(false); };
+        bY.onclick = () => done(true); bN.onclick = () => done(false);
+        document.addEventListener("keydown", onKey);
+        box.classList.add("open");
+        bN.focus();
+      });
     }
 
     function showThanks(name, ref) {
@@ -5788,7 +5826,7 @@
     }
 
     async function deleteProductCloud(id) {
-      if (!confirm("¿Seguro que quieres borrar esta polera?")) return;
+      if (!await bigConfirm("¿Seguro que quieres borrar esta polera?")) return;
       try { dbCheck(await sb.from("products").delete().eq("id", id), "borrando polera"); } catch (_) { return; }
       await loadOwnerData();
       showToast("Polera eliminada");
@@ -5807,7 +5845,7 @@
         return;
       }
       const extraNote = pendingDeliveryCount ? `\n\n(${pendingDeliveryCount} vendida(s) todavía «Por entregar» NO se tocarán).` : "";
-      if (!confirm(`¿Quitar ${safeToClean.length} polera(s) ya vendida(s) y entregada(s) del catálogo? (Tus ventas y pedidos quedan guardados).${extraNote}`)) return;
+      if (!await bigConfirm(`¿Quitar ${safeToClean.length} polera(s) ya vendida(s) y entregada(s) del catálogo? (Tus ventas y pedidos quedan guardados).${extraNote}`)) return;
       try { dbCheck(await sb.from("products").delete().in("id", safeToClean.map(p => p.id)), "limpiando vendidas"); } catch (_) { return; }
       await loadOwnerData();
       showToast(`${safeToClean.length} vendida(s) limpiadas del catálogo`);
