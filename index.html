@@ -1822,13 +1822,13 @@
       <div id="reservaSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:6px;"></div>
       <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:10px;">Las prendas quedan apartadas, sin alertas, hasta la fecha que elijas. Después se liberan solas.</div>
       <div style="display:flex; gap:6px; margin-bottom:10px;">
-        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(1)">Mañana</button>
-        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(3)">3 días</button>
-        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(7)">1 semana</button>
+        <button type="button" class="chip reserva-chip" data-dias="1" aria-pressed="false" style="flex:1;" onclick="setReservaDias(1)">Mañana</button>
+        <button type="button" class="chip reserva-chip" data-dias="3" aria-pressed="false" style="flex:1;" onclick="setReservaDias(3)">3 días</button>
+        <button type="button" class="chip reserva-chip" data-dias="7" aria-pressed="false" style="flex:1;" onclick="setReservaDias(7)">1 semana</button>
       </div>
       <div class="field">
         <label for="reservaFecha">Fecha límite (obligatoria)</label>
-        <input type="date" id="reservaFecha" oninput="document.getElementById('reservaErr').hidden = true" />
+        <input type="date" id="reservaFecha" oninput="document.getElementById('reservaErr').hidden = true; marcarReservaChip()" />
         <div id="reservaErr" class="dest-hint-err" hidden></div>
       </div>
       <div style="display:flex; gap:8px;">
@@ -3981,6 +3981,7 @@
       const inp = document.getElementById("reservaFecha");
       inp.min = addDaysIso(1);
       inp.value = o.reserva_hasta || "";
+      marcarReservaChip();
       document.getElementById("reservaErr").hidden = true;
       document.getElementById("btnSaveReserva").textContent = o.status === "reservado" ? "Guardar nueva fecha" : "Guardar reserva";
       document.getElementById("reservaModal").classList.add("open");
@@ -3989,9 +3990,20 @@
       document.getElementById("reservaModal").classList.remove("open");
       activeReservaOrderId = null;
     }
+    /* El atajo (Mañana / 3 días / 1 semana) queda marcado mientras coincida con la fecha elegida */
+    function marcarReservaChip() {
+      const v = document.getElementById("reservaFecha").value;
+      document.querySelectorAll("#reservaModal .reserva-chip").forEach(c => {
+        const on = !!v && addDaysIso(Number(c.dataset.dias)) === v;
+        c.classList.toggle("active", on);
+        c.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
     function setReservaDias(n) {
       document.getElementById("reservaFecha").value = addDaysIso(n);
       document.getElementById("reservaErr").hidden = true;
+      marcarReservaChip();
+      if (navigator.vibrate) navigator.vibrate(12);
     }
     async function saveReservaCloud() {
       const o = orders.find(x => Number(x.id) === Number(activeReservaOrderId));
