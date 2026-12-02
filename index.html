@@ -573,6 +573,14 @@
       box-shadow: var(--neu-out-sm); margin-bottom: 12px; display: flex; flex-direction: column; gap: 10px;
       transition: border-color 220ms var(--ease-out), box-shadow 220ms var(--ease-out);
     }
+    .cust-group { padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--neu-out-sm); margin-bottom: 12px; }
+    .cust-group > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+    .cust-group > summary::-webkit-details-marker { display: none; }
+    .cust-group .cg-more { font-size: 12.5px; font-weight: 800; color: var(--accent-text, var(--accent)); margin-top: 4px; }
+    .cust-group[open] .cg-more-closed, .cust-group:not([open]) .cg-more-open { display: none; }
+    .cust-envio { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
+    #adminTabOrd .cust-group { zoom:1.22; }
+    #adminTabOrd.ord-xl .cust-group { zoom:1.45; }
     .order-card.highlight {
       border: 2px solid var(--accent);
       box-shadow: 0 0 0 4px var(--accent-glow);
@@ -1211,6 +1219,7 @@
             <button type="button" class="chip" data-of="todos" onclick="setOrderStatusFilter('todos', this)" id="ofBtnTodos">Todos (0)</button>
           </div>
           <div id="orderDestBar" class="dest-filter-bar" hidden></div>
+          <div id="orderMonthBar" class="dest-filter-bar" hidden></div>
           <div id="ordersModuleList"></div>
         </div>
       </div>
@@ -3561,6 +3570,7 @@
 
     let orderStatusFilter = "pendiente";
     let orderDestFilter = "todos";
+    let orderMonthFilter = null;   // "AAAA-MM" o "todos"; null = el mes más reciente con entregas
     let highlightOrderId = null;
     let activeDeliverOrderIds = [];
     let activeEditDestOrderId = null;
@@ -3795,6 +3805,103 @@
       if (a) a.classList.toggle("on", !xl); if (b) b.classList.toggle("on", xl);
     }
 
+    const boMonthKey = iso => iso ? new Date(iso).toLocaleDateString("en-CA", { timeZone: BO_TZ }).slice(0, 7) : "";
+    const boMonthLabel = k => { const [y, m] = k.split("-"); const n = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"][Number(m) - 1]; return `${n} ${y}`; };
+    function setOrderMonthFilter(k) { orderMonthFilter = k; renderOrdersModule(); }
+    const fmtDiaBo = iso => new Date(iso).toLocaleDateString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit" });
+    const fmtDiaHoraBo = iso => new Date(iso).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+
+    /* Entregados: junta las compras de la misma persona (celular + destino) en una sola tarjeta */
+    function renderDeliveredGroupsHtml(deliveredOrders, listEl) {
+      // 1) grupos por persona
+      const map = new Map();
+      deliveredOrders.forEach(o => { const k = getCustomerGroupKey(o) || ("o" + o.id); if (!map.has(k)) map.set(k, []); map.get(k).push(o); });
+      let groups = Array.from(map.values()).map(g => {
+        g.sort((a, b) => new Date(a.delivered_at) - new Date(b.delivered_at));
+        return g;
+      });
+      groups.forEach(g => { g.last = g[g.length - 1].delivered_at; });
+      groups.sort((a, b) => new Date(b.last) - new Date(a.last));
+      // 2) selector de mes (la persona cuenta en el mes de su última entrega)
+      const months = [...new Set(groups.map(g => boMonthKey(g.last)))].sort().reverse();
+      if (orderMonthFilter !== "todos" && !months.includes(orderMonthFilter)) orderMonthFilter = months[0] || "todos";
+      const mbar = document.getElementById("orderMonthBar");
+      if (mbar) {
+        mbar.innerHTML = `<label style="display:flex; align-items:center; gap:8px; font-weight:800; font-size:13px;">📅 Mes
+          <select class="ord-month-sel" onchange="setOrderMonthFilter(this.value)" style="padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:var(--surface); color:var(--ink); font-weight:800; font:inherit;">
+            ${months.map(m => `<option value="${m}" ${orderMonthFilter === m ? "selected" : ""}>${esc(boMonthLabel(m))}</option>`).join("")}
+            <option value="todos" ${orderMonthFilter === "todos" ? "selected" : ""}>Todos</option>
+          </select></label>`;
+        mbar.hidden = false;
+      }
+      if (orderMonthFilter !== "todos") groups = groups.filter(g => boMonthKey(g.last) === orderMonthFilter);
+      return groups;
+    }
+
+    function deliveredGroupCardHtml(g) {
+      const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+      const porCompra = [...g].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+      const last = porCompra[porCompra.length - 1];   // la compra más reciente da el nombre que se muestra
+      const totalBs = g.reduce((a, x) => a + (Number(x.total_bs) || 0), 0);
+      const nPren = g.reduce((a, x) => a + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
+      const names = [...new Set(g.map(x => String(x.customer_name || "").trim()).filter(Boolean))];
+      const f1 = fmtDiaBo(porCompra[0].created_at), f2 = fmtDiaBo(last.created_at);
+      // Envíos: varias compras que salieron juntas comparten un solo bloque (misma fecha de entrega y misma foto)
+      const envios = new Map();
+      g.forEach(o => { const k = (o.delivered_at || "") + "|" + (o.delivery_photo_url || "") + "|" + (o.delivery_method || ""); if (!envios.has(k)) envios.set(k, []); envios.get(k).push(o); });
+      const enviosHtml = Array.from(envios.values()).map(os => {
+        const o0 = os[0];
+        const items = os.flatMap(o => getOrderItemsWithPhotos(o));
+        const rawNote = String(o0.delivery_note || "");
+        const urlMatch = rawNote.match(/https?:\/\/\S+/i);
+        const trackUrl = urlMatch ? urlMatch[0] : "";
+        const cleanNote = rawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/, "").replace(/^\s*·\s*/, "").trim();
+        const delDt = o0.delivered_at ? fmtDiaHoraBo(o0.delivered_at) : "";
+        const gUrl = o0.delivery_photo_url ? jsArg(o0.delivery_photo_url) : "";
+        const gTitle = jsArg(`Guía / Entrega · ${last.customer_name}`);
+        const gSub = jsArg(`${o0.delivery_method || "Entregado"}${delDt ? " · " + delDt : ""}`);
+        const wa = buildOrderWhatsAppUrl(os);
+        return `<div class="cust-envio">
+          <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Compró el ${os.map(o => fmtDiaBo(o.created_at)).filter((v, i, a) => a.indexOf(v) === i).join(", ")} · ${items.length} prenda(s) · ${bsMask(os.reduce((a, x) => a + (Number(x.total_bs) || 0), 0))}</div>
+          <div style="display:flex; flex-direction:column; gap:7px;">
+            ${items.map(it => `<div class="order-item-row">
+              ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" onclick="openOrderPhotoZoom('${jsArg(it.img_url)}', '${jsArg(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArg(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
+              <div style="flex:1; min-width:0;"><div style="font-weight:800; font-size:13.5px;">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))}</div></div></div>`).join("")}
+          </div>
+          <div class="delivery-box">
+            <div style="flex:1; min-width:0;">
+              <div>✓ ${esc(o0.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
+              ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
+              ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
+            </div>
+            ${o0.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o0.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${gUrl}', '${gTitle}', '${gSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            ${os.map(o => `<button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar${os.length > 1 ? " · " + esc(fmtDiaBo(o.created_at)) : ""}</button>`).join("")}
+            ${wa ? `<a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;">${WA_LOGO}Enviar comprobante</a>` : ""}
+          </div>
+        </div>`;
+      }).join("");
+      return `<details class="cust-group">
+        <summary>
+          <div>
+            <strong style="font-size:15.5px;">👤 ${esc(last.customer_name)}</strong>
+            ${names.length > 1 ? `<div style="font-size:11.5px; color:var(--ink-muted); font-weight:700;">También: ${esc(names.filter(n => n !== last.customer_name).join(" · "))}</div>` : ""}
+            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
+            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} compra(s) · ${f1 === f2 ? f1 : f1 + " → " + f2} · ${envios.size} envío(s)</div>
+          </div>
+          <div style="text-align:right;">
+            <span class="order-status-tag st-entregado">✓ Entregado</span>
+            <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(totalBs))}</div>
+            <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted);">${nPren} prenda(s)</div>
+          </div>
+          <div class="cg-more" style="flex-basis:100%;"><span class="cg-more-closed">▾ Ver fotos y entregas</span><span class="cg-more-open">▴ Ocultar</span></div>
+        </summary>
+        ${enviosHtml}
+      </details>`;
+    }
+
     function renderOrdersModule() {
       applyOrdSize();
       const pendingCount = orders.filter(o => getOrderBucket(o) === "pendiente").length;
@@ -3884,6 +3991,15 @@
         return q.split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
       });
 
+      const monthBar = document.getElementById("orderMonthBar");
+      if (monthBar) monthBar.hidden = true;
+      if (!q && orderStatusFilter === "entregado" && filtered.length) {
+        const groups = renderDeliveredGroupsHtml(filtered, listEl);
+        listEl.innerHTML = groups.length
+          ? groups.map(g => g.length >= 2 ? deliveredGroupCardHtml(g) : renderSingleOrderCardHtml(g[0])).join("")
+          : `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">No hay entregas en este mes.</div>`;
+        return;
+      }
       if (!filtered.length) {
         listEl.innerHTML = `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">${q ? "Ningún pedido coincide con esa búsqueda." : "No hay pedidos en este filtro."}</div>`;
         return;
@@ -3924,7 +4040,10 @@
           </div>
         `;
       }).join("");
-      listEl.innerHTML = buscandoNota + routeBannerHtml + batchBoxesHtml + filtered.map(o => {
+      listEl.innerHTML = buscandoNota + routeBannerHtml + batchBoxesHtml + filtered.map(o => renderSingleOrderCardHtml(o)).join("");
+    }
+
+    function renderSingleOrderCardHtml(o) {
         const b = getOrderBucket(o);
         const dt = new Date(o.created_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
         const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
@@ -4013,7 +4132,6 @@
             </div>
           </div>
         `;
-      }).join("");
     }
 
     async function confirmPendingOrder(orderId) {
