@@ -3450,29 +3450,27 @@
       const gInp = document.getElementById("guideCameraInput");
       const noteField = inp ? inp.closest(".field") : null;
       if (trackWrap) trackWrap.hidden = selectedDeliveryMethod !== "Envío por Yango";
+      if (gInp) gInp.removeAttribute("capture");
       if (selectedDeliveryMethod === "Envío por flota") {
         if (noteField) noteField.hidden = true;
         if (inp) inp.value = "";
         if (gLbl) gLbl.textContent = "Foto de la guía impresa * (obligatoria)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto de la guía impresa";
-        if (gSub) gSub.textContent = "Obligatorio: esta foto se enviará al cliente por WhatsApp";
-        if (gInp) gInp.setAttribute("capture", "environment");
+        if (gTitle) gTitle.textContent = "+ Foto de la guía impresa";
+        if (gSub) gSub.textContent = "Obligatorio: toma foto o elige de tu galería";
       } else if (selectedDeliveryMethod === "Envío por Yango") {
         if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
         if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
-        if (gLbl) gLbl.textContent = "Captura de pantalla de Yango (opcional)";
-        if (gTitle) gTitle.textContent = "+ Subir captura de Yango";
-        if (gSub) gSub.textContent = "Elige la captura desde tu fototeca";
-        if (gInp) gInp.removeAttribute("capture");
+        if (gLbl) gLbl.textContent = "Foto entregando a la moto Yango * (obligatoria)";
+        if (gTitle) gTitle.textContent = "+ Foto de entrega a Yango";
+        if (gSub) gSub.textContent = "Obligatorio: toma foto entregando el paquete o elige de tu galería";
       } else {
         if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
         if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
-        if (gLbl) gLbl.textContent = "Foto del paquete entregado (opcional)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto del paquete";
-        if (gSub) gSub.textContent = "Abre la cámara para fotografiar el paquete al entregarlo";
-        if (gInp) gInp.setAttribute("capture", "environment");
+        if (gLbl) gLbl.textContent = "Foto del paquete entregado * (obligatoria)";
+        if (gTitle) gTitle.textContent = "+ Foto del paquete entregado";
+        if (gSub) gSub.textContent = "Obligatorio: toma foto al entregar o elige de tu galería";
       }
     }
 
@@ -3531,9 +3529,21 @@
       });
       updateDeliverUiByMethod();
       clearGuidePhoto();
-      const btn = document.getElementById("btnConfirmDeliver");
-      if (btn) btn.textContent = list.length > 1 ? `✓ Confirmar ${list.length} entregas` : "✓ Confirmar entrega";
+      syncDeliverConfirmBtn();
       document.getElementById("deliverModal").classList.add("open");
+    }
+
+    function syncDeliverConfirmBtn() {
+      const btn = document.getElementById("btnConfirmDeliver");
+      if (!btn) return;
+      const count = activeDeliverOrderIds.length;
+      if (!pendingGuideFile) {
+        btn.disabled = true;
+        btn.textContent = "📸 Primero agrega la foto de evidencia";
+      } else {
+        btn.disabled = false;
+        btn.textContent = count > 1 ? `✓ Confirmar ${count} entregas` : "✓ Confirmar entrega";
+      }
     }
 
     function closeDeliverModal() {
@@ -3563,6 +3573,7 @@
       document.getElementById("guidePreviewImg").src = pendingGuidePreviewUrl;
       document.getElementById("guidePreviewWrap").hidden = false;
       document.getElementById("guideDropZone").hidden = true;
+      syncDeliverConfirmBtn();
     }
 
     function clearGuidePhoto() {
@@ -3575,13 +3586,14 @@
       const drop = document.getElementById("guideDropZone");
       if (wrap) wrap.hidden = true;
       if (drop) drop.hidden = false;
+      syncDeliverConfirmBtn();
     }
 
     async function confirmDeliveryCloud() {
       const list = activeDeliverOrderIds.map(id => orders.find(x => Number(x.id) === Number(id))).filter(Boolean);
       if (!list.length) return;
-      if (selectedDeliveryMethod === "Envío por flota" && !pendingGuideFile) {
-        showToast("Toma o sube la foto de la guía impresa antes de confirmar");
+      if (!pendingGuideFile) {
+        showToast("Agrega primero la foto de evidencia para confirmar la entrega");
         return;
       }
       const first = list[0];
