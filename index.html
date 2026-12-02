@@ -3180,10 +3180,23 @@
         ].join("\n");
       } else {
         const b = getOrderBucket(first);
-        const stIntro = b === "pendiente"
-          ? `Te escribo de *Closet de Lucas* por tu pedido *${refs}* (Bs ${totalBs}) que está pendiente de confirmación:`
-          : `Te escribo de *Closet de Lucas* para coordinar la entrega de tu compra *${refs}* (Bs ${totalBs}):`;
-        msg = `Hola *${first.customer_name}* 👋\n${stIntro}\n\n${itemLines}`;
+        if (b === "por_entregar") {
+          const destLbl = getOrderDestLabel(first);
+          const isLocal = isSczLocalText(destLbl) || destLbl === "Sin destino";
+          const nextStep = isLocal
+            ? "Estaremos atentos para coordinar la entrega en persona o haznos saber si deseas envío por Yango 🛵 (el costo del envío corre por cuenta del cliente)."
+            : "Apenas despachemos tu paquete por flota, te enviaremos los detalles y la fotografía de la guía por este medio 🚌📦.";
+          msg = [
+            `¡Hola *${first.customer_name}*! 👋`,
+            `Gracias por tu compra en *Closet de Lucas* 🤍`,
+            `Ya verificamos tu pago QR (*Bs ${totalBs}*, ref. *${refs}*). ${nextStep}`,
+            "",
+            `👕 *Prenda(s):*\n${itemLines}`
+          ].join("\n");
+        } else {
+          const stIntro = `Te escribo de *Closet de Lucas* por tu pedido *${refs}* (Bs ${totalBs}) que está pendiente de confirmación:`;
+          msg = `Hola *${first.customer_name}* 👋\n${stIntro}\n\n${itemLines}`;
+        }
       }
       return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
     }
@@ -3415,6 +3428,13 @@
           alert(`Pedido confirmado, pero estas prendas ya no estaban para vender: ${data.skipped.join(", ")}.\n\nRevisa si hay que devolver ese dinero al cliente.`);
         }
         showToast(`Pago confirmado · ${o.customer_name} pasó a «Por entregar»`);
+        const updatedOrder = orders.find(x => Number(x.id) === Number(o.id)) || o;
+        const waConfirmUrl = buildOrderWaUrl([updatedOrder], "coord");
+        if (waConfirmUrl && confirm(`✅ Pago confirmado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile) window.location.href = waConfirmUrl;
+          else window.open(waConfirmUrl, "_blank", "noopener");
+        }
       } catch (err) {
         showToast("Error confirmando pedido: " + (err.message || "revisa conexión"));
       }
