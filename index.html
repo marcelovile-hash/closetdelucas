@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es" data-paleta="lavanda">
+<html lang="es" data-paleta="arena">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -25,6 +25,28 @@
       --radius: 20px;
       --radius-sm: 12px;
       --qr-paper: #FFFFFF;
+    }
+
+    /* 0. PALETA ARENA (V2): Arena #E6D6BC 60 % · Asfalto #2B2E33 30 % · Frambuesa #D93A6E 10 %. Solo en la rama dev. */
+    :root:root[data-paleta="arena"] {
+      --fondo: #E6D6BC; --tarjeta: #E6D6BC; --texto: #2B2E33;
+      --acento: #2B2E33; --acento-relleno: #D93A6E; --acento-tinta: #FFFFFF;
+      --ok: #17643A; --error: #9C2A0C; --frio: #0369A1;
+      --bg: #E6D6BC; --surface: #E6D6BC; --surface-alt: #DACAAE;
+      --neu-light: rgba(246, 238, 223, 0.95); --neu-dark: rgba(150, 132, 100, 0.42);
+      --neu-out: -6px -6px 14px var(--neu-light), 6px 6px 14px var(--neu-dark);
+      --neu-out-sm: -3px -3px 8px var(--neu-light), 3px 3px 8px var(--neu-dark);
+      --neu-in: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+      --ink: #2B2E33; --ink-muted: #4A4D54; --border: rgba(43, 46, 51, 0.12);
+      --accent: #2B2E33; --accent-fill: #D93A6E; --accent-hover: #C42F61; --accent-ink: #FFFFFF;
+      --accent-glow: rgba(217, 58, 110, 0.32); --upload-dash: rgba(43, 46, 51, 0.35);
+      --struct: #2B2E33; --struct-ink: #E6D6BC;
+      --bar-bg: rgba(43, 46, 51, 0.95); --bar-ink: #E6D6BC; --bar-pill: rgba(230, 214, 188, 0.16);
+      --badge-bg: rgba(43, 46, 51, 0.92); --badge-ink: #E6D6BC;
+      --float-ctrl-bg: rgba(230, 214, 188, 0.92); --float-ctrl-border: rgba(43, 46, 51, 0.14);
+      --dock-bg: rgba(230, 214, 188, 0.94); --scrim-bg: rgba(43, 46, 51, 0.5);
+      --toast-bg: #2B2E33; --toast-ink: #E6D6BC; --bag-highlight: #F2A7C0;
+      --ok-soft: #CDE3CF; --warn: #6B4300; --warn-soft: #F3D69A; --danger: #9C2A0C; --danger-soft: #F3D2C8;
     }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
@@ -865,6 +887,82 @@
     }
 
     [hidden] { display: none !important; }
+  
+    /* ===== V2 · Arena + neumórfico (rama dev) ===== */
+    .store-header { background: transparent; border: 0; box-shadow: none; padding: 4px 2px 0; margin-bottom: 10px; }
+    .logo-box { width: 62px; height: 62px; }
+    .brand { gap: 12px; }
+    .brand h1 { font-size: 22px; line-height: 1.1; }
+    .lema { font-size: 11.5px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-muted); margin-top: 2px; }
+    .header-links { flex-direction: row; gap: 14px; margin-top: 2px; }
+    .header-cart-btn, .header-wa-btn { display: none !important; }
+    .filters-card { background: transparent; border: 0; box-shadow: none; padding: 0; margin-bottom: 14px; gap: 10px; }
+    .filter-row .filter-label { flex: 0 0 100%; min-width: 0; margin-bottom: -2px; grid-column: 1 / -1; }
+    #lineRow .filter-label, #statusRow .filter-label { display: none; }
+    #lineRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+    #lineRow .chip { min-height: 46px; border-radius: 16px; }
+    .chip.active { background: var(--struct); color: var(--struct-ink); border-color: transparent; --chip-bg: var(--struct); }
+    .chip .cnt { font-size: 11px; font-weight: 800; opacity: 0.75; }
+    .search-input { border-radius: 999px; min-height: 48px; }
+    .neu-card { border: 0; border-radius: 24px; }
+    .card-img { aspect-ratio: 4 / 5; }
+    .code-badge { display: none; }
+    .card-cat { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+    .fav-heart {
+      position: absolute; top: 8px; left: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0;
+      background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 6;
+      box-shadow: 3px 3px 8px var(--neu-dark), -2px -2px 6px var(--neu-light);
+      transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+    }
+    .fav-heart svg { width: 20px; height: 20px; }
+    .fav-heart.on { color: var(--accent-fill); }
+    .fav-heart:active { transform: scale(0.92); box-shadow: var(--neu-in); }
+    .price-row { align-items: center; }
+    .plus-btn {
+      margin-left: auto; width: 44px; height: 44px; border-radius: 15px; border: 0; flex-shrink: 0;
+      background: var(--accent-fill); color: #FFFFFF; display: grid; place-items: center; cursor: pointer;
+      box-shadow: 4px 4px 10px var(--accent-glow), -3px -3px 8px var(--neu-light);
+      transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
+    }
+    .plus-btn svg { width: 22px; height: 22px; }
+    .plus-btn:active { transform: scale(0.94); box-shadow: var(--neu-in); }
+    .plus-btn.in { background: var(--ok-soft); color: var(--ok); box-shadow: var(--neu-in); }
+    .btn-primary { font-weight: 800; }
+    .cart-fab { display: none !important; }
+    .container { padding-bottom: 120px; }
+    .v2-nav {
+      position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 460px);
+      bottom: max(14px, env(safe-area-inset-bottom, 14px)); z-index: 130; display: flex; gap: 6px; padding: 8px;
+      background: var(--surface); border-radius: 999px; box-shadow: 9px 9px 20px var(--neu-dark), -9px -9px 20px var(--neu-light);
+    }
+    .v2-nav[hidden] { display: none !important; }
+    .v2-nav button {
+      position: relative; flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; border-radius: 999px;
+      color: var(--ink-muted); display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
+      font-family: var(--font-body); font-weight: 800; font-size: 13.5px;
+      transition: flex 240ms var(--ease-out), background-color 200ms ease, color 200ms ease;
+    }
+    .v2-nav button svg { width: 22px; height: 22px; flex-shrink: 0; }
+    .v2-nav button span { display: none; }
+    .v2-nav button.on { flex: 1.9; background: var(--struct); color: var(--struct-ink); }
+    .v2-nav button.on span { display: inline; }
+    .nav-badge {
+      position: absolute; top: 2px; right: calc(50% - 24px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+      background: var(--struct); color: var(--struct-ink); font-size: 11px; font-weight: 800; font-style: normal;
+      display: grid; place-items: center;
+    }
+    .v2-nav button.on .nav-badge { display: none; }
+    .nav-badge[hidden] { display: none !important; }
+    .fav-h1 { font-family: var(--font-head); font-size: 27px; font-weight: 800; margin: 6px 0 4px; }
+    .fav-sub { color: var(--ink-muted); font-size: 14px; margin: 0 0 16px; }
+    .fav-summary { background: var(--surface); border-radius: 24px; padding: 16px; margin-bottom: 20px; box-shadow: var(--neu-out); }
+    .fav-summary[hidden] { display: none !important; }
+    .fav-rt { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; color: var(--ink-muted); font-weight: 700; font-size: 13.5px; }
+    .fav-rt b { font-family: var(--font-head); font-size: 22px; color: var(--ink); }
+    .fav-send { width: 100%; font-size: 16px; min-height: 50px; border-radius: 16px; }
+    .fav-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); text-align: center; }
+    #viewFav[hidden] { display: none !important; }
+    @media (max-width: 720px) { .store-header { padding-right: 52px; } }
   </style>
 </head>
 <body>
@@ -897,6 +995,7 @@
         </div>
         <div>
           <h1>Closet de Lucas</h1>
+          <div class="lema">Casual para él</div>
           <div class="header-links">
             <a class="header-link" href="https://www.tiktok.com/@closettdelucas" target="_blank" rel="noopener" aria-label="TikTok @closettdelucas">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -979,6 +1078,21 @@
     </main>
 
     <!-- ================= PANEL DUEÑA (SOLO AUTENTICADA) ================= -->
+    <!-- ================= VISTA FAVORITOS (V2) ================= -->
+    <section id="viewFav" hidden>
+      <h2 class="fav-h1">Mis favoritos</h2>
+      <p class="fav-sub" id="favSub"></p>
+      <div class="fav-summary" id="favSummary" hidden>
+        <div class="fav-rt"><span>Total de lo disponible</span><b class="tabular" id="favTotal">Bs 0</b></div>
+        <button type="button" class="btn btn-primary fav-send" id="favSendBtn" onclick="sendFavsWhatsApp()">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z"/></svg>
+          Enviar mi lista por WhatsApp
+        </button>
+        <p class="fav-note">Te confirmamos y te avisamos. Las reservadas se agregan como «avísame si se liberan».</p>
+      </div>
+      <section class="grid" id="favGrid"></section>
+    </section>
+
     <section id="viewAdmin" hidden>
       <div class="admin-top-bar">
         <div class="admin-subtabs">
@@ -1131,6 +1245,22 @@
       <span>Pagar</span>
     </span>
   </button>
+
+  <!-- Barra flotante de abajo (V2) -->
+  <nav class="v2-nav" id="v2Nav" aria-label="Navegación de la tienda">
+    <button type="button" class="on" data-tab="tienda" aria-label="Tienda" onclick="setClientTab('tienda')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4.5h13L20 9M4 9v10.5h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9"/></svg><span>Tienda</span>
+    </button>
+    <button type="button" data-tab="fav" aria-label="Favoritos" onclick="setClientTab('fav')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span>Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
+    </button>
+    <button type="button" aria-label="Carrito" onclick="openBagCheckout()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 016 0V8"/></svg><span>Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
+    </button>
+    <button type="button" aria-label="Escribir por WhatsApp" onclick="openPhoneOptions()">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z"/></svg><span>WhatsApp</span>
+    </button>
+  </nav>
 
   <!-- Modal Login Dueña (hidden + disabled cuando cerrado para que iOS Safari no dispare Face ID) -->
   <div class="modal-backdrop" id="loginModal" role="dialog" aria-modal="true" hidden onclick="if(event.target===this) closeLoginModal()">
@@ -1886,6 +2016,10 @@
     let statusFilter = "disponibles";
     let sortMode = "recientes";
     let bagIds = [];
+    /* Favoritos (V2): solo en el celular del cliente (localStorage), sin cuenta ni base de datos */
+    let favIds = [];
+    try { favIds = (JSON.parse(localStorage.getItem("cdl_favs") || "[]") || []).map(Number).filter(Boolean); } catch (_) { favIds = []; }
+    let clientTab = "tienda";
     let adminTab = "inv";
     let hideAmounts = false;
     let activeSaleProductId = null;
@@ -2079,14 +2213,16 @@
     }
 
     function setPalette(pal, persist = false) {
-      storeConfig.palette = pal;
-      document.documentElement.setAttribute("data-paleta", pal);
+      /* V2 (dev): siempre Arena. No se toca storeConfig.palette ni se guarda en la nube, para no afectar la tienda real. */
+      document.documentElement.setAttribute("data-paleta", "arena");
+      persist = false;
       document.querySelectorAll(".pal-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.pal === pal));
       if (persist) saveConfigToCloud(true);
     }
 
     function switchTheme(mode, persist = false) {
-      storeConfig.theme = mode;
+      /* V2 (dev): Arena solo existe en modo claro; no se guarda nada en la nube. */
+      mode = "light"; persist = false;
       if (mode === "dark") document.documentElement.setAttribute("data-theme", "dark");
       else document.documentElement.removeAttribute("data-theme");
       document.querySelectorAll(".theme-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.th === mode));
@@ -2434,6 +2570,7 @@
       const isClient = view === "client";
       document.getElementById("viewClient").hidden = !isClient;
       document.getElementById("viewAdmin").hidden = isClient;
+      applyClientTab();
       const cFab = document.getElementById("cartFab");
       if (cFab) cFab.hidden = !isClient;
       const gear = document.getElementById("btnOwnerSettings");
@@ -2589,17 +2726,18 @@
       if (totalBtns === 2) catRow.classList.add("cols-2");
       else if (totalBtns === 4) catRow.classList.add("cols-4");
 
+      const catCount = c => secProds.filter(p => p.category === c).length;
       const chipsHtml = [
-        `<button class="chip cat-chip ${selectedCategory === "Todas" ? "active" : ""}" data-cat="Todas" onclick="setCategory('Todas', this)" aria-label="Todas">${CATEGORY_SVGS["Todas"]}<span>Todas</span></button>`,
+        `<button class="chip cat-chip ${selectedCategory === "Todas" ? "active" : ""}" data-cat="Todas" onclick="setCategory('Todas', this)" aria-label="Todas">${CATEGORY_SVGS["Todas"]}<span>Todas <small class="cnt">${secProds.length}</small></span></button>`,
         ...orderedCats.map(cat => {
           const svg = CATEGORY_SVGS[cat] || CATEGORY_SVGS["Cuello Redondo"];
           const shortLbl = SHORT_CAT_LABELS[cat] || cat;
           const safeCat = cat.replace(/'/g, "\\'");
-          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" onclick="setCategory('${safeCat}', this)" aria-label="${esc(cat)}" title="${esc(cat)}">${svg}<span>${shortLbl}</span></button>`;
+          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" onclick="setCategory('${safeCat}', this)" aria-label="${esc(cat)}" title="${esc(cat)}">${svg}<span>${shortLbl} <small class="cnt">${catCount(cat)}</small></span></button>`;
         })
       ].join("");
 
-      catRow.innerHTML = `<span class="filter-label">Tipo:</span>${chipsHtml}`;
+      catRow.innerHTML = `<span class="filter-label">Tipo de ${activeSec.toLowerCase()}</span>${chipsHtml}`;
     }
     /* ===== Filtros que se ajustan a lo ya elegido: solo se ofrece lo que tiene prendas ===== */
     const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
@@ -2696,6 +2834,7 @@
     }
 
     function renderClient() {
+      if (clientTab === "fav") renderFavs();
       renderStatusFilters();
       renderClientFilters();
       const tokens = getClientTokens();
@@ -2728,7 +2867,11 @@
         return;
       }
 
-      grid.innerHTML = filtered.map(p => {
+      grid.innerHTML = filtered.map(cardHtml).join("");
+      updateBagBar();
+    }
+
+    function cardHtml(p) {
         const badgeLabel = p.status === "disponible" ? "Disponible" : p.status === "reservada" ? "Reservada" : "Vendida";
         const isSold = p.status === "vendida";
         const isAvail = p.status === "disponible";
@@ -2739,12 +2882,15 @@
         const measureText = (p.width_cm && p.length_cm) ? `${isBottom ? "Cintura " : ""}${p.width_cm}×${p.length_cm} cm` : "";
         const totalPhotos = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
         const pSec = p.section || "Casual";
+        const isFav = favIds.includes(p.id);
+        const plusBtn = `<button class="plus-btn ${inBag ? "in" : ""}" type="button" onclick="toggleBag(${p.id})" aria-label="${inBag ? "Quitar del carrito" : "Agregar al carrito"}" aria-pressed="${inBag}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inBag ? `<path d="M5 12.5l4.5 4.5L19 7.5"/>` : `<path d="M12 5v14M5 12h14"/>`}</svg></button>`;
         return `
           <article class="neu-card ${isSold ? "is-sold" : ""}">
             <div class="card-img" onclick="openZoomModal(${p.id})">
               <img src="${esc(p.img_url)}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
               <span class="code-badge tabular">${esc(p.code)}</span>
               <span class="status-badge st-${p.status}">${badgeLabel}</span>
+              <button class="fav-heart ${isFav ? "on" : ""}" type="button" aria-label="${isFav ? "Quitar de favoritos" : "Guardar en favoritos"}" aria-pressed="${isFav}" onclick="event.stopPropagation(); toggleFav(${p.id})"><svg viewBox="0 0 24 24" fill="${isFav ? "currentColor" : "none"}" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg></button>
               <button class="share-trigger" type="button" aria-label="Compartir ${esc(p.code)}" onclick="event.stopPropagation(); shareProductLink(${p.id})">
                 <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               </button>
@@ -2754,7 +2900,7 @@
               </button>
             </div>
             <div class="card-body">
-              <div class="card-cat">${esc(pSec)} · ${esc(p.category)}</div>
+              <div class="card-cat">${esc(p.code)} · ${esc(pSec)} · ${esc(p.category)}</div>
               <div class="card-title">${(p.title || "").toUpperCase()}</div>
               <div class="card-meta">
                 <span class="size-pill">Talla ${esc(p.size)}</span>
@@ -2765,25 +2911,77 @@
               <div class="price-row">
                 <span class="price-now tabular">Bs ${p.price}</span>
                 ${p.old_price ? `<span class="price-old tabular">Bs ${p.old_price}</span><span class="offer-tag">OFERTA −${offerPct(Number(p.old_price), Number(p.price))} %</span>` : ""}
+                ${(!isSold && !isRes) ? plusBtn : ""}
               </div>
-              <div class="card-actions-row">
-                ${isSold
+              ${(isSold || isRes) ? `<div class="card-actions-row">${isSold
                   ? `<button class="btn card-btn card-btn-main" disabled>Vendida</button>`
-                  : (isRes
-                      ? `<button class="btn card-btn card-btn-main btn-warn card-btn-res" onclick="openWhatsAppProduct(${p.id})">📌 Reservada · Avísame si se libera</button>`
-                      : `<button class="btn card-btn card-btn-main ${inBag ? "btn-ok" : "btn-primary"}" type="button" onclick="toggleBag(${p.id})">
-                           <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                             <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
-                             <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/>
-                           </svg>
-                           ${inBag ? "✓ En el carrito" : "Al carrito"}
-                         </button>`)}
-              </div>
+                  : `<button class="btn card-btn card-btn-main btn-warn card-btn-res" onclick="openWhatsAppProduct(${p.id})">📌 Reservada · Avísame si se libera</button>`}</div>` : ""}
             </div>
           </article>
         `;
-      }).join("");
+    }
+
+    /* ================= FAVORITOS + BARRA DE ABAJO (V2) ================= */
+    function toggleFav(id) {
+      const i = favIds.indexOf(id);
+      if (i >= 0) { favIds.splice(i, 1); showToast("Quitada de favoritos"); }
+      else { favIds.push(id); showToast("Guardada en favoritos"); }
+      try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); } catch (_) {}
+      if (clientTab === "fav") renderFavs(); else renderClient();
+      updateNavBadges();
+    }
+    function favProducts() {
+      return favIds.map(id => products.find(x => x.id === id)).filter(p => p && p.status !== "merma");
+    }
+    function updateNavBadges() {
+      const bf = document.getElementById("navFavBadge"), bb = document.getElementById("navBagBadge");
+      const nf = favProducts().length, nb = bagIds.length;
+      if (bf) { bf.textContent = String(nf); bf.hidden = !nf; }
+      if (bb) { bb.textContent = String(nb); bb.hidden = !nb; }
+    }
+    function renderFavs() {
+      const list = favProducts();
+      const disp = list.filter(p => p.status === "disponible");
+      const total = disp.reduce((a, p) => a + Number(p.price), 0);
+      document.getElementById("favSub").textContent = list.length
+        ? `${list.length} guardadas · ${disp.length} disponibles`
+        : "Toca el corazón en las prendas que te gusten.";
+      const box = document.getElementById("favSummary");
+      box.hidden = !list.length;
+      document.getElementById("favTotal").textContent = `Bs ${total}`;
+      document.getElementById("favSendBtn").disabled = !disp.length;
+      document.getElementById("favGrid").innerHTML = list.length
+        ? list.map(cardHtml).join("")
+        : `<div class="panel-box" style="grid-column:1/-1; text-align:center;">Aún no guardaste ninguna prenda.</div>`;
       updateBagBar();
+      updateNavBadges();
+    }
+    function sendFavsWhatsApp() {
+      const list = favProducts();
+      const disp = list.filter(p => p.status === "disponible");
+      const res = list.filter(p => p.status === "reservada");
+      if (!disp.length) { showToast("No hay prendas disponibles en tu lista"); return; }
+      let m = "Hola *Closet de Lucas* 👋\nEstas son mis favoritas:\n\n" + disp.map(p => `• ${p.code} ${p.title} · Talla ${p.size} — *Bs ${p.price}*`).join("\n");
+      m += `\n\n💰 *Total:* Bs ${disp.reduce((a, p) => a + Number(p.price), 0)}`;
+      if (res.length) m += "\n\n📌 Reservadas (avísame si se liberan): " + res.map(p => p.code).join(", ");
+      window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(m)}`, "_blank", "noopener");
+    }
+    function setClientTab(t) {
+      clientTab = t;
+      applyClientTab();
+      window.scrollTo({ top: 0 });
+    }
+    function applyClientTab() {
+      const inClient = !document.getElementById("viewAdmin") || document.getElementById("viewAdmin").hidden;
+      const fav = clientTab === "fav";
+      document.getElementById("viewClient").hidden = !inClient || fav;
+      document.getElementById("viewFav").hidden = !inClient || !fav;
+      const nav = document.getElementById("v2Nav");
+      if (nav) {
+        nav.hidden = !inClient;
+        nav.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === clientTab));
+      }
+      if (inClient) { if (fav) renderFavs(); else updateNavBadges(); }
     }
 
     /* ================= PEDIDO MÚLTIPLE + QR + WHATSAPP ================= */
@@ -2809,6 +3007,7 @@
       const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
       const count = items.length;
       const total = items.reduce((s, p) => s + Number(p.price), 0);
+      updateNavBadges();
       const hLbl = document.getElementById("headerCartLabel");
       if (hLbl) hLbl.textContent = count ? `Carrito (${count} · Bs ${total})` : "Carrito (0)";
 
