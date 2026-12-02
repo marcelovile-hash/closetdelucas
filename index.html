@@ -955,30 +955,35 @@
     .cart-fab { display: none !important; }
     .container { padding-bottom: 120px; }
     .v2-nav {
-      position: fixed; left: 50%; transform: translateX(-50%); width: min(calc(100% - 32px), 460px);
-      bottom: max(14px, env(safe-area-inset-bottom, 14px)); z-index: 130; display: flex; gap: 6px; padding: 8px;
+      position: fixed; left: 50%; transform: translateX(-50%); width: fit-content; max-width: calc(100% - 32px);
+      bottom: max(14px, env(safe-area-inset-bottom, 14px)); z-index: 130; display: flex; justify-content: center; gap: 8px; padding: 8px;
       background: var(--surface); border-radius: 999px; box-shadow: 9px 9px 20px var(--neu-dark), -9px -9px 20px var(--neu-light);
     }
     .v2-nav[hidden] { display: none !important; }
     .v2-nav button {
-      position: relative; flex: 1; min-width: 0; height: 50px; border: 0; background: transparent; border-radius: 999px;
-      color: var(--ink-muted); display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer;
-      font-family: var(--font-body); font-weight: 800; font-size: 13.5px;
-      transition: flex 240ms var(--ease-out), background-color 200ms ease, color 200ms ease;
+      position: relative; flex: none; height: 50px; padding: 0 14px; border: 0; background: transparent; border-radius: 999px;
+      color: var(--ink-muted); display: flex; align-items: center; justify-content: center; gap: 0; cursor: pointer;
+      font-family: var(--font-body); font-weight: 800; font-size: 15px; white-space: nowrap;
+      transition: background-color 220ms ease, color 220ms ease, gap 260ms var(--ease-out), padding 260ms var(--ease-out), transform 160ms var(--ease-out);
     }
-    .v2-nav button svg { width: 22px; height: 22px; flex-shrink: 0; }
-    .v2-nav button span { display: inline; }
-    .v2-nav button.on { background: var(--struct); color: var(--struct-ink); }
+    .v2-nav button:active { transform: scale(0.94); }
+    .v2-nav button svg { width: 24px; height: 24px; flex-shrink: 0; }
+    /* El texto y el contador solo aparecen en el botón elegido: crece suave, el otro queda solo con su ícono */
+    .v2-nav button .nav-lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; transition: max-width 280ms var(--ease-out), opacity 200ms ease; }
+    .v2-nav button.exp { gap: 8px; padding: 0 18px; }
+    .v2-nav button.exp .nav-lbl { max-width: 110px; opacity: 1; }
+    .v2-nav button.on { background: var(--struct); color: var(--struct-ink); box-shadow: var(--neu-out-sm); }
     /* Carrito con prendas: crece y toma el color de acento para llamar la atención */
-    .v2-nav button.has-items { flex: 1.7; background: var(--accent-fill); color: var(--accent-ink); font-size: 18.7px; font-weight: 900; box-shadow: var(--neu-out-sm); }
+    .v2-nav button.has-items { background: var(--accent-fill); color: var(--accent-ink); font-weight: 900; box-shadow: var(--neu-out-sm); }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
     @keyframes navBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } }
+    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button, .v2-nav button .nav-lbl { transition: none; } }
     .nav-badge {
       position: static; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
       background: var(--struct); color: var(--struct-ink); font-size: 11px; font-weight: 800; font-style: normal;
       display: grid; place-items: center;
     }
+    .v2-nav button:not(.exp) .nav-badge { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; font-size: 10.5px; }
     .nav-badge[hidden] { display: none !important; }
     .fav-h1 { font-family: var(--font-head); font-size: 27px; font-weight: 800; margin: 6px 0 4px; }
     .fav-sub { color: var(--ink-muted); font-size: 14px; margin: 0 0 16px; }
@@ -1336,14 +1341,11 @@
 
   <!-- Barra flotante de abajo (V2) -->
   <nav class="v2-nav" id="v2Nav" aria-label="Navegación de la tienda">
-    <button type="button" class="on" data-tab="tienda" aria-label="Tienda" onclick="setClientTab('tienda')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4.5h13L20 9M4 9v10.5h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9"/></svg><span>Tienda</span>
-    </button>
-    <button type="button" data-tab="fav" aria-label="Favoritos" onclick="setClientTab('fav')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span>Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
+    <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab(clientTab === 'fav' ? 'tienda' : 'fav')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span class="nav-lbl">Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
     </button>
     <button type="button" id="navBagBtn" aria-label="Carrito" onclick="openBagCheckout()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 016 0V8"/></svg><span>Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 016 0V8"/></svg><span class="nav-lbl">Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
     </button>
   </nav>
 
@@ -3079,6 +3081,7 @@
       const cb = document.getElementById("navBagBtn");
       if (cb) {
         cb.classList.toggle("has-items", nb > 0);
+        cb.classList.toggle("exp", nb > 0);
         if (nb > lastNavBagCount) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); }
         lastNavBagCount = nb;
       }
@@ -3124,7 +3127,7 @@
       const nav = document.getElementById("v2Nav");
       if (nav) {
         nav.hidden = !inClient;
-        nav.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === clientTab));
+        nav.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === clientTab; b.classList.toggle("on", on); b.classList.toggle("exp", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
       }
       if (inClient) { if (fav) renderFavs(); else updateNavBadges(); }
     }
