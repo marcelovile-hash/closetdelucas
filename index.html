@@ -585,6 +585,14 @@
     .cust-group .cg-list > summary::-webkit-details-marker { display: none; }
     .cust-group .cg-list .order-card { margin-top: 10px; margin-bottom: 0; box-shadow: none; }
     #adminTabOrd .cust-group .order-card, #adminTabOrd.ord-xl .cust-group .order-card { zoom: 1; }
+    .order-item-row > div { overflow-wrap: anywhere; }
+    .cg-title { font-weight: 800; font-size: 13.5px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+    .cust-item { border-radius: 14px; }
+    .cust-item > summary { list-style: none; cursor: pointer; }
+    .cust-item > summary::-webkit-details-marker { display: none; }
+    .cust-item .cg-chev { flex: none; font-weight: 800; color: var(--accent-text, var(--accent)); transition: transform 180ms var(--ease-out); }
+    .cust-item[open] .cg-chev { transform: rotate(180deg); }
+    .cust-item-body { padding: 10px 4px 2px; display: flex; flex-direction: column; gap: 8px; }
     .order-card.highlight {
       border: 2px solid var(--accent);
       box-shadow: 0 0 0 4px var(--accent-glow);
@@ -3850,43 +3858,49 @@
       const nPren = g.reduce((a, x) => a + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
       const names = [...new Set(g.map(x => String(x.customer_name || "").trim()).filter(Boolean))];
       const f1 = fmtDiaBo(porCompra[0].created_at), f2 = fmtDiaBo(last.created_at);
-      // Envíos: varias compras que salieron juntas comparten un solo bloque (misma fecha de entrega y misma foto)
-      const envios = new Map();
-      g.forEach(o => { const k = (o.delivered_at || "") + "|" + (o.delivery_photo_url || "") + "|" + (o.delivery_method || ""); if (!envios.has(k)) envios.set(k, []); envios.get(k).push(o); });
-      const enviosHtml = Array.from(envios.values()).map(os => {
-        const o0 = os[0];
-        const items = os.flatMap(o => getOrderItemsWithPhotos(o));
-        const rawNote = String(o0.delivery_note || "");
+      // Una fila por prenda; al tocarla se abre con su entrega y sus botones (cada compra comparte foto y comprobante)
+      const jsArgI = x => esc(String(x == null ? "" : x).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+      const filas = [];
+      [...g].sort((x, y) => new Date(y.delivered_at) - new Date(x.delivered_at) || new Date(y.created_at) - new Date(x.created_at)).forEach(o => {
+        getOrderItemsWithPhotos(o).forEach(it => filas.push({ o, it }));
+      });
+      const envios = new Set(g.map(o => (o.delivered_at || "") + "|" + (o.delivery_photo_url || "")));
+      const enviosHtml = `<div class="cust-envio">` + filas.map(({ o, it }) => {
+        const nItems = getOrderItemsWithPhotos(o).length;
+        const rawNote = String(o.delivery_note || "");
         const urlMatch = rawNote.match(/https?:\/\/\S+/i);
         const trackUrl = urlMatch ? urlMatch[0] : "";
         const cleanNote = rawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/, "").replace(/^\s*·\s*/, "").trim();
-        const delDt = o0.delivered_at ? fmtDiaHoraBo(o0.delivered_at) : "";
-        const gUrl = o0.delivery_photo_url ? jsArg(o0.delivery_photo_url) : "";
-        const gTitle = jsArg(`Guía / Entrega · ${last.customer_name}`);
-        const gSub = jsArg(`${o0.delivery_method || "Entregado"}${delDt ? " · " + delDt : ""}`);
-        const wa = buildOrderWhatsAppUrl(os);
-        return `<div class="cust-envio">
-          <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Compró el ${os.map(o => fmtDiaBo(o.created_at)).filter((v, i, a) => a.indexOf(v) === i).join(", ")} · ${items.length} prenda(s) · ${bsMask(os.reduce((a, x) => a + (Number(x.total_bs) || 0), 0))}</div>
-          <div style="display:flex; flex-direction:column; gap:7px;">
-            ${items.map(it => `<div class="order-item-row">
-              ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" onclick="openOrderPhotoZoom('${jsArg(it.img_url)}', '${jsArg(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArg(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})" title="Toca para ampliar foto" />` : ""}
-              <div style="flex:1; min-width:0;"><div style="font-weight:800; font-size:13.5px;">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
-              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))}</div></div></div>`).join("")}
-          </div>
-          <div class="delivery-box">
+        const delDt = o.delivered_at ? fmtDiaHoraBo(o.delivered_at) : "";
+        const gSub = jsArgI(`${o.delivery_method || "Entregado"}${delDt ? " · " + delDt : ""}`);
+        const wa = buildOrderWhatsAppUrl([o]);
+        return `<details class="cust-item">
+          <summary class="order-item-row">
+            ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" />` : ""}
             <div style="flex:1; min-width:0;">
-              <div>✓ ${esc(o0.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
-              ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
-              ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
+              <div class="cg-title">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))} · compró ${fmtDiaBo(o.created_at)}</div>
             </div>
-            ${o0.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o0.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${gUrl}', '${gTitle}', '${gSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
+            <span class="cg-chev" aria-hidden="true">▾</span>
+          </summary>
+          <div class="cust-item-body">
+            ${it.img_url ? `<button type="button" class="btn btn-sm" onclick="openOrderPhotoZoom('${jsArgI(it.img_url)}', '${jsArgI(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArgI(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})">🔍 Ver foto de la prenda</button>` : ""}
+            <div class="delivery-box">
+              <div style="flex:1; min-width:0;">
+                <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
+                ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
+                ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
+              </div>
+              ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${jsArgI(o.delivery_photo_url)}', '${jsArgI(`Guía / Entrega · ${o.customer_name}`)}', '${gSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
+            </div>
+            ${nItems > 1 ? `<div style="font-size:12px; color:var(--ink-muted); font-weight:700;">Esta compra tiene ${nItems} prendas (${bsMask(esc(o.total_bs))}): el comprobante las incluye todas.</div>` : ""}
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-sm" onclick="undoDeliveryItem(${o.id}, ${Number(it.id) || 0})">↩ Volver a Por entregar</button>
+              ${wa ? `<a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;">${WA_LOGO}Enviar comprobante</a>` : ""}
+            </div>
           </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            ${os.map(o => `<button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar${os.length > 1 ? " · " + esc(fmtDiaBo(o.created_at)) : ""}</button>`).join("")}
-            ${wa ? `<a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;">${WA_LOGO}Enviar comprobante</a>` : ""}
-          </div>
-        </div>`;
-      }).join("");
+        </details>`;
+      }).join("") + `</div>`;
       return `<details class="cust-group">
         <summary>
           <div>
@@ -4414,6 +4428,42 @@
       } finally {
         btn.disabled = false;
         btn.textContent = "✓ Confirmar entrega";
+      }
+    }
+
+    /* Devuelve UNA prenda de un pedido entregado a «Por entregar». Si el pedido tiene más prendas, esa prenda pasa a un pedido nuevo (mismo cliente). */
+    async function undoDeliveryItem(orderId, productId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      const items = getOrderItemsWithPhotos(o);
+      if (items.length <= 1) return undoDeliveryCloud(orderId);
+      const it = items.find(x => Number(x.id) === Number(productId));
+      if (!it) return;
+      if (!await bigConfirm(`¿Devolver solo la prenda ${it.code} (${it.title}) a «Por entregar»?\n\nLas otras ${items.length - 1} prendas de esa compra siguen como entregadas.`)) return;
+      const resto = items.filter(x => Number(x.id) !== Number(productId));
+      const sum = list => list.map(x => `${x.code} · ${x.title} (Talla ${x.size} · Bs ${Number(x.price).toFixed(2)})`).join(" | ");
+      const tot = list => Math.round(list.reduce((a, x) => a + Number(x.price || 0), 0) * 100) / 100;
+      const nuevo = {
+        ref_code: "DEV-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
+        customer_name: o.customer_name, customer_phone: o.customer_phone, customer_city: o.customer_city,
+        product_ids: [Number(it.id)], items_summary: sum([it]), total_bs: tot([it]), status: "confirmado",
+        created_at: o.created_at, resolved_at: o.resolved_at, items_snapshot: [it]
+      };
+      let nuevoId = null;
+      try {
+        const ins = await sb.from("orders").insert(nuevo).select("id");
+        if (ins.error) throw ins.error;
+        nuevoId = ins.data && ins.data[0] && ins.data[0].id;
+        const up = await sb.from("orders").update({
+          product_ids: resto.map(x => Number(x.id)), items_snapshot: resto, items_summary: sum(resto), total_bs: tot(resto)
+        }).eq("id", o.id);
+        if (up.error) throw up.error;
+        orderStatusFilter = "por_entregar";
+        await loadOwnerData();
+        showToast(`Prenda ${it.code} devuelta a «Por entregar»`);
+      } catch (err) {
+        if (nuevoId) { try { await sb.from("orders").delete().eq("id", nuevoId); } catch (_) {} }
+        showToast("No se pudo devolver la prenda: " + (err.message || "revisa conexión"));
       }
     }
 
