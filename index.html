@@ -996,6 +996,13 @@
     #adminTabOrd .order-card .btn { min-height:48px; }
     #adminTabOrd .order-card .btn-ok, #adminTabOrd .order-card .btn-confirm { flex:1 1 100% !important; font-size:16px; min-height:54px; }
     #adminTabOrd .order-card .tabular { font-size:26px !important; }
+    .multi-add { display:flex; align-items:center; justify-content:center; width:calc(100% - 46px); min-height:52px; margin-bottom:8px; border-radius:12px; border:0; background:var(--surface-alt); color:var(--ink); box-shadow:var(--neu-out-sm); font-weight:800; font-size:17px; gap:10px; cursor:pointer; }
+    .multi-add b { font-size:26px; line-height:1; }
+    .multi-add.on { background:var(--confirm-fill); color:var(--confirm-ink); box-shadow:none; }
+    .admin-item.multi-on { outline:3px solid var(--confirm-fill); }
+    #multiBar { position:fixed; left:12px; right:12px; bottom:max(12px, env(safe-area-inset-bottom, 12px)); z-index:150; display:none; gap:10px; padding:10px; border-radius:20px; background:var(--surface); box-shadow:0 10px 26px var(--scrim-bg); }
+    #multiBar.open { display:flex; }
+    #multiBar .btn { min-height:56px; font-size:18px; font-weight:800; justify-content:center; }
     .ord-size { display:flex; gap:8px; align-items:center; }
     .ord-size button { min-width:46px; min-height:46px; border-radius:50%; font-weight:800; }
     .ord-size button.on { background:var(--struct); color:var(--struct-ink); box-shadow:none; }
@@ -1497,11 +1504,11 @@
   <div class="modal-backdrop" id="saleModal" role="dialog" aria-modal="true" onclick="if(event.target===this) closeSaleModal()">
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-        <h3 style="margin:0;">Confirmar venta real</h3>
+        <h3 style="margin:0;" id="saleModalTitle">Confirmar venta real</h3>
         <button class="btn btn-sm" onclick="closeSaleModal()">Cerrar</button>
       </div>
       <div id="saleProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
-      <div class="field"><label for="saleRealPrice">¿Cuánto cobraste realmente? (Bs)</label><input type="number" id="saleRealPrice" oninput="checkSaleFloorWarning()" /></div>
+      <div class="field"><label for="saleRealPrice" id="saleRealPriceLbl">¿Cuánto cobraste realmente? (Bs)</label><input type="number" id="saleRealPrice" oninput="checkSaleFloorWarning()" /></div>
       <div id="saleFloorWarn" class="eco-alert warn" hidden></div>
       <div class="field">
         <label>¿Cómo pagó el cliente?</label>
@@ -1530,8 +1537,13 @@
           <div id="saleDestHint" hidden style="font-size:11.5px; color:var(--danger); font-weight:700; margin-top:4px;">Elige un destino oficial de la lista.</div>
         </div>
       </div>
-      <button class="btn btn-primary" style="width:100%;" onclick="confirmRealSale()">Registrar venta y marcar Vendida</button>
+      <button class="btn btn-primary" id="saleGoBtn" style="width:100%;" onclick="confirmRealSale()">Registrar venta y marcar Vendida</button>
     </div>
+  </div>
+
+  <div id="multiBar" role="region" aria-label="Venta de varias prendas">
+    <button type="button" class="btn" style="flex:0 0 auto;" onclick="cancelMultiSale()">Cancelar</button>
+    <button type="button" class="btn btn-confirm" id="multiBarGo" style="flex:1;" onclick="openMultiSaleModal()" disabled>Elige prendas</button>
   </div>
 
   <!-- Modal Nuevo Fardo Correlativo (NN-MM-AA) -->
@@ -2090,6 +2102,8 @@
     try { favIds = (JSON.parse(localStorage.getItem("cdl_favs") || "[]") || []).map(Number).filter(Boolean); } catch (_) { favIds = []; }
     let clientTab = "tienda";
     const WA_LOGO = '<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>';
+    let multiSel = null;          // null = modo apagado; Set de ids = modo «Vender varias»
+    let activeSaleMulti = null;   // ids que se están vendiendo en la ventana
     let adminTab = "ord"; let adminAbiertoUnaVez = false;
     let hideAmounts = false;
     let activeSaleProductId = null;
@@ -5730,7 +5744,8 @@
           `;
         }
         return `
-        <div class="admin-item">
+        <div class="admin-item${multiSel && multiSel.has(p.id) ? " multi-on" : ""}">
+          ${p.status === "disponible" ? `<button type="button" class="multi-add${multiSel && multiSel.has(p.id) ? " on" : ""}" onclick="toggleMultiSel(${p.id}, this)" aria-label="Agregar para vender juntas">${multiSel && multiSel.has(p.id) ? "✓ Agregada para vender" : "<b>+</b> Agregar para vender"}</button>` : ""}
           <button type="button" class="admin-edit-pencil" onclick="openEditProdModal(${p.id})" title="Editar prenda y origen" aria-label="Editar ${esc(p.code)}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
@@ -5934,6 +5949,7 @@
 
     /* ================= ECONÓMICO / GANANCIAS ================= */
     function switchAdminTab(tab, opts = {}) {
+      if (multiSel && tab !== "inv") { multiSel = null; updateMultiBar(); }
       adminTab = tab;
       document.getElementById("adminTabInv").hidden = tab !== "inv";
       document.getElementById("adminTabOrd").hidden = tab !== "ord";
@@ -6227,6 +6243,10 @@
         return;
       }
       activeSaleProductId = id;
+      activeSaleMulti = null;
+      document.getElementById("saleModalTitle").textContent = "Confirmar venta real";
+      document.getElementById("saleRealPriceLbl").textContent = "¿Cuánto cobraste realmente? (Bs)";
+      document.getElementById("saleGoBtn").textContent = "Registrar venta y marcar Vendida";
       selectedPayMethod = "QR";
       const origTxt = getProductOriginLabel(p);
       document.getElementById("saleProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Etiqueta Bs ${p.price} · ${origTxt})`;
@@ -6276,7 +6296,121 @@
       warnEl.hidden = true;
     }
 
+
+    /* ===== Vender varias prendas a la misma persona ===== */
+    function toggleMultiSel(id, el) {
+      if (!multiSel) multiSel = new Set();
+      const on = !multiSel.has(id);
+      if (on) multiSel.add(id); else multiSel.delete(id);
+      if (el) {
+        el.classList.toggle("on", on);
+        el.innerHTML = on ? "✓ Agregada para vender" : "<b>+</b> Agregar para vender";
+        const item = el.closest(".admin-item"); if (item) item.classList.toggle("multi-on", on);
+      }
+      if (!multiSel.size) multiSel = null;
+      updateMultiBar();
+    }
+    function cancelMultiSale() { multiSel = null; renderAdmin(); updateMultiBar(); }
+    function multiSelProducts() { return Array.from(multiSel || []).map(id => products.find(x => x.id === id)).filter(p => p && p.status === "disponible"); }
+    function updateMultiBar() {
+      const bar = document.getElementById("multiBar"); if (!bar) return;
+      bar.classList.toggle("open", !!multiSel);
+      const go = document.getElementById("multiBarGo"); if (!go) return;
+      const list = multiSelProducts();
+      const total = list.reduce((s, p) => s + Number(p.price || 0), 0);
+      go.disabled = !list.length;
+      go.textContent = list.length ? `${list.length > 1 ? "Vender juntas" : "Vender"} (${list.length}) · Bs ${total}` : "Elige prendas";
+    }
+    function openMultiSaleModal() {
+      const list = multiSelProducts();
+      if (!list.length) { showToast("Elige al menos una prenda"); return; }
+      activeSaleMulti = list.map(p => p.id);
+      activeSaleProductId = null;
+      selectedPayMethod = "QR";
+      const total = list.reduce((s, p) => s + Number(p.price || 0), 0);
+      document.getElementById("saleModalTitle").textContent = `Confirmar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
+      document.getElementById("saleProdInfo").innerHTML = list.map(p => `${esc(p.code)} · ${esc(p.title)} (Talla ${esc(p.size)} · Bs ${esc(p.price)})`).join("<br>");
+      document.getElementById("saleRealPriceLbl").textContent = "Total acordado (Bs) — se reparte entre las prendas";
+      document.getElementById("saleRealPrice").value = total;
+      document.getElementById("saleFloorWarn").hidden = true;
+      document.getElementById("saleGoBtn").textContent = `Registrar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
+      document.getElementById("payMethodQr").classList.add("active");
+      document.getElementById("payMethodCash").classList.remove("active");
+      selectSaleDelivery("por_entregar");
+      ["saleCustName", "saleCustPhone", "saleCustCity"].forEach(fid => { const el = document.getElementById(fid); if (el) el.value = ""; });
+      const h = document.getElementById("saleDestHint"); if (h) h.hidden = true;
+      document.getElementById("saleModal").classList.add("open");
+    }
+    async function confirmMultiSale() {
+      const items = activeSaleMulti.map(id => products.find(x => x.id === id)).filter(Boolean);
+      const notFree = items.filter(p => p.status !== "disponible");
+      if (notFree.length) {
+        showToast(`${notFree.map(p => p.code).join(", ")} ya no está disponible. Quítala de la selección.`);
+        closeSaleModal(); multiSel && notFree.forEach(p => multiSel.delete(p.id)); await loadOwnerData(); updateMultiBar(); return;
+      }
+      const custName = (document.getElementById("saleCustName")?.value || "").trim();
+      const custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
+      const custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
+      if (!custName) { showToast("Escribe el nombre y apellido del comprador"); return; }
+      if (custPhone.length < 7) { showToast("Escribe un celular / WhatsApp válido"); return; }
+      if (!custCity) { const h = document.getElementById("saleDestHint"); if (h) h.hidden = false; showToast("Elige un destino oficial de la lista"); return; }
+      const goBtn = document.getElementById("saleGoBtn");
+      if (goBtn.dataset.busy === "1") return;
+      goBtn.dataset.busy = "1"; goBtn.disabled = true;
+      // Reparto del total entre las prendas (proporcional al precio de etiqueta)
+      const tags = items.map(p => Number(p.price || 0));
+      const sumTag = tags.reduce((a, b) => a + b, 0);
+      const raw = String(document.getElementById("saleRealPrice").value).trim();
+      const total = raw === "" || isNaN(Number(raw)) ? sumTag : Math.max(0, Number(raw));
+      const r2 = v => Math.round(v * 100) / 100;
+      const prices = tags.map(t => r2(sumTag > 0 ? t * total / sumTag : total / items.length));
+      prices[prices.length - 1] = r2(total - prices.slice(0, -1).reduce((a, b) => a + b, 0));
+      const ids = items.map(p => p.id);
+      const activeBale = getActiveBale();
+      let locked = [], saleIds = [];
+      const rollback = async () => {
+        try { if (saleIds.length) await sb.from("sales").delete().in("id", saleIds); } catch (_) {}
+        try { if (locked.length) await sb.from("products").update({ status: "disponible" }).in("id", locked); } catch (_) {}
+      };
+      try {
+        const up = dbCheck(await sb.from("products").update({ status: "vendida" }).in("id", ids).eq("status", "disponible").select("id"), "registrando venta");
+        locked = (up.data || []).map(r => r.id);
+        if (locked.length !== ids.length) {
+          await rollback();
+          showToast("Alguna prenda cambió de estado mientras vendías. No se registró nada: revisa y vuelve a intentar.");
+          closeSaleModal(); await loadOwnerData(); return;
+        }
+        const rows = items.map((p, i) => {
+          const isOc = p.source_type === "ocasion";
+          return { product_id: p.id, bale_id: isOc ? null : (p.bale_id || (activeBale && activeBale.is_active ? activeBale.id : null)), source_type: isOc ? "ocasion" : "fardo", unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0, section: p.section || "Casual", category: p.category, sold_price: prices[i], pay_method: selectedPayMethod };
+        });
+        const ins = await sb.from("sales").insert(rows).select("id");
+        if (ins.error) { await rollback(); dbCheck(ins, "guardando las ventas"); }
+        saleIds = (ins.data || []).map(r => r.id);
+        const nowIso = new Date().toISOString();
+        const isDelivered = saleDeliveryMode === "entregado";
+        const ordPayload = {
+          ref_code: "VENTA-" + Math.random().toString(36).slice(2, 8).toUpperCase(),
+          customer_name: custName, customer_phone: custPhone, customer_city: custCity,
+          product_ids: ids,
+          items_summary: items.map((p, i) => `${p.code} · ${p.title} (Talla ${p.size} · Bs ${prices[i].toFixed(2)})`).join(" | "),
+          total_bs: total, status: "confirmado", created_at: nowIso, resolved_at: nowIso,
+          items_snapshot: items.map((p, i) => ({ id: p.id, code: p.code, size: p.size, price: prices[i], title: p.title, img_url: p.img_url || null }))
+        };
+        if (isDelivered) { ordPayload.delivered_at = nowIso; ordPayload.delivery_method = "Recoge en persona"; }
+        const oIns = await sb.from("orders").insert(ordPayload);
+        if (oIns.error) { await rollback(); await loadOwnerData(); dbCheck(oIns, "registrando el pedido del comprador"); }
+      } catch (_) { goBtn.dataset.busy = ""; goBtn.disabled = false; return; }
+      goBtn.dataset.busy = ""; goBtn.disabled = false;
+      closeSaleModal();
+      activeSaleMulti = null; multiSel = null;
+      await loadOwnerData(); updateMultiBar();
+      showToast(`${items.length} prendas vendidas a ${custName}: quedaron en «${isDeliveredLabel()}»`);
+    }
+    function isDeliveredLabel() { return saleDeliveryMode === "entregado" ? "Entregados" : "Por entregar"; }
+
     async function confirmRealSale() {
+      if (activeSaleMulti) return confirmMultiSale();
       const p = products.find(x => x.id === activeSaleProductId);
       if (!p) return;
       const rawPrice = String(document.getElementById("saleRealPrice").value).trim();
