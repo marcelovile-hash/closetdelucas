@@ -1570,9 +1570,23 @@
           <button type="button" class="chip" id="saleDelivDone" onclick="selectSaleDelivery('entregado')">🤝 Ya la entregué</button>
         </div>
       </div>
+      <div class="field" id="saleEvidWrap" hidden>
+        <label>Foto de evidencia de la entrega * (obligatoria)</label>
+        <input type="file" id="saleEvidCamera" accept="image/*" capture="environment" hidden onchange="onSaleEvidPicked(event)" />
+        <input type="file" id="saleEvidGallery" accept="image/*" hidden onchange="onSaleEvidPicked(event)" />
+        <div id="saleEvidZone" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;">
+          <label class="upload-zone" for="saleEvidCamera" style="margin-bottom:0; padding:14px 8px;"><div style="font-weight:800;">📷 Cámara</div></label>
+          <label class="upload-zone" for="saleEvidGallery" style="margin-bottom:0; padding:14px 8px;"><div style="font-weight:800;">🖼️ Galería</div></label>
+        </div>
+        <div id="saleEvidPreview" class="guide-preview-wrap" hidden>
+          <img id="saleEvidImg" alt="Vista previa" />
+          <div style="flex:1; min-width:0; font-size:12.5px; font-weight:700;">Foto lista</div>
+          <button type="button" class="btn btn-sm" onclick="clearSaleEvid()">Cambiar</button>
+        </div>
+      </div>
       <div style="margin:10px 0 12px; padding:10px 12px; border-radius:12px; box-shadow:var(--neu-in);">
         <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted); margin-bottom:8px;">Datos del comprador (obligatorios)</div>
-        <div class="field"><label for="saleCustName">Nombre y apellido</label><input type="text" id="saleCustName" placeholder="Ej. Pedro Rifarsche" /></div>
+        <div class="field"><label for="saleCustName">Nombre y apellido</label><input type="text" id="saleCustName" placeholder="Ej. Pedro Rifarsche" autocomplete="off" autocapitalize="words" oninput="liveName(this)" onblur="this.value = titleCaseWords(cleanSpaces(this.value))" /></div>
         <div class="field"><label for="saleCustPhone">Celular / WhatsApp</label><input type="tel" id="saleCustPhone" placeholder="Ej. 69031099" /></div>
         <div class="field" style="margin-bottom:0;">
           <label for="saleCustCity">Ciudad / Destino en Bolivia</label>
@@ -2003,7 +2017,7 @@
           <button type="button" class="btn on" id="recSame" onclick="pickReceiver(false)">El mismo cliente</button>
           <button type="button" class="btn" id="recOther" onclick="pickReceiver(true)">Otra persona</button>
         </div>
-        <input type="text" id="deliverReceiver" placeholder="Nombre de quien recibe" hidden oninput="syncDeliverConfirmBtn()" />
+        <input type="text" id="deliverReceiver" placeholder="Nombre de quien recibe" hidden autocapitalize="words" oninput="liveName(this); syncDeliverConfirmBtn()" onblur="this.value = titleCaseWords(cleanSpaces(this.value))" />
       </div>
 
       <div class="field">
@@ -6514,6 +6528,7 @@
       document.getElementById("payMethodQr").classList.add("active");
       document.getElementById("payMethodCash").classList.remove("active");
       checkSaleFloorWarning();
+      clearSaleEvid();
       selectSaleDelivery("por_entregar");
       ["saleCustName", "saleCustPhone", "saleCustCity"].forEach(fid => {
         const el = document.getElementById(fid);
@@ -6523,9 +6538,34 @@
       if (saleHint) saleHint.hidden = true;
       document.getElementById("saleModal").classList.add("open");
     }
+    let saleEvidFile = null, saleEvidUrl = "";
+    function onSaleEvidPicked(e) {
+      const f = (e.target.files || [])[0]; e.target.value = "";
+      if (!f) return;
+      if (f.type && !f.type.startsWith("image/")) { showToast("Elige una foto (JPG o PNG)"); return; }
+      if (saleEvidUrl) { try { URL.revokeObjectURL(saleEvidUrl); } catch (_) {} }
+      saleEvidFile = f; saleEvidUrl = URL.createObjectURL(f);
+      document.getElementById("saleEvidImg").src = saleEvidUrl;
+      document.getElementById("saleEvidPreview").hidden = false;
+      document.getElementById("saleEvidZone").hidden = true;
+    }
+    function clearSaleEvid() {
+      if (saleEvidUrl) { try { URL.revokeObjectURL(saleEvidUrl); } catch (_) {} }
+      saleEvidFile = null; saleEvidUrl = "";
+      const img = document.getElementById("saleEvidImg"); if (img) img.removeAttribute("src");
+      const pv = document.getElementById("saleEvidPreview"); if (pv) pv.hidden = true;
+      const z = document.getElementById("saleEvidZone"); if (z) z.hidden = false;
+    }
+    /* Sube la foto de evidencia (solo si la venta se marcó «Ya la entregué»). Devuelve la URL o null si falla. */
+    async function uploadSaleEvidence() {
+      try { return await uploadToStorage(saleEvidFile, "guides"); }
+      catch (err) { showToast("No se pudo subir la foto: " + (err.message || "revisa conexión")); return null; }
+    }
     let saleDeliveryMode = "por_entregar";
     function selectSaleDelivery(mode) {
       saleDeliveryMode = mode === "entregado" ? "entregado" : "por_entregar";
+      const ew = document.getElementById("saleEvidWrap"); if (ew) ew.hidden = saleDeliveryMode !== "entregado";
+      if (saleDeliveryMode !== "entregado") clearSaleEvid();
       document.getElementById("saleDelivPending")?.classList.toggle("active", saleDeliveryMode === "por_entregar");
       document.getElementById("saleDelivDone")?.classList.toggle("active", saleDeliveryMode === "entregado");
     }
@@ -6645,6 +6685,7 @@
       document.getElementById("saleGoBtn").textContent = `Registrar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
       document.getElementById("payMethodQr").classList.add("active");
       document.getElementById("payMethodCash").classList.remove("active");
+      clearSaleEvid();
       selectSaleDelivery("por_entregar");
       ["saleCustName", "saleCustPhone", "saleCustCity"].forEach(fid => { const el = document.getElementById(fid); if (el) el.value = ""; });
       const h = document.getElementById("saleDestHint"); if (h) h.hidden = true;
@@ -6657,15 +6698,18 @@
         showToast(`${notFree.map(p => p.code).join(", ")} ya no está disponible. Quítala de la selección.`);
         closeSaleModal(); multiSel && notFree.forEach(p => multiSel.delete(p.id)); await loadOwnerData(); updateMultiBar(); return;
       }
-      const custName = (document.getElementById("saleCustName")?.value || "").trim();
+      const custName = titleCaseWords(cleanSpaces(document.getElementById("saleCustName")?.value || ""));
       const custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
       const custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
       if (!custName) { showToast("Escribe el nombre y apellido del comprador"); return; }
       if (custPhone.length < 7) { showToast("Escribe un celular / WhatsApp válido"); return; }
       if (!custCity) { const h = document.getElementById("saleDestHint"); if (h) h.hidden = false; showToast("Elige un destino oficial de la lista"); return; }
+      if (saleDeliveryMode === "entregado" && !saleEvidFile) { showToast("Agrega la foto de evidencia de la entrega"); document.getElementById("saleEvidWrap")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
       const goBtn = document.getElementById("saleGoBtn");
       if (goBtn.dataset.busy === "1") return;
       goBtn.dataset.busy = "1"; goBtn.disabled = true;
+      let evidUrl = null;
+      if (saleDeliveryMode === "entregado") { evidUrl = await uploadSaleEvidence(); if (!evidUrl) { goBtn.dataset.busy = ""; goBtn.disabled = false; return; } }
       // Reparto del total entre las prendas (proporcional al precio de etiqueta)
       const r2 = v => Math.round(v * 100) / 100;
       const prices = items.map(p => { const inp = multiPriceInputs().find(i => Number(i.dataset.pid) === p.id); return r2(inp ? multiPriceOf(inp) : Number(p.price || 0)); });
@@ -6702,7 +6746,7 @@
           total_bs: total, status: "confirmado", created_at: nowIso, resolved_at: nowIso,
           items_snapshot: items.map((p, i) => ({ id: p.id, code: p.code, size: p.size, price: prices[i], title: p.title, img_url: p.img_url || null }))
         };
-        if (isDelivered) { ordPayload.delivered_at = nowIso; ordPayload.delivery_method = "Recoge en persona"; }
+        if (isDelivered) { ordPayload.delivered_at = nowIso; ordPayload.delivery_method = "Recoge en persona"; ordPayload.delivery_photo_url = evidUrl; }
         const oIns = await sb.from("orders").insert(ordPayload);
         if (oIns.error) { await rollback(); await loadOwnerData(); dbCheck(oIns, "registrando el pedido del comprador"); }
       } catch (_) { goBtn.dataset.busy = ""; goBtn.disabled = false; return; }
@@ -6720,7 +6764,7 @@
       if (!p) return;
       const rawPrice = String(document.getElementById("saleRealPrice").value).trim();
       const realPrice = rawPrice === "" || isNaN(Number(rawPrice)) ? Number(p.price) : Math.max(0, Number(rawPrice));   // permite registrar una venta a Bs 0 (regalo)
-      const custName = (document.getElementById("saleCustName")?.value || "").trim();
+      const custName = titleCaseWords(cleanSpaces(document.getElementById("saleCustName")?.value || ""));
       const custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
       const custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
       if (!custName) { showToast("Escribe el nombre y apellido del comprador"); return; }
@@ -6731,6 +6775,9 @@
         showToast("Elige un destino oficial de la lista");
         return;
       }
+      if (saleDeliveryMode === "entregado" && !saleEvidFile) { showToast("Agrega la foto de evidencia de la entrega"); document.getElementById("saleEvidWrap")?.scrollIntoView({ block: "center", behavior: "smooth" }); return; }
+      let evidUrl = null;
+      if (saleDeliveryMode === "entregado") { evidUrl = await uploadSaleEvidence(); if (!evidUrl) return; }
       const isOc = p.source_type === "ocasion";
       const activeBale = getActiveBale();
       let saleRowId = null;
@@ -6785,6 +6832,7 @@
         if (isDelivered) {
           ordPayload.delivered_at = nowIso;
           ordPayload.delivery_method = "Recoge en persona";
+          ordPayload.delivery_photo_url = evidUrl;
         }
         const oIns = await sb.from("orders").insert(ordPayload);
         if (oIns.error) {
