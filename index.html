@@ -1717,17 +1717,21 @@
 
       <div class="field">
         <label id="guideLabel">Foto del paquete entregado * (obligatoria)</label>
-        <input type="file" id="guideCameraInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
+        <input type="file" id="guideCameraInput" accept="image/*" capture="environment" hidden onchange="onGuideFilePicked(event)" />
         <input type="file" id="guideGalleryInput" accept="image/*" hidden onchange="onGuideFilePicked(event)" />
-        <label class="upload-zone" for="guideCameraInput" id="guideDropZone" style="margin-bottom:0;">
-          <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
-          </svg>
-          <div style="font-weight:800; margin-top:4px;" id="guideDropTitle">+ Tomar foto de evidencia</div>
-          <p id="guideDropSub">Abre la cámara para fotografiar la entrega</p>
-        </label>
-        <div id="guideGalleryLinkWrap" style="text-align:center; margin-top:6px;" hidden>
-          <label for="guideGalleryInput" style="display:inline; font-size:12px; font-weight:700; color:var(--accent); text-decoration:underline; cursor:pointer; margin:0;">¿Ya sacaste la foto o captura? Elegir de la galería</label>
+        <div id="guideDropZone" style="display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px;">
+          <label class="upload-zone" for="guideCameraInput" style="margin-bottom:0; padding:18px 8px;">
+            <svg class="icon" style="width:30px;height:30px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>
+            </svg>
+            <div style="font-weight:800; margin-top:4px;">Cámara</div>
+          </label>
+          <label class="upload-zone" for="guideGalleryInput" style="margin-bottom:0; padding:18px 8px;">
+            <svg class="icon" style="width:30px;height:30px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>
+            </svg>
+            <div style="font-weight:800; margin-top:4px;">Galería</div>
+          </label>
         </div>
         <div id="guidePreviewWrap" class="guide-preview-wrap" hidden>
           <img id="guidePreviewImg" alt="Vista previa" />
@@ -3449,38 +3453,22 @@
       const noteLbl = document.getElementById("deliverNoteLabel");
       const trackWrap = document.getElementById("deliverTrackingWrap");
       const gLbl = document.getElementById("guideLabel");
-      const gTitle = document.getElementById("guideDropTitle");
-      const gSub = document.getElementById("guideDropSub");
-      const gInp = document.getElementById("guideCameraInput");
       const noteField = inp ? inp.closest(".field") : null;
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const galWrap = document.getElementById("guideGalleryLinkWrap");
       if (trackWrap) trackWrap.hidden = selectedDeliveryMethod !== "Envío por Yango";
-      if (gInp) {
-        if (isAndroid) gInp.setAttribute("capture", "environment");
-        else gInp.removeAttribute("capture");
-      }
-      if (galWrap) galWrap.hidden = !isAndroid || !!pendingGuideFile;
       if (selectedDeliveryMethod === "Envío por flota") {
         if (noteField) noteField.hidden = true;
         if (inp) inp.value = "";
         if (gLbl) gLbl.textContent = "Foto de la guía impresa * (obligatoria)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto de la guía impresa";
-        if (gSub) gSub.textContent = isAndroid ? "Abre la cámara directo para fotografiar la guía" : "Toma foto o elige de tu fototeca";
       } else if (selectedDeliveryMethod === "Envío por Yango") {
         if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
         if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
         if (gLbl) gLbl.textContent = "Foto entregando a la moto Yango * (obligatoria)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto de entrega a Yango";
-        if (gSub) gSub.textContent = isAndroid ? "Abre la cámara directo para fotografiar el paquete en la moto" : "Toma foto o elige captura de tu fototeca";
       } else {
         if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
         if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
         if (gLbl) gLbl.textContent = "Foto del paquete entregado * (obligatoria)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto del paquete entregado";
-        if (gSub) gSub.textContent = isAndroid ? "Abre la cámara directo para fotografiar la entrega" : "Toma foto o elige de tu fototeca";
       }
     }
 
@@ -3583,8 +3571,6 @@
       document.getElementById("guidePreviewImg").src = pendingGuidePreviewUrl;
       document.getElementById("guidePreviewWrap").hidden = false;
       document.getElementById("guideDropZone").hidden = true;
-      const galWrap = document.getElementById("guideGalleryLinkWrap");
-      if (galWrap) galWrap.hidden = true;
       syncDeliverConfirmBtn();
     }
 
@@ -3598,8 +3584,6 @@
       const drop = document.getElementById("guideDropZone");
       if (wrap) wrap.hidden = true;
       if (drop) drop.hidden = false;
-      const galWrap = document.getElementById("guideGalleryLinkWrap");
-      if (galWrap) galWrap.hidden = !/Android/i.test(navigator.userAgent);
       syncDeliverConfirmBtn();
     }
 
