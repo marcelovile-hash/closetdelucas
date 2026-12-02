@@ -1361,7 +1361,8 @@
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
             <div class="field" style="margin-bottom:0;">
               <label for="chkCustName">Nombre y apellido *</label>
-              <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" oninput="updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
+              <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" autocomplete="name" autocapitalize="words" oninput="liveName(this); updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
+              <div id="chkNameHint" style="font-size:12.5px; font-weight:700; color:var(--warn); margin-top:4px;" hidden>Escribe tu nombre y tu apellido.</div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <div class="field" style="margin-bottom:0;">
@@ -2263,6 +2264,17 @@
       }).join(" ");
     }
     function normName(v) { return titleCaseWords(v); }
+    /* Nombre completo: al menos 2 palabras de 2 letras o más (nombre y apellido) */
+    function isFullName(v) {
+      const w = cleanSpaces(v).split(" ").filter(x => x.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ]/g, "").length >= 2);
+      return w.length >= 2;
+    }
+    /* Mientras escribe: cada palabra con inicial mayúscula y el resto en minúscula, sin mover el cursor */
+    function liveName(el) {
+      const pos = el.selectionStart;
+      const out = String(el.value).replace(/\s{2,}/g, " ").replace(/[^\s]+/g, w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase());
+      if (out !== el.value) { el.value = out; try { el.setSelectionRange(pos, pos); } catch (_) {} }
+    }
     function normCity(v) {
       const t = cleanSpaces(v);
       if (!t) return "";
@@ -3435,7 +3447,10 @@
     }
     function updateCheckoutConsentState() {
       saveCustDraft();
-      const nameOk = (document.getElementById("chkCustName").value || "").trim().length >= 2;
+      const nameVal = document.getElementById("chkCustName").value || "";
+      const nameOk = isFullName(nameVal);
+      const nameHint = document.getElementById("chkNameHint");
+      if (nameHint) nameHint.hidden = nameOk || nameVal.trim().length < 2;
       const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
       const phoneOk = phoneDigits.length >= 7;
       const cityOk = !!getCheckoutCityValue();
