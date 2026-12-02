@@ -2050,8 +2050,11 @@
   <div class="toast" id="toast" role="status" aria-live="polite"><span id="toastText"></span><a id="toastAction" class="toast-action" hidden target="_blank" rel="noopener"></a></div>
 
   <script>
-    const SUPABASE_URL = "https://mqgzvrzopvdlvswevvfm.supabase.co";
-    const SUPABASE_ANON_KEY = "sb_publishable_ABHAmlcRdaeD22gklL0b_g_ur2ZbNIt";
+    // El sitio de PRUEBA (dev) usa una base aparte: nada de lo que se pruebe aquí toca la tienda real.
+    // Si este archivo llega a producción, el nombre del sitio no coincide y se usa la base real.
+    const ES_SITIO_PRUEBA = /(^|\.)dev\.closetdelucas\.pages\.dev$/.test(location.hostname) || (location.hostname === "localhost" && location.port === "8767");
+    const SUPABASE_URL = ES_SITIO_PRUEBA ? "https://rindtvaucljwpjpukern.supabase.co" : "https://mqgzvrzopvdlvswevvfm.supabase.co";
+    const SUPABASE_ANON_KEY = ES_SITIO_PRUEBA ? "sb_publishable_A25G7NUUqEuFiS_EbW2o-w_9MhLcd9k" : "sb_publishable_ABHAmlcRdaeD22gklL0b_g_ur2ZbNIt";
     const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     let storeConfig = {
