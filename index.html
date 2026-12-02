@@ -6369,10 +6369,16 @@
       const raw = String(inp.value).trim();
       return raw === "" || isNaN(Number(raw)) ? Number(p ? p.price : 0) : Math.max(0, Number(raw));
     }
+    function multiPriceFocus(inp) { inp.dataset.prev = inp.value; inp.value = ""; updateMultiTotal(); }
+    function multiPriceBlur(inp) { if (String(inp.value).trim() === "") inp.value = inp.dataset.prev || ""; updateMultiTotal(); }
     function applyAllPrice() {
       const v = String(document.getElementById("saleAllPrice").value).trim();
-      if (v === "" || isNaN(Number(v))) return;
-      multiPriceInputs().forEach(i => { i.value = Math.max(0, Number(v)); });
+      if (v === "" || isNaN(Number(v))) {
+        // Campo vacío: cada prenda vuelve a su precio original (etiqueta)
+        multiPriceInputs().forEach(i => { const p = products.find(x => x.id === Number(i.dataset.pid)); i.value = p ? p.price : ""; });
+      } else {
+        multiPriceInputs().forEach(i => { i.value = Math.max(0, Number(v)); });
+      }
       updateMultiTotal();
     }
     function updateMultiTotal() {
@@ -6407,7 +6413,7 @@
       document.getElementById("saleSingleWrap").hidden = true;
       document.getElementById("saleMultiBox").hidden = false;
       document.getElementById("saleAllPrice").value = "";
-      document.getElementById("saleMultiList").innerHTML = list.map(p => `<div class="sale-multi-row"><div class="nm">${esc(p.code)} · ${esc(p.title)}<small>Talla ${esc(p.size)} · Etiqueta Bs ${esc(p.price)}</small></div><input type="number" inputmode="decimal" min="0" data-pid="${p.id}" value="${esc(p.price)}" oninput="updateMultiTotal()" aria-label="Precio de ${esc(p.code)}" /></div>`).join("");
+      document.getElementById("saleMultiList").innerHTML = list.map(p => `<div class="sale-multi-row"><div class="nm">${esc(p.code)} · ${esc(p.title)}<small>Talla ${esc(p.size)} · Etiqueta Bs ${esc(p.price)}</small></div><input type="number" inputmode="decimal" min="0" data-pid="${p.id}" value="${esc(p.price)}" oninput="updateMultiTotal()" onfocus="multiPriceFocus(this)" onblur="multiPriceBlur(this)" placeholder="${esc(p.price)}" aria-label="Precio de ${esc(p.code)}" /></div>`).join("");
       updateMultiTotal();
       document.getElementById("saleFloorWarn").hidden = true;
       document.getElementById("saleGoBtn").textContent = `Registrar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
