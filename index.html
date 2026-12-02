@@ -581,6 +581,10 @@
     .cust-envio { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
     #adminTabOrd .cust-group { zoom:1.22; }
     #adminTabOrd.ord-xl .cust-group { zoom:1.45; }
+    .cust-group .cg-list > summary { cursor: pointer; font-size: 12.5px; font-weight: 800; color: var(--accent-text, var(--accent)); margin-top: 10px; list-style: none; }
+    .cust-group .cg-list > summary::-webkit-details-marker { display: none; }
+    .cust-group .cg-list .order-card { margin-top: 10px; margin-bottom: 0; box-shadow: none; }
+    #adminTabOrd .cust-group .order-card, #adminTabOrd.ord-xl .cust-group .order-card { zoom: 1; }
     .order-card.highlight {
       border: 2px solid var(--accent);
       box-shadow: 0 0 0 4px var(--accent-glow);
@@ -4040,7 +4044,42 @@
           </div>
         `;
       }).join("");
-      listEl.innerHTML = buscandoNota + routeBannerHtml + batchBoxesHtml + filtered.map(o => renderSingleOrderCardHtml(o)).join("");
+      const agrupar = !q && (orderStatusFilter === "por_entregar" || orderStatusFilter === "reservado");
+      listEl.innerHTML = buscandoNota + routeBannerHtml + (agrupar ? "" : batchBoxesHtml) + (agrupar ? groupedBucketHtml(filtered, orderStatusFilter) : filtered.map(o => renderSingleOrderCardHtml(o)).join(""));
+    }
+
+    /* Por entregar y Reservas: junta por persona (celular + destino). Con 1 sola compra queda la tarjeta de siempre. */
+    function groupedBucketHtml(list, bucket) {
+      const map = new Map();
+      list.forEach(o => { const k = getCustomerGroupKey(o) || ("o" + o.id); if (!map.has(k)) map.set(k, []); map.get(k).push(o); });
+      return Array.from(map.values()).map(g => {
+        if (g.length < 2) return renderSingleOrderCardHtml(g[0]);
+        const porCompra = [...g].sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
+        const last = porCompra[porCompra.length - 1];
+        const totalBs = g.reduce((a, x) => a + (Number(x.total_bs) || 0), 0);
+        const nPren = g.reduce((a, x) => a + Math.max(1, getOrderItemsWithPhotos(x).length), 0);
+        const f1 = fmtDiaBo(porCompra[0].created_at), f2 = fmtDiaBo(last.created_at);
+        const idsCsv = g.map(x => Number(x.id)).join(",");
+        const abre = g.some(x => highlightOrderId === Number(x.id));
+        const tag = bucket === "reservado" ? ["st-reservado", "📌 Reservado"] : ["st-por_entregar", "📦 Por entregar"];
+        const hasta = bucket === "reservado" ? g.map(x => x.reserva_hasta).filter(Boolean).sort()[0] : "";
+        return `<div class="cust-group">
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; flex-wrap:wrap;">
+            <div>${groupNamesHtml(g).replace(/^👤 /, '<strong style="font-size:15.5px;">👤</strong> ')}
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} compra(s) · ${f1 === f2 ? f1 : f1 + " → " + f2}</div>
+              ${hasta ? `<div class="reserva-vence">⏳ Reservado hasta el ${esc(fmtFechaBo(hasta))} · ${esc(reservaDiasTxt(hasta))}</div>` : ""}
+            </div>
+            <div style="text-align:right;">
+              <span class="order-status-tag ${tag[0]}">${tag[1]}</span>
+              <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(totalBs))}</div>
+              <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted);">${nPren} prenda(s)</div>
+            </div>
+          </div>
+          ${bucket === "por_entregar" ? `<button type="button" class="btn btn-sm btn-primary" style="margin-top:10px; width:100%;" onclick="openDeliverBatchModal([${idsCsv}])">📦 Entregar los ${g.length} juntos</button>` : ""}
+          <details class="cg-list" ${abre ? "open" : ""}><summary>▾ Ver las ${g.length} compras</summary>${porCompra.map(renderSingleOrderCardHtml).join("")}</details>
+        </div>`;
+      }).join("");
     }
 
     function renderSingleOrderCardHtml(o) {
