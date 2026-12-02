@@ -1484,7 +1484,7 @@
       <div class="zoom-viewport" id="zoomViewport"><img id="zoomImg" src="" alt="Vista ampliada" /></div>
       <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:8px;" hidden></div>
       <div id="zoomHint" class="zoom-hint">Pellizca con 2 dedos o toca dos veces para acercar</div>
-      <div style="display:flex; gap:8px;">
+      <div id="zoomActions" style="display:flex; gap:8px;">
         <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir link</button>
         <button class="btn btn-primary" id="zoomBuyBtn" style="flex:1.4;" onclick="buyFromZoom()">La quiero</button>
       </div>
@@ -3207,7 +3207,7 @@
       bagList.style.display = "block";
       bagList.innerHTML = items.map(p => `
         <div class="bag-item-row">
-          <img src="${esc(p.img_url)}" alt="Ampliar foto" onclick="openZoomModal(${p.id})" />
+          <img src="${esc(p.img_url)}" alt="Ampliar foto" onclick="openZoomModal(${p.id}, true)" />
           <div style="flex:1; min-width:0;">
             <div class="bag-tipo">${esc(p.category || "")}</div>
             <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
@@ -4529,7 +4529,7 @@
         bagList.style.display = "block";
         bagList.innerHTML = items.map(p => `
           <div class="bag-item-row">
-            <img src="${esc(p.img_url || "")}" alt="Ampliar foto" onclick="openZoomModal(${Number(p.id)})" />
+            <img src="${esc(p.img_url || "")}" alt="Ampliar foto" onclick="openZoomModal(${Number(p.id)}, true)" />
             <div style="flex:1; min-width:0;">
               <div class="bag-tipo">${esc(p.category || "")}</div>
               <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
@@ -4842,7 +4842,7 @@
       document.getElementById("zoomImg").src = src;
       resetZoom();
     }
-    function openZoomModal(id) {
+    function openZoomModal(id, desdeCarrito) {
       const p = products.find(x => x.id === id);
       if (!p) return;
       activeZoomProduct = p;
@@ -4867,6 +4867,7 @@
       const inBag = bagIds.includes(p.id);
       buyBtn.disabled = p.status === "vendida";
       buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
+      document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
       resetZoom();
       document.getElementById("zoomModal").classList.add("open");
     }
