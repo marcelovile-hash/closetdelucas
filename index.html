@@ -521,7 +521,8 @@
     .bag-bar-info { font-size: 13.5px; font-weight: 700; }
     .bag-bar-info strong { color: var(--bag-highlight); font-family: var(--font-head); }
     .bag-item-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px; box-shadow: var(--neu-in); margin-bottom: 8px; }
-    .bag-item-row img { width: 42px; height: 42px; border-radius: 7px; object-fit: cover; }
+    .bag-item-row img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; cursor: zoom-in; flex: none; }
+    .bag-item-row .bag-tipo { display:inline-block; font-size:11.5px; font-weight:900; letter-spacing:.04em; text-transform:uppercase; color:var(--ink); border:2px solid var(--ink); border-radius:6px; padding:1px 7px; margin-bottom:3px; }
 
     .mobile-dock { display: none; }
 
@@ -3206,8 +3207,9 @@
       bagList.style.display = "block";
       bagList.innerHTML = items.map(p => `
         <div class="bag-item-row">
-          <img src="${esc(p.img_url)}" alt="" />
+          <img src="${esc(p.img_url)}" alt="Ampliar foto" onclick="openZoomModal(${p.id})" />
           <div style="flex:1; min-width:0;">
+            <div class="bag-tipo">${esc(p.category || "")}</div>
             <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
             <div style="font-size:12px; color:var(--ink-muted);">Talla ${esc(p.size)} · Bs ${p.price}</div>
           </div>
@@ -4527,8 +4529,9 @@
         bagList.style.display = "block";
         bagList.innerHTML = items.map(p => `
           <div class="bag-item-row">
-            <img src="${esc(p.img_url || "")}" alt="" />
+            <img src="${esc(p.img_url || "")}" alt="Ampliar foto" onclick="openZoomModal(${Number(p.id)})" />
             <div style="flex:1; min-width:0;">
+              <div class="bag-tipo">${esc(p.category || "")}</div>
               <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
               <div style="font-size:12px; color:var(--ink-muted);">Talla ${esc(p.size)} · Bs ${esc(p.price)}</div>
             </div>
@@ -4646,7 +4649,7 @@
         orderNotSaved,
         createdAt: Date.now(),
         items: selectedItems.map(p => ({
-          id: p.id, code: p.code, title: p.title, size: p.size, price: p.price, img_url: p.img_url
+          id: p.id, code: p.code, category: p.category, title: p.title, size: p.size, price: p.price, img_url: p.img_url
         }))
       };
       try { sessionStorage.setItem("cdl_active_qr_order", JSON.stringify(snap)); } catch (_) {}
