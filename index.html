@@ -557,6 +557,11 @@
     }
     .order-status-tag.st-pendiente { background: var(--warn-soft); color: var(--warn); }
     .order-status-tag.st-por_entregar { background: var(--surface-alt); color: var(--frio); border: 1px solid var(--border); }
+    .order-status-tag.st-reservado { background: var(--surface-alt); color: var(--ink); border: 1px solid var(--accent); }
+    .reserva-vence { background: var(--warn-soft); color: var(--warn); border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 13px; }
+    .cobrar-row { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px solid var(--border); font-size: 13.5px; font-weight: 700; cursor: pointer; }
+    .cobrar-row input { width: 20px; height: 20px; flex: none; accent-color: var(--accent); }
+    .cobrar-row span { flex: 1; min-width: 0; }
     .order-status-tag.st-entregado, .order-status-tag.st-confirmado { background: var(--ok-soft); color: var(--ok); }
     .order-status-tag.st-rechazado { background: var(--danger-soft); color: var(--danger); }
     .buyer-strip {
@@ -1017,6 +1022,7 @@
           </div>
           <div class="order-filter-pills" id="orderFilterPills">
             <button type="button" class="chip active" data-of="pendiente" onclick="setOrderStatusFilter('pendiente', this)" id="ofBtnPendiente">Por confirmar (0)</button>
+            <button type="button" class="chip" data-of="reservado" onclick="setOrderStatusFilter('reservado', this)" id="ofBtnReservado">Reservas (0)</button>
             <button type="button" class="chip" data-of="por_entregar" onclick="setOrderStatusFilter('por_entregar', this)" id="ofBtnPorEntregar">Por entregar (0)</button>
             <button type="button" class="chip" data-of="entregado" onclick="setOrderStatusFilter('entregado', this)" id="ofBtnEntregado">Entregados (0)</button>
             <button type="button" class="chip" data-of="rechazado" onclick="setOrderStatusFilter('rechazado', this)" id="ofBtnRechazado">Liberados (0)</button>
@@ -1802,6 +1808,55 @@
       <div style="display:flex; gap:8px;">
         <button type="button" class="btn" style="flex:1;" onclick="closeEditDestModal()">Cancelar</button>
         <button type="button" class="btn btn-primary" id="btnSaveOrderDest" style="flex:1.4;" onclick="saveOrderDestCloud()">Guardar destino</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pasar a reserva -->
+  <div class="modal-backdrop" id="reservaModal" role="dialog" aria-modal="true" style="z-index:456;" onclick="if(event.target===this) closeReservaModal()">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">📌 Pasar a reserva</h3>
+        <button type="button" class="btn btn-sm" onclick="closeReservaModal()">Cerrar</button>
+      </div>
+      <div id="reservaSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:6px;"></div>
+      <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:10px;">Las prendas quedan apartadas, sin alertas, hasta la fecha que elijas. Después se liberan solas.</div>
+      <div style="display:flex; gap:6px; margin-bottom:10px;">
+        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(1)">Mañana</button>
+        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(3)">3 días</button>
+        <button type="button" class="chip" style="flex:1;" onclick="setReservaDias(7)">1 semana</button>
+      </div>
+      <div class="field">
+        <label for="reservaFecha">Fecha límite (obligatoria)</label>
+        <input type="date" id="reservaFecha" oninput="document.getElementById('reservaErr').hidden = true" />
+        <div id="reservaErr" class="dest-hint-err" hidden></div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" style="flex:1;" onclick="closeReservaModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnSaveReserva" style="flex:1.4;" onclick="saveReservaCloud()">Guardar reserva</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Cobrar una reserva (todas o solo algunas) -->
+  <div class="modal-backdrop" id="cobrarModal" role="dialog" aria-modal="true" style="z-index:456;" onclick="if(event.target===this) closeCobrarModal()">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">💰 Cobrar reserva</h3>
+        <button type="button" class="btn btn-sm" onclick="closeCobrarModal()">Cerrar</button>
+      </div>
+      <div id="cobrarSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:6px;"></div>
+      <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:4px;">Marca las que se queda. Las que desmarques vuelven a Disponible.</div>
+      <div id="cobrarItems"></div>
+      <div style="display:flex; gap:6px; margin:12px 0 4px;">
+        <label class="chip" style="flex:1; justify-content:center;"><input type="radio" name="cobrarMetodo" value="Efectivo" style="margin-right:6px;"> Efectivo</label>
+        <label class="chip" style="flex:1; justify-content:center;"><input type="radio" name="cobrarMetodo" value="QR" style="margin-right:6px;"> QR</label>
+      </div>
+      <div style="font-size:12px; color:var(--ink-muted); margin-bottom:10px;">¿Cómo pagó? (se anota en Económico)</div>
+      <div id="cobrarErr" class="dest-hint-err" hidden></div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" style="flex:1;" onclick="closeCobrarModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnDoCobrar" style="flex:1.6;" onclick="doCobrarReserva()">Cobrar</button>
       </div>
     </div>
   </div>
@@ -3199,6 +3254,7 @@
     function getOrderBucket(o) {
       if (!o) return "todos";
       if (o.status === "pendiente") return "pendiente";
+      if (o.status === "reservado") return "reservado";
       if (o.status === "rechazado") return "rechazado";
       if (o.status === "confirmado" && !o.delivered_at) return "por_entregar";
       return "entregado";
@@ -3360,6 +3416,9 @@
             "",
             `👕 *Prenda(s):*\n${itemLines}`
           ].join("\n");
+        } else if (b === "reservado") {
+          const hasta = first.reserva_hasta ? ` hasta el *${fmtFechaBo(first.reserva_hasta)}*` : "";
+          msg = `Hola *${first.customer_name}* 👋\nTe escribo de *Closet de Lucas*: tus prendas están reservadas${hasta} (Bs ${totalBs}):\n\n${itemLines}`;
         } else {
           const stIntro = `Te escribo de *Closet de Lucas* por tu pedido *${refs}* (Bs ${totalBs}) que está pendiente de confirmación:`;
           msg = `Hola *${first.customer_name}* 👋\n${stIntro}\n\n${itemLines}`;
@@ -3373,6 +3432,7 @@
       const toDeliverCount = orders.filter(o => getOrderBucket(o) === "por_entregar").length;
       const deliveredCount = orders.filter(o => getOrderBucket(o) === "entregado").length;
       const rejCount = orders.filter(o => getOrderBucket(o) === "rechazado").length;
+      const resCount = orders.filter(o => getOrderBucket(o) === "reservado").length;
       const allCount = orders.length;
       const actionNeeded = pendingCount + toDeliverCount;
 
@@ -3385,11 +3445,13 @@
       }
 
       const bP = document.getElementById("ofBtnPendiente");
+      const bRes = document.getElementById("ofBtnReservado");
       const bPE = document.getElementById("ofBtnPorEntregar");
       const bE = document.getElementById("ofBtnEntregado");
       const bR = document.getElementById("ofBtnRechazado");
       const bT = document.getElementById("ofBtnTodos");
       if (bP) bP.textContent = `Por confirmar (${pendingCount})`;
+      if (bRes) bRes.textContent = `Reservas (${resCount})`;
       if (bPE) bPE.textContent = `Por entregar (${toDeliverCount})`;
       if (bE) bE.textContent = `Entregados (${deliveredCount})`;
       if (bR) bR.textContent = `Liberados (${rejCount})`;
@@ -3447,7 +3509,7 @@
         const hay = normTxt([
           o.customer_name, o.customer_phone, o.customer_city || "", o.ref_code, o.items_summary || "",
           o.delivery_method || "", o.delivery_note || "",
-          b === "pendiente" ? "por confirmar pendiente" : (b === "por_entregar" ? "por entregar pagado confirmado" : (b === "entregado" ? "entregado cerrado" : "liberado rechazado")),
+          b === "pendiente" ? "por confirmar pendiente" : (b === "reservado" ? "reservado reserva apartado" : b === "por_entregar" ? "por entregar pagado confirmado" : (b === "entregado" ? "entregado cerrado" : "liberado rechazado")),
           ...items.map(it => `${it.code} ${it.title} ${it.size}`)
         ].join(" "));
         return q.split(/\s+/).filter(Boolean).every(tok => hay.includes(tok));
@@ -3500,7 +3562,7 @@
         const waHrefCard = buildOrderWhatsAppUrl([o]);
         const waBtnCardLabel = b === "entregado" ? "💬 Enviar comprobante" : "💬 WhatsApp";
         const items = getOrderItemsWithPhotos(o);
-        const stLabel = b === "pendiente" ? "Por confirmar" : (b === "por_entregar" ? "📦 Por entregar" : (b === "entregado" ? "✓ Entregado" : "Liberado"));
+        const stLabel = b === "pendiente" ? "Por confirmar" : b === "reservado" ? "📌 Reservado" : (b === "por_entregar" ? "📦 Por entregar" : (b === "entregado" ? "✓ Entregado" : "Liberado"));
         const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
         const safeGuideUrl = o.delivery_photo_url ? jsArg(o.delivery_photo_url) : "";
         const safeGuideTitle = jsArg(`Guía / Entrega · ${o.customer_name}`);
@@ -3522,6 +3584,7 @@
               </div>
             </div>
 
+            ${b === "reservado" && o.reserva_hasta ? `<div class="reserva-vence">⏳ Reservado hasta el ${esc(fmtFechaBo(o.reserva_hasta))} · ${esc(reservaDiasTxt(o.reserva_hasta))}</div>` : ""}
             ${items.length ? `
               <div style="display:flex; flex-direction:column; gap:7px;">
                 ${items.map(it => {
@@ -3562,6 +3625,12 @@
               ${b === "pendiente" ? `
                 <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
                 <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1.3;" onclick="openReservaModal(${o.id})">📌 Pasar a reserva</button>
+              ` : ""}
+              ${b === "reservado" ? `
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1.3;" onclick="openCobrarReservaModal(${o.id})">💰 Cobrar…</button>
+                <button type="button" class="btn btn-sm" onclick="openReservaModal(${o.id})">📅 Cambiar fecha</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="rejectPendingOrder(${o.id})">❌ Liberar todo</button>
               ` : ""}
               ${b === "por_entregar" ? `
                 <button type="button" class="btn btn-sm btn-primary" style="flex:1.5;" onclick="openDeliverModal(${o.id})">📦 Marcar entregado</button>
@@ -3879,6 +3948,148 @@
         showToast(data && data.ok ? `Pedido liberado: prendas disponibles de nuevo` : "Este pedido ya estaba resuelto.");
       } catch (err) {
         showToast("Error liberando pedido: " + (err.message || "revisa conexión"));
+      }
+    }
+
+    /* ================= RESERVAS (clientes conocidos que pagan al recibir) ================= */
+    let activeReservaOrderId = null;
+    let activeCobrarOrderId = null;
+
+    function fmtFechaBo(iso) {
+      const p = String(iso || "").split("-");
+      return p.length === 3 ? `${p[2]}/${p[1]}/${p[0]}` : "";
+    }
+    function addDaysIso(days) {
+      const base = Date.parse(boToday() + "T00:00:00Z");
+      return new Date(base + days * 86400000).toISOString().slice(0, 10);
+    }
+    function reservaDiasTxt(iso) {
+      if (!iso) return "";
+      const n = Math.round((Date.parse(iso + "T00:00:00Z") - Date.parse(boToday() + "T00:00:00Z")) / 86400000);
+      if (n < 0) return "vencida";
+      if (n === 0) return "vence hoy";
+      if (n === 1) return "vence mañana";
+      return `faltan ${n} días`;
+    }
+
+    function openReservaModal(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      activeReservaOrderId = o.id;
+      const n = Array.isArray(o.product_ids) ? o.product_ids.length : 0;
+      document.getElementById("reservaSummary").innerHTML = `👤 <strong>${esc(o.customer_name)}</strong> · ${n} prenda(s) · ${bsMask(esc(o.total_bs))}`;
+      const inp = document.getElementById("reservaFecha");
+      inp.min = addDaysIso(1);
+      inp.value = o.reserva_hasta || "";
+      document.getElementById("reservaErr").hidden = true;
+      document.getElementById("btnSaveReserva").textContent = o.status === "reservado" ? "Guardar nueva fecha" : "Guardar reserva";
+      document.getElementById("reservaModal").classList.add("open");
+    }
+    function closeReservaModal() {
+      document.getElementById("reservaModal").classList.remove("open");
+      activeReservaOrderId = null;
+    }
+    function setReservaDias(n) {
+      document.getElementById("reservaFecha").value = addDaysIso(n);
+      document.getElementById("reservaErr").hidden = true;
+    }
+    async function saveReservaCloud() {
+      const o = orders.find(x => Number(x.id) === Number(activeReservaOrderId));
+      if (!o) return;
+      const f = document.getElementById("reservaFecha").value;
+      const err = document.getElementById("reservaErr");
+      if (!f || f < addDaysIso(1)) {
+        err.textContent = !f ? "Debes elegir una fecha para continuar." : "La fecha debe ser desde mañana.";
+        err.hidden = false;
+        return;
+      }
+      const btn = document.getElementById("btnSaveReserva");
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.rpc("pasar_a_reserva", { p_order_id: o.id, p_hasta: f });
+        if (error) throw error;
+        const nombre = o.customer_name || "el cliente";
+        closeReservaModal();
+        if (!data || !data.ok) {
+          await loadOwnerData();
+          showToast(data && data.reason === "ya_resuelto" ? "Este pedido ya estaba resuelto." : "No se pudo guardar la reserva.");
+          return;
+        }
+        orderStatusFilter = "reservado";
+        orderDestFilter = "todos";
+        await loadOwnerData();
+        showToast(`Reservado para ${nombre} hasta el ${fmtFechaBo(f)}`);
+      } catch (e) {
+        showToast("Error guardando reserva: " + (e.message || "revisa conexión"));
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function openCobrarReservaModal(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      activeCobrarOrderId = o.id;
+      const items = getOrderItemsWithPhotos(o);
+      document.getElementById("cobrarSummary").innerHTML = `👤 <strong>${esc(o.customer_name)}</strong>${o.reserva_hasta ? " · reservado hasta el " + esc(fmtFechaBo(o.reserva_hasta)) : ""}`;
+      document.getElementById("cobrarItems").innerHTML = items.map(it => `
+        <label class="cobrar-row">
+          <input type="checkbox" checked data-id="${esc(it.id)}" data-price="${esc(it.price)}" onchange="recalcCobrar()">
+          <span>${esc(it.code)} · ${esc((it.title || "").toUpperCase())}<br><small style="color:var(--ink-muted);">Talla ${esc(it.size)}</small></span>
+          <b>${bsMask(esc(it.price))}</b>
+        </label>`).join("");
+      document.querySelectorAll('input[name="cobrarMetodo"]').forEach(r => { r.checked = false; });
+      document.getElementById("cobrarErr").hidden = true;
+      recalcCobrar();
+      document.getElementById("cobrarModal").classList.add("open");
+    }
+    function closeCobrarModal() {
+      document.getElementById("cobrarModal").classList.remove("open");
+      activeCobrarOrderId = null;
+    }
+    function recalcCobrar() {
+      const rows = [...document.querySelectorAll("#cobrarItems input")];
+      const on = rows.filter(r => r.checked);
+      const total = on.reduce((a, r) => a + (Number(r.dataset.price) || 0), 0);
+      document.getElementById("btnDoCobrar").textContent = on.length ? `Cobrar ${on.length} prenda(s) · ${bsMask(total)}` : "Marca al menos una";
+      document.getElementById("cobrarErr").hidden = true;
+    }
+    async function doCobrarReserva() {
+      const o = orders.find(x => Number(x.id) === Number(activeCobrarOrderId));
+      if (!o) return;
+      const err = document.getElementById("cobrarErr");
+      const ids = [...document.querySelectorAll("#cobrarItems input:checked")].map(r => Number(r.dataset.id));
+      const metodo = document.querySelector('input[name="cobrarMetodo"]:checked')?.value || "";
+      if (!ids.length) { err.textContent = "Marca al menos una prenda, o usa «Liberar todo»."; err.hidden = false; return; }
+      if (!metodo) { err.textContent = "Elige cómo pagó: Efectivo o QR."; err.hidden = false; return; }
+      const btn = document.getElementById("btnDoCobrar");
+      btn.disabled = true;
+      try {
+        const { data, error } = await sb.rpc("cobrar_reserva", { p_order_id: o.id, p_keep: ids, p_metodo: metodo });
+        if (error) throw error;
+        closeCobrarModal();
+        orderStatusFilter = "por_entregar";
+        await loadOwnerData();
+        if (!data || !data.ok) {
+          showToast(data && data.reason === "ya_resuelto" ? "Esta reserva ya estaba resuelta (no se duplicó nada)." : "No se pudo cobrar la reserva.");
+          return;
+        }
+        if (data.skipped && data.skipped.length) {
+          alert(`Cobrado, pero estas prendas ya no estaban para vender: ${data.skipped.join(", ")}.\n\nRevisa si hay que devolver ese dinero al cliente.`);
+        }
+        const libres = data.released ? ` · ${data.released} volvieron a Disponible` : "";
+        showToast(`Cobrado · ${o.customer_name} pasó a «Por entregar»${libres}`);
+        const updated = orders.find(x => Number(x.id) === Number(o.id)) || o;
+        const waUrl = buildOrderWhatsAppUrl([updated]);
+        if (waUrl && confirm(`✅ Cobrado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile) window.location.href = waUrl;
+          else window.open(waUrl, "_blank", "noopener");
+        }
+      } catch (e) {
+        showToast("Error cobrando reserva: " + (e.message || "revisa conexión"));
+      } finally {
+        btn.disabled = false;
       }
     }
 
@@ -5034,7 +5245,9 @@
         if (ord) {
           const delDt = ord.delivered_at ? new Date(ord.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
           const cityPart = ord.customer_city ? ` · ${esc(ord.customer_city)}` : "";
-          const infoLine = ordBucket === "pendiente"
+          const infoLine = ordBucket === "reservado"
+            ? `Reservada por <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📌 Hasta el ${esc(fmtFechaBo(ord.reserva_hasta))}</span>`
+            : ordBucket === "pendiente"
             ? `Reservada por <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--warn); font-weight:800;">Pago QR por confirmar</span>`
             : ordBucket === "por_entregar"
               ? `Vendida a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📦 Pagada · Por entregar</span>`
@@ -5537,9 +5750,11 @@
       const p = products.find(x => x.id === id);
       if (!p) return;
       // Si hay un pedido QR pendiente con esta prenda, la venta se confirma desde Pedidos (evita pedidos duplicados).
-      const pend = orders.find(o => o.status === "pendiente" && Array.isArray(o.product_ids) && o.product_ids.map(Number).includes(Number(id)));
+      const pend = orders.find(o => (o.status === "pendiente" || o.status === "reservado") && Array.isArray(o.product_ids) && o.product_ids.map(Number).includes(Number(id)));
       if (pend) {
-        showToast(`${p.code} tiene un pedido QR pendiente (${pend.customer_name || "cliente"}). Confírmalo o recházalo en Pedidos.`);
+        showToast(pend.status === "reservado"
+          ? `${p.code} está reservada para ${pend.customer_name || "un cliente"}. Cóbrala o libérala en Pedidos → Reservas.`
+          : `${p.code} tiene un pedido QR pendiente (${pend.customer_name || "cliente"}). Confírmalo o recházalo en Pedidos.`);
         return;
       }
       activeSaleProductId = id;
