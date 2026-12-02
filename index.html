@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
   <style>
     /* 4 Paletas Oficiales Closet de Lucas (60/30/10 estricto, Claro y Oscuro, contraste >= 4.5:1) */
     :root {
@@ -1855,7 +1855,7 @@
           bagIds = bagIds.filter(id => !gone.includes(Number(id)));
           showToast(`Ya no está disponible: ${codes}.`);
           await loadPublicData();
-          if (!bagIds.length) { closeModal(); return; }
+          if (!bagIds.length) { if (document.getElementById("waModal")?.classList.contains("open")) closeModal(); return; }
           openBagCheckout(true);
         }
         setHoldTimer(new Date(data.expires_at).getTime());
@@ -2121,7 +2121,8 @@
       orders = oData || [];
       if (allProds) products = allProds;
       await syncOrphanPendingOrders();
-      fillConfigInputs();
+      // No pisar lo que la dueña esté escribiendo en Ajustes.
+      if (!document.getElementById("settingsModal")?.classList.contains("open")) fillConfigInputs();
       refreshBaleSelectors();
       restoreUploadSourcePref();
       fillBaleInputs();
@@ -2332,7 +2333,7 @@
       statusFilter = "disponibles";
       document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
       const moreBtn = document.getElementById("btnMoreSizes");
-      if (moreBtn) { moreBtn.textContent = "Más"; moreBtn.classList.remove("active"); }
+      if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
       document.querySelectorAll("#statusRow .chip").forEach((c, idx) => c.classList.toggle("active", idx === 0));
       renderClient();
     }
@@ -2504,7 +2505,8 @@
 
     function renderClient() {
       renderClientFilters();
-      const q = document.getElementById("searchInput").value.trim().toLowerCase();
+      const foldTxt = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();   // «algodon» = «algodón»
+      const q = foldTxt(document.getElementById("searchInput").value.trim());
       const hasPromo = storeConfig.promo_active && (storeConfig.promo_text || "").trim().length > 0;
       const availCount = products.filter(p => p.status === "disponible").length;
 
@@ -2531,13 +2533,15 @@
             p.code, p.title, p.color || "", pSec, p.category, `talle ${p.size}`, `talla ${p.size}`,
             `estado ${p.score}/10`, `${p.score}/10`, p.note || "", `bs ${p.price}`, String(p.price),
             p.status, p.old_price ? "oferta promo" : ""
-          ].join(" ").toLowerCase();
+          ].join(" ");
+          const searchableF = foldTxt(searchable);
           return tokens.every(tok => {
             if (["xs","s","m","l","xl","2xl","xxl","3xl","4xl"].includes(tok)) {
               const norm = tok === "xxl" ? "2xl" : tok;
-              return p.size.toLowerCase() === norm || searchable.split(/\s+/).includes(norm);
+              return String(p.size || "").toLowerCase() === norm || searchableF.split(/\s+/).includes(norm);
             }
-            if (tok === "v") return p.category.toLowerCase().includes("cuello en v");
+            if (tok === "v") return String(p.category || "").toLowerCase().includes("cuello en v");
+            return searchableF.includes(tok);
             return searchable.includes(tok);
           });
         }
@@ -3661,7 +3665,14 @@
           delivery_photo_url: photoUrl
         };
         const { error } = await sb.from("orders").update(payload).in("id", ids);
-        if (error) throw error;
+        if (error) {
+          // La foto ya subida no sirve si el guardado falló: se intenta quitar para no dejarla huérfana.
+          try {
+            const m = photoUrl && photoUrl.split("/closet-media/")[1];
+            if (m) await sb.storage.from("closet-media").remove([decodeURIComponent(m.split("?")[0])]);
+          } catch (_) {}
+          throw error;
+        }
 
         const waHref = buildOrderWhatsAppUrl(list, payload);
         const waBtnLabel = trackingUrl ? "💬 Enviar seguimiento por WhatsApp" : "💬 Enviar comprobante por WhatsApp";
@@ -4647,7 +4658,7 @@
           length_cm: Number(document.getElementById("newLengthCm").value) || null,
           score: Number(document.getElementById("newCondScore").value) || 9,
           note: capFirst(document.getElementById("newCondNote").value),
-          price: Number(document.getElementById("newPrice").value) || 25,
+          price: Number(document.getElementById("newPrice").value) > 0 ? Number(document.getElementById("newPrice").value) : 25,
           status: "disponible",
           img_url: uploadedUrls[0],
           img2_url: uploadedUrls[1] || null,
@@ -5375,7 +5386,8 @@
     async function confirmRealSale() {
       const p = products.find(x => x.id === activeSaleProductId);
       if (!p) return;
-      const realPrice = Math.max(0, Number(document.getElementById("saleRealPrice").value) || Number(p.price));
+      const rawPrice = String(document.getElementById("saleRealPrice").value).trim();
+      const realPrice = rawPrice === "" || isNaN(Number(rawPrice)) ? Number(p.price) : Math.max(0, Number(rawPrice));   // permite registrar una venta a Bs 0 (regalo)
       const custName = (document.getElementById("saleCustName")?.value || "").trim();
       const custPhone = (document.getElementById("saleCustPhone")?.value || "").replace(/\D/g, "");
       const custCity = resolveOfficialDest(document.getElementById("saleCustCity")?.value || "");
