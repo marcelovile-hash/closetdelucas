@@ -3448,15 +3448,17 @@
       const gTitle = document.getElementById("guideDropTitle");
       const gSub = document.getElementById("guideDropSub");
       const gInp = document.getElementById("guideCameraInput");
+      const noteField = inp ? inp.closest(".field") : null;
       if (trackWrap) trackWrap.hidden = selectedDeliveryMethod !== "Envío por Yango";
       if (selectedDeliveryMethod === "Envío por flota") {
-        if (noteLbl) noteLbl.textContent = "Flota y Nro. de guía (opcional)";
-        if (inp) inp.placeholder = "Ej. Flota Bolívar · Guía #4528 · Llega mañana";
-        if (gLbl) gLbl.textContent = "Foto de la guía impresa (opcional)";
-        if (gTitle) gTitle.textContent = "+ Tomar foto de la guía";
-        if (gSub) gSub.textContent = "Abre la cámara para fotografiar la guía impresa";
+        if (noteField) noteField.hidden = true;
+        if (inp) inp.value = "";
+        if (gLbl) gLbl.textContent = "Foto de la guía impresa * (obligatoria)";
+        if (gTitle) gTitle.textContent = "+ Tomar foto de la guía impresa";
+        if (gSub) gSub.textContent = "Obligatorio: esta foto se enviará al cliente por WhatsApp";
         if (gInp) gInp.setAttribute("capture", "environment");
       } else if (selectedDeliveryMethod === "Envío por Yango") {
+        if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota del envío Yango (opcional)";
         if (inp) inp.placeholder = "Ej. Moto Yango · Repartidor Juan";
         if (gLbl) gLbl.textContent = "Captura de pantalla de Yango (opcional)";
@@ -3464,6 +3466,7 @@
         if (gSub) gSub.textContent = "Elige la captura desde tu fototeca";
         if (gInp) gInp.removeAttribute("capture");
       } else {
+        if (noteField) noteField.hidden = false;
         if (noteLbl) noteLbl.textContent = "Nota de entrega (opcional)";
         if (inp) inp.placeholder = "Ej. Recogió en el punto de encuentro";
         if (gLbl) gLbl.textContent = "Foto del paquete entregado (opcional)";
@@ -3577,6 +3580,10 @@
     async function confirmDeliveryCloud() {
       const list = activeDeliverOrderIds.map(id => orders.find(x => Number(x.id) === Number(id))).filter(Boolean);
       if (!list.length) return;
+      if (selectedDeliveryMethod === "Envío por flota" && !pendingGuideFile) {
+        showToast("Toma o sube la foto de la guía impresa antes de confirmar");
+        return;
+      }
       const first = list[0];
       const ids = list.map(x => x.id);
       const btn = document.getElementById("btnConfirmDeliver");
