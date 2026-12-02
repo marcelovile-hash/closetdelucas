@@ -466,6 +466,22 @@
     .price-row { margin-top: auto; padding-top: 4px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
     .price-now { font-family: var(--font-head); font-size: 20px; font-weight: 800; }
     .price-old { font-size: 13px; color: var(--ink-muted); text-decoration: line-through; }
+    /* Oferta dentro de «Editar prenda» y aviso de prendas sin vender */
+    .offer-box { padding: 10px; border-radius: 12px; box-shadow: var(--neu-in); }
+    .offer-state { font-size: 13px; font-weight: 800; margin-bottom: 8px; color: var(--ink); }
+    .offer-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .offer-chips .chip { min-height: 34px; padding: 5px 10px; font-size: 12.5px; }
+    .offer-row { display: flex; gap: 8px; align-items: center; }
+    .offer-row input { flex: 1; min-width: 0; }
+    .offer-preview { margin: 8px 0 0; font-size: 13px; font-weight: 800; color: var(--ink-muted); min-height: 18px; }
+    .offer-preview.bad { color: var(--danger); }
+    .offer-box .btn[hidden] { display: none; }
+    #btnRemoveOffer { margin-top: 8px; }
+    .stale-box { margin-bottom: 12px; padding: 12px 14px; border-radius: 12px; box-shadow: var(--neu-in); display: flex; gap: 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: 13.5px; font-weight: 800; }
+    .stale-box[hidden] { display: none; }
+    .stale-box strong { color: var(--warn); }
+    .age-tag { font-size: 12px; font-weight: 800; color: var(--ink-muted); }
+    .age-tag.stale { color: var(--warn); }
     .offer-tag { font-size: 10px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 2px 6px; border-radius: 5px; }
     .card-actions-row { display: flex; gap: 6px; margin-top: 2px; }
     .card-btn-main { flex: 1; min-width: 0; }
@@ -985,6 +1001,7 @@
             <input type="text" id="adminSearchInput" placeholder="Buscar por código (#001), marca, talla o comprador..." style="padding-right:40px;" oninput="syncSearchClearBtn('adminSearchInput'); renderAdmin()" />
             <button type="button" class="search-clear-btn" id="clear_adminSearchInput" hidden onclick="clearSearchInput('adminSearchInput', renderAdmin)" aria-label="Borrar búsqueda">✕</button>
           </div>
+          <div id="adminStaleBox" class="stale-box" hidden></div>
           <div class="admin-list" id="adminList"></div>
         </div>
       </div>
@@ -1432,6 +1449,23 @@
       <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
         <div class="field"><label for="edTitle">Nombre / Marca</label><input type="text" id="edTitle" /></div>
         <div class="field"><label for="edPrice">Precio (Bs)</label><input type="number" id="edPrice" min="1" /></div>
+      </div>
+      <div class="field offer-box" id="edOfferBox">
+        <label>Oferta</label>
+        <div id="edOfferState" class="offer-state"></div>
+        <div class="offer-chips" id="edOfferChips">
+          <button type="button" class="chip" onclick="setEditOfferQuick('pct', 10)">−10 %</button>
+          <button type="button" class="chip" onclick="setEditOfferQuick('pct', 15)">−15 %</button>
+          <button type="button" class="chip" onclick="setEditOfferQuick('pct', 20)">−20 %</button>
+          <button type="button" class="chip" onclick="setEditOfferQuick('bs', 5)">−Bs 5</button>
+          <button type="button" class="chip" onclick="setEditOfferQuick('bs', 10)">−Bs 10</button>
+        </div>
+        <div class="offer-row">
+          <input type="number" id="edOfferPrice" min="1" inputmode="numeric" placeholder="Precio de oferta (Bs)" oninput="updateEditOfferPreview()" aria-label="Precio de oferta en Bs" />
+          <button type="button" class="btn btn-sm btn-primary" id="btnApplyOffer" onclick="applyEditOffer()">Poner en oferta</button>
+        </div>
+        <div id="edOfferPreview" class="offer-preview" aria-live="polite"></div>
+        <button type="button" class="btn btn-sm" id="btnRemoveOffer" onclick="removeEditOffer()" hidden>Quitar oferta</button>
       </div>
       <div class="field">
         <label>Línea de la prenda</label>
@@ -2669,7 +2703,7 @@
               ${p.note ? `<div style="font-size:12px; color:var(--ink-muted); line-height:1.3;">${esc(p.note)}</div>` : ""}
               <div class="price-row">
                 <span class="price-now tabular">Bs ${p.price}</span>
-                ${p.old_price ? `<span class="price-old tabular">Bs ${p.old_price}</span><span class="offer-tag">OFERTA</span>` : ""}
+                ${p.old_price ? `<span class="price-old tabular">Bs ${p.old_price}</span><span class="offer-tag">OFERTA −${offerPct(Number(p.old_price), Number(p.price))} %</span>` : ""}
               </div>
               <div class="card-actions-row">
                 ${isSold
@@ -4458,9 +4492,79 @@
       if (p.bale_id) document.getElementById("edBaleSelect").value = String(p.bale_id);
       document.getElementById("edUnitCost").value = Number(p.unit_cost_bs || 0) || "";
       document.getElementById("edSourceNote").value = p.source_note || "";
+      renderEditOffer();
       document.getElementById("editProdModal").classList.add("open");
     }
     function closeEditProdModal() { document.getElementById("editProdModal").classList.remove("open"); }
+
+    /* ===== Oferta dentro de «Editar prenda» ===== */
+    // Precio base: el original (si ya está en oferta) o el precio actual.
+    function editOfferBase(p) { return p.old_price ? Number(p.old_price) : Number(p.price); }
+    function offerPct(oldP, newP) { return oldP > 0 ? Math.round((1 - newP / oldP) * 100) : 0; }
+    function renderEditOffer() {
+      const p = products.find(x => x.id === activeEditProductId);
+      if (!p) return;
+      const base = editOfferBase(p), onOffer = !!p.old_price;
+      document.getElementById("edOfferState").textContent = onOffer
+        ? `En oferta: Bs ${p.old_price} → Bs ${p.price} (−${offerPct(base, Number(p.price))} %)`
+        : `Sin oferta · precio normal Bs ${p.price}`;
+      const inp = document.getElementById("edOfferPrice");
+      inp.value = onOffer ? p.price : "";
+      inp.max = String(Math.max(1, base - 1));
+      document.getElementById("btnApplyOffer").textContent = onOffer ? "Cambiar oferta" : "Poner en oferta";
+      const rm = document.getElementById("btnRemoveOffer");
+      rm.hidden = !onOffer;
+      rm.textContent = `Quitar oferta (vuelve a Bs ${p.old_price || p.price})`;
+      document.getElementById("edPrice").value = p.price;   // el precio del editor siempre refleja el vigente
+      updateEditOfferPreview();
+    }
+    function setEditOfferQuick(kind, amount) {
+      const p = products.find(x => x.id === activeEditProductId);
+      if (!p) return;
+      const base = editOfferBase(p);
+      const val = kind === "pct" ? Math.round(base * (1 - amount / 100)) : base - amount;
+      document.getElementById("edOfferPrice").value = Math.max(1, val);
+      updateEditOfferPreview();
+    }
+    function updateEditOfferPreview() {
+      const p = products.find(x => x.id === activeEditProductId);
+      const el = document.getElementById("edOfferPreview");
+      if (!p || !el) return;
+      const base = editOfferBase(p);
+      const raw = document.getElementById("edOfferPrice").value;
+      el.classList.remove("bad");
+      if (raw === "") { el.textContent = ""; return; }
+      const val = Number(raw);
+      if (!(val > 0) || val >= base) {
+        el.classList.add("bad");
+        el.textContent = `El precio de oferta debe ser menor que Bs ${base}.`;
+        return;
+      }
+      el.textContent = `Bs ${base} → Bs ${val} (−${offerPct(base, val)} %)`;
+    }
+    async function applyEditOffer() {
+      const p = products.find(x => x.id === activeEditProductId);
+      if (!p) return;
+      const base = editOfferBase(p);
+      const val = Number(document.getElementById("edOfferPrice").value);
+      if (!(val > 0) || val >= base) { showToast(`El precio de oferta debe ser menor que Bs ${base}.`); return; }
+      const payload = { old_price: base, price: val };
+      const { error } = await sb.from("products").update(payload).eq("id", p.id);
+      if (error) { showToast("Error poniendo la oferta: " + error.message); return; }
+      Object.assign(p, payload);
+      renderEditOffer(); renderAdmin(); renderClient();
+      showToast(`${p.code} en oferta: Bs ${base} → Bs ${val}`);
+    }
+    async function removeEditOffer() {
+      const p = products.find(x => x.id === activeEditProductId);
+      if (!p || !p.old_price) return;
+      const payload = { price: p.old_price, old_price: null };
+      const { error } = await sb.from("products").update(payload).eq("id", p.id);
+      if (error) { showToast("Error quitando la oferta: " + error.message); return; }
+      Object.assign(p, payload);
+      renderEditOffer(); renderAdmin(); renderClient();
+      showToast(`${p.code} vuelve a Bs ${p.price}`);
+    }
 
     async function saveEditedProduct() {
       const p = products.find(x => x.id === activeEditProductId);
@@ -4479,9 +4583,15 @@
         const bId = Number(document.getElementById("edBaleSelect").value) || null;
         origPayload = { source_type: "fardo", bale_id: bId, unit_cost_bs: 0, source_note: "" };
       }
+      const newPrice = Math.max(1, Number(document.getElementById("edPrice").value) || 25);
+      // En oferta, el precio vigente debe seguir siendo menor que el original.
+      if (p.old_price && newPrice >= Number(p.old_price)) {
+        showToast(`Esta prenda está en oferta: el precio debe ser menor que Bs ${p.old_price}. Usa «Quitar oferta» para volver al precio normal.`);
+        return;
+      }
       const payload = {
         title: (document.getElementById("edTitle").value.trim() || p.title || "").toUpperCase(),
-        price: Math.max(1, Number(document.getElementById("edPrice").value) || 25),
+        price: newPrice,
         section: editSection,
         category: document.getElementById("edCat").value,
         size: document.getElementById("edSize").value,
@@ -4846,6 +4956,31 @@
       renderAdmin();
     }
 
+    /* ===== Antigüedad: prendas que no se venden ===== */
+    const STALE_DAYS = 30;
+    function daysOnShelf(p) {
+      const t = p && p.created_at ? new Date(p.created_at).getTime() : NaN;
+      return isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / 86400000));
+    }
+    function isStaleProduct(p) {
+      const d = daysOnShelf(p);
+      return p.status === "disponible" && d !== null && d >= STALE_DAYS;
+    }
+    function renderStaleBox() {
+      const box = document.getElementById("adminStaleBox");
+      if (!box) return;
+      const stale = products.filter(isStaleProduct);
+      if (adminInvFilter === "estancadas") {
+        box.hidden = false;
+        box.innerHTML = `<span>Mostrando las <strong>${stale.length}</strong> prendas con ${STALE_DAYS}+ días sin venderse. Toca el lápiz ✎ de cada una y ponla en oferta.</span><button type="button" class="btn btn-sm" onclick="setAdminInvFilter('disponible')">Ver todas</button>`;
+        return;
+      }
+      if (!stale.length) { box.hidden = true; box.innerHTML = ""; return; }
+      const oldest = Math.max(...stale.map(p => daysOnShelf(p) || 0));
+      box.hidden = false;
+      box.innerHTML = `<span><strong>${stale.length}</strong> ${stale.length === 1 ? "prenda lleva" : "prendas llevan"} más de ${STALE_DAYS} días sin venderse (la más antigua, ${oldest} días). Una oferta puede ayudar.</span><button type="button" class="btn btn-sm btn-primary" onclick="setAdminInvFilter('estancadas')">Revisar</button>`;
+    }
+
     function renderAdmin() {
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
       const total = products.length;
@@ -4864,7 +4999,8 @@
         disponible: ["Poleras disponibles", "Solo lo que tienes listo para vender hoy."],
         reservada: ["Poleras reservadas", "Esperando confirmación de pago QR."],
         vendida: ["Poleras vendidas", "Toca «Ver pedido» para ver comprador, envío o registrar entrega."],
-        todas: ["Todo el inventario", "Incluye disponibles, reservadas y vendidas."]
+        todas: ["Todo el inventario", "Incluye disponibles, reservadas y vendidas."],
+        estancadas: ["Poleras sin vender", `Disponibles hace ${STALE_DAYS}+ días: buenas candidatas para una oferta.`]
       };
       const tEl = document.getElementById("adminInvTitle");
       const hEl = document.getElementById("adminInvHint");
@@ -4873,7 +5009,9 @@
       if (hEl) hEl.textContent = (titles[adminInvFilter] || titles.todas)[1];
       if (cleanBtn) cleanBtn.hidden = (adminInvFilter !== "vendida" && adminInvFilter !== "todas") || vend === 0;
 
+      renderStaleBox();
       const list = products.filter(p => {
+        if (!q && adminInvFilter === "estancadas") return isStaleProduct(p);
         if (!q && adminInvFilter !== "todas" && p.status !== adminInvFilter) return false;
         if (!q) return true;
         const origTxt = getProductOriginLabel(p);
@@ -4918,7 +5056,7 @@
             </div>
             <div>
               <strong>${esc(p.code)} · ${esc((p.title || "").toUpperCase())}</strong>
-              <div style="font-size:13px; color:var(--ink-muted);">${esc(p.category)} · Talla ${esc(p.size)} · ${p.score}/10 · ${bsMask(p.price)}${p.status === "merma" ? " · MERMA" : ""}</div>
+              <div style="font-size:13px; color:var(--ink-muted);">${esc(p.category)} · Talla ${esc(p.size)} · ${p.score}/10 · ${bsMask(p.price)}${p.old_price ? ` <s class="price-old">${bsMask(p.old_price)}</s> <span class="offer-tag">−${offerPct(Number(p.old_price), Number(p.price))} %</span>` : ""}${p.status === "merma" ? " · MERMA" : ""}${(() => { const d = daysOnShelf(p); return d !== null && p.status === "disponible" ? ` · <span class="age-tag ${d >= STALE_DAYS ? "stale" : ""}">${d === 0 ? "hoy" : "hace " + d + (d === 1 ? " día" : " días")}</span>` : ""; })()}</div>
               <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${esc(origLabel)}</div>
             </div>
           </div>
@@ -5072,15 +5210,10 @@
         if (p.old_price) {
           dbCheck(await sb.from("products").update({ price: p.old_price, old_price: null }).eq("id", id), "quitando oferta");
         } else {
-          const newPrice = prompt(`Precio actual: Bs ${p.price}. ¿A qué precio de oferta la pones?`, String(Math.max(15, Number(p.price) - 10)));
-          if (!newPrice) return;
-          const val = Number(newPrice);
-          if (val > 0 && val < Number(p.price)) {
-            dbCheck(await sb.from("products").update({ old_price: p.price, price: val }).eq("id", id), "poniendo oferta");
-          } else {
-            showToast(`No se cambió: el precio de oferta debe ser menor que Bs ${p.price}.`);
-            return;
-          }
+          // Antes pedía el precio con un cuadro de texto; ahora se abre «Editar prenda» en la sección Oferta.
+          openEditProdModal(id);
+          setTimeout(() => { const b = document.getElementById("edOfferBox"); if (b) b.scrollIntoView({ block: "center", behavior: "smooth" }); const i = document.getElementById("edOfferPrice"); if (i) i.focus({ preventScroll: true }); }, 120);
+          return;
         }
       } catch (_) { return; }
       await loadOwnerData();
