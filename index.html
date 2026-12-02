@@ -975,6 +975,9 @@
     .v2-nav button.on { background: var(--struct); color: var(--struct-ink); box-shadow: var(--neu-out-sm); }
     /* Carrito con prendas: crece y toma el color de acento para llamar la atención */
     .v2-nav button.has-items { background: var(--accent-fill); color: var(--accent-ink); font-weight: 900; box-shadow: var(--neu-out-sm); }
+    .v2-nav button.on.has-items { background: var(--struct); color: var(--struct-ink); }
+    .v2-nav button.has-items svg { fill: currentColor; fill-opacity: .0; }
+    .v2-nav button[data-tab="fav"].has-items svg { fill-opacity: 1; }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
     @keyframes navBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button, .v2-nav button .nav-lbl { transition: none; } }
@@ -3095,15 +3098,33 @@
       const nf = favProducts().length, nb = bagIds.length;
       if (bf) { bf.textContent = String(nf); bf.hidden = !nf; }
       if (bb) { bb.textContent = String(nb); bb.hidden = !nb; }
-      const cb = document.getElementById("navBagBtn");
+      const cb = document.getElementById("navBagBtn"), fb = document.querySelector('.v2-nav [data-tab="fav"]');
       if (cb) {
         cb.classList.toggle("has-items", nb > 0);
-        cb.classList.toggle("exp", nb > 0);
         if (nb > lastNavBagCount) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); }
         lastNavBagCount = nb;
       }
+      if (fb) {
+        fb.classList.toggle("has-items", nf > 0);
+        if (nf > lastNavFavCount) { fb.classList.remove("bump"); void fb.offsetWidth; fb.classList.add("bump"); }
+        lastNavFavCount = nf;
+      }
+      syncNavExp();
     }
-    let lastNavBagCount = 0;
+    let lastNavBagCount = 0, lastNavFavCount = 0;
+    /* Quién va grande: Favoritos y Carrito cuando tienen prendas; el elegido siempre. «Tienda» solo muestra su nombre si es lo único. */
+    function syncNavExp() {
+      const nav = document.getElementById("v2Nav"); if (!nav) return;
+      const hasFav = favProducts().length > 0, hasBag = bagIds.length > 0;
+      nav.querySelectorAll("[data-tab]").forEach(b => {
+        const on = b.dataset.tab === clientTab;
+        let exp = on;
+        if (b.dataset.tab === "fav" && hasFav) exp = true;
+        if (b.dataset.tab === "tienda" && (hasFav || hasBag)) exp = false;
+        b.classList.toggle("exp", exp);
+      });
+      const cb = document.getElementById("navBagBtn"); if (cb) cb.classList.toggle("exp", hasBag);
+    }
     function renderFavs() {
       const list = favProducts();
       const disp = list.filter(p => p.status === "disponible");
@@ -3144,7 +3165,8 @@
       const nav = document.getElementById("v2Nav");
       if (nav) {
         nav.hidden = !inClient;
-        nav.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === clientTab; b.classList.toggle("on", on); b.classList.toggle("exp", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+        nav.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === clientTab; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+        syncNavExp();
       }
       if (inClient) { if (fav) renderFavs(); else updateNavBadges(); }
     }
