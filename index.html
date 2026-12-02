@@ -963,6 +963,35 @@
     .fav-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); text-align: center; }
     #viewFav[hidden] { display: none !important; }
     @media (max-width: 720px) { .store-header { padding-right: 52px; } }
+    /* ===== V2 · Pago del cliente y panel de Ivanna (letra grande) ===== */
+    .co-brand { display:flex; align-items:center; gap:12px; margin:0 0 12px; }
+    .co-brand img { width:48px; height:48px; border-radius:50%; object-fit:cover; box-shadow:var(--neu-out-sm); flex:none; }
+    .co-brand b { font-family:var(--font-head); font-size:17px; line-height:1.1; display:block; }
+    .co-brand small { color:var(--ink-muted); font-weight:700; font-size:12.5px; }
+    .co-steps { display:flex; gap:6px; margin:0 0 14px; }
+    .co-steps span { flex:1; height:6px; border-radius:3px; background:var(--surface-alt); box-shadow:var(--neu-in); }
+    .co-steps span.on { background:var(--struct); box-shadow:none; }
+    .co-code { display:inline-block; background:var(--struct); color:var(--struct-ink); font-family:var(--font-head); font-weight:800; font-size:24px; letter-spacing:.12em; padding:6px 16px; border-radius:14px; }
+    .co-total { font-family:var(--font-head); font-weight:800; font-size:40px; line-height:1; letter-spacing:-.02em; }
+    #waModal .btn.btn-primary { min-height:52px; font-size:17px; }
+    #checkoutReservedBanner { text-align:center; }
+    #coThanks { position:fixed; inset:0; z-index:700; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; gap:12px; }
+    #coThanks.open { display:flex; }
+    #coThanks .co-ok { width:76px; height:76px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-size:38px; font-weight:800; }
+    #coThanks h2 { font-family:var(--font-head); font-size:28px; margin:0; }
+    #coThanks p { margin:0; color:var(--ink-muted); font-weight:700; max-width:320px; line-height:1.4; }
+    /* Panel de Ivanna: letra grande por defecto, «A+» la agranda más */
+    #adminTabOrd .order-card, #adminTabOrd .batch-deliver-box { zoom:1.22; }
+    #adminTabOrd.ord-xl .order-card, #adminTabOrd.ord-xl .batch-deliver-box { zoom:1.45; }
+    #adminTabOrd .order-filter-pills .chip { min-height:46px; font-size:15px; }
+    #adminTabOrd .order-card .btn { min-height:48px; }
+    #adminTabOrd .order-card .btn-ok { flex:1 1 100% !important; font-size:16px; min-height:54px; }
+    #adminTabOrd .order-card .tabular { font-size:26px !important; }
+    .ord-size { display:flex; gap:8px; align-items:center; }
+    .ord-size button { min-width:46px; min-height:46px; border-radius:50%; font-weight:800; }
+    .ord-size button.on { background:var(--struct); color:var(--struct-ink); box-shadow:none; }
+    .rec-chips { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+    .rec-chips button.on { background:var(--struct); color:var(--struct-ink); box-shadow:none; }
   </style>
 </head>
 <body>
@@ -1129,7 +1158,10 @@
       <!-- ================= PESTAÑA PEDIDOS Y CLIENTES ================= -->
       <div id="adminTabOrd" hidden>
         <div class="panel-box">
-          <h2 style="margin-bottom:4px;">Control de Pedidos y Entregas</h2>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+            <h2 style="margin-bottom:4px;">Control de Pedidos y Entregas</h2>
+            <div class="ord-size" role="group" aria-label="Tamaño de letra"><button type="button" class="btn on" id="ordSzA" onclick="setOrdSize(false)">A</button><button type="button" class="btn" id="ordSzAA" onclick="setOrdSize(true)">A+</button></div>
+          </div>
           <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:12px;">Por confirmar → Por entregar → Entregados</div>
           <div class="field" style="position:relative;">
             <input type="text" id="orderSearchInput" placeholder="Buscar por nombre, celular, ciudad, #003, guía o ACEPT..." style="padding-right:40px;" oninput="syncSearchClearBtn('orderSearchInput'); renderOrdersModule()" />
@@ -1297,6 +1329,8 @@
   <!-- Modal Pago QR + WhatsApp -->
   <div class="modal-backdrop" id="waModal" role="dialog" aria-modal="true" onclick="if(event.target===this && !checkoutOrderCreated) closeModal()">
     <div class="modal">
+      <div class="co-brand"><img src="logo.jpg" alt="Closet de Lucas" /><div><b>Closet de Lucas</b><small>Casual para él</small></div></div>
+      <div class="co-steps" aria-hidden="true"><span class="on"></span><span id="coStep2Bar"></span><span></span></div>
       <div class="modal-head">
         <h3 id="modalTitle" style="margin:0;">Pagar por QR o Reservar</h3>
         <button class="btn btn-sm" onclick="closeModal()">Cerrar</button>
@@ -1315,7 +1349,7 @@
 
       <!-- PASO 1: Datos obligatorios del comprador -->
       <div id="checkoutStep1" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm); margin-bottom:12px;">
-        <div id="chkStep1Badge" style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 1 · Tus datos para la entrega</div>
+        <div id="chkStep1Badge" style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 1 · Tus datos</div>
         <div id="checkoutStep1Fields">
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
             <div class="field" style="margin-bottom:0;">
@@ -1347,7 +1381,7 @@
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
             <button type="button" class="btn btn-primary" id="btnUnlockAndReserve" disabled onclick="unlockQrAndReserveOrder()">
-              Continuar · Apartar mi pedido y ver QR →
+              Ver QR para pagar →
             </button>
             <button type="button" class="btn" id="btnWaAsk" disabled onclick="confirmWhatsAppAction('ask')">
               <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
@@ -1360,7 +1394,7 @@
 
       <!-- PASO 2: QR Bancario (bloqueado hasta completar Paso 1) -->
       <div id="checkoutStep2Wrap" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm);">
-        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 2 · Pago con QR Bancario</div>
+        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 2 · Paga con el QR</div>
         <div id="modalQrLocked" style="padding:14px 12px; border-radius:12px; box-shadow:var(--neu-in); text-align:center; font-size:13px; font-weight:700; color:var(--ink-muted); line-height:1.45;">
           🔒 Completa tus datos en el <strong>Paso 1</strong> para apartar tu pedido y mostrar el QR de pago.
         </div>
@@ -1373,11 +1407,22 @@
           <div style="margin:10px 0;"><button type="button" class="btn btn-sm" style="width:100%; justify-content:center;" onclick="downloadQr()">⬇ Descargar QR para tu app del banco</button></div>
           <button type="button" class="btn btn-primary" id="btnWaPaid" style="width:100%; justify-content:center;" onclick="confirmWhatsAppAction('paid')">
             <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
-            Ya pagué · Enviar comprobante por WhatsApp
+            Ya pagué · Enviar mi comprobante
           </button>
+          <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envíalo por WhatsApp.</p>
         </div>
       </div>
     </div>
+  </div>
+
+  <div id="coThanks" role="dialog" aria-modal="true">
+    <div class="co-brand" style="margin:0;"><img src="logo.jpg" alt="Closet de Lucas" /><div><b>Closet de Lucas</b><small>Casual para él</small></div></div>
+    <div class="co-ok">✓</div>
+    <h2>¡Gracias, <span id="coThanksName"></span>!</h2>
+    <p>Ivanna está revisando tu pago. Te avisará por WhatsApp cuando esté confirmado.</p>
+    <span class="co-code" id="coThanksCode"></span>
+    <p style="font-size:13px;">Si pasan más de 2 horas y no te responde, escríbenos con este código.</p>
+    <button type="button" class="btn btn-primary" style="min-width:220px;min-height:52px;" onclick="closeThanks()">Volver a la tienda</button>
   </div>
 
   <!-- Modal Teléfono (WhatsApp o Llamar) -->
@@ -1880,6 +1925,15 @@
       <div class="field" id="deliverTrackingWrap" hidden>
         <label for="deliverTrackingUrl">🔗 Enlace de seguimiento de Yango (opcional)</label>
         <input type="text" id="deliverTrackingUrl" placeholder="Pega aquí el link de Yango para mandarlo por WhatsApp" />
+      </div>
+
+      <div class="field" id="deliverRecvField">
+        <label>¿Quién recibe?</label>
+        <div class="rec-chips">
+          <button type="button" class="btn on" id="recSame" onclick="pickReceiver(false)">El mismo cliente</button>
+          <button type="button" class="btn" id="recOther" onclick="pickReceiver(true)">Otra persona</button>
+        </div>
+        <input type="text" id="deliverReceiver" placeholder="Nombre de quien recibe" hidden oninput="syncDeliverConfirmBtn()" />
       </div>
 
       <div class="field">
@@ -3627,7 +3681,19 @@
       return `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
     }
 
+    function setOrdSize(xl) {
+      try { localStorage.setItem("cdl_ord_xl", xl ? "1" : "0"); } catch (_) {}
+      applyOrdSize();
+    }
+    function applyOrdSize() {
+      let xl = false; try { xl = localStorage.getItem("cdl_ord_xl") === "1"; } catch (_) {}
+      const t = document.getElementById("adminTabOrd"); if (t) t.classList.toggle("ord-xl", xl);
+      const a = document.getElementById("ordSzA"), b = document.getElementById("ordSzAA");
+      if (a) a.classList.toggle("on", !xl); if (b) b.classList.toggle("on", xl);
+    }
+
     function renderOrdersModule() {
+      applyOrdSize();
       const pendingCount = orders.filter(o => getOrderBucket(o) === "pendiente").length;
       const toDeliverCount = orders.filter(o => getOrderBucket(o) === "por_entregar").length;
       const deliveredCount = orders.filter(o => getOrderBucket(o) === "entregado").length;
@@ -3824,7 +3890,7 @@
 
             <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
               ${b === "pendiente" ? `
-                <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago (QR)</button>
+                <button type="button" class="btn btn-sm btn-ok" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ ¿Te llegó este pago? Confirmar</button>
                 <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
                 <button type="button" class="btn btn-sm btn-primary" style="flex:1.3;" onclick="openReservaModal(${o.id})">📌 Pasar a reserva</button>
               ` : ""}
@@ -3949,6 +4015,7 @@
         `;
       }
       document.getElementById("deliverNote").value = "";
+      pickReceiver(false);
       const trackInp = document.getElementById("deliverTrackingUrl");
       if (trackInp) trackInp.value = "";
       document.querySelectorAll("#deliverModal .method-btn").forEach(btn => {
@@ -3960,6 +4027,15 @@
       document.getElementById("deliverModal").classList.add("open");
     }
 
+    let deliverOtherRecv = false;
+    function pickReceiver(other) {
+      deliverOtherRecv = !!other;
+      document.getElementById("recSame").classList.toggle("on", !other);
+      document.getElementById("recOther").classList.toggle("on", other);
+      const inp = document.getElementById("deliverReceiver");
+      inp.hidden = !other; if (!other) inp.value = "";
+      syncDeliverConfirmBtn();
+    }
     function syncDeliverConfirmBtn() {
       const btn = document.getElementById("btnConfirmDeliver");
       if (!btn) return;
@@ -3967,6 +4043,9 @@
       if (!pendingGuideFile) {
         btn.disabled = true;
         btn.textContent = "📸 Primero agrega la foto de evidencia";
+      } else if (deliverOtherRecv && (document.getElementById("deliverReceiver").value || "").trim().length < 2) {
+        btn.disabled = true;
+        btn.textContent = "✍️ Escribe quién recibe";
       } else {
         btn.disabled = false;
         btn.textContent = count > 1 ? `✓ Confirmar ${count} entregas` : "✓ Confirmar entrega";
@@ -4026,7 +4105,9 @@
       const first = list[0];
       const ids = list.map(x => x.id);
       const btn = document.getElementById("btnConfirmDeliver");
-      const rawNote = document.getElementById("deliverNote").value.trim();
+      const recvName = deliverOtherRecv ? (document.getElementById("deliverReceiver").value || "").trim() : "";
+      if (deliverOtherRecv && recvName.length < 2) { showToast("Escribe quién recibe el pedido"); return; }
+      const rawNote = [recvName ? `Recibió: ${recvName}` : "", document.getElementById("deliverNote").value.trim()].filter(Boolean).join(" · ");
       const trackingUrl = selectedDeliveryMethod === "Envío por Yango"
         ? (document.getElementById("deliverTrackingUrl")?.value || "").trim()
         : "";
@@ -4366,9 +4447,11 @@
       if (banner) {
         banner.textContent = snap.orderNotSaved
           ? `⚠️ Conexión inestable: paga el QR y envía tu comprobante por WhatsApp`
-          : `✓ Pedido apartado a tu nombre (${snap.refCode}) · Ya figura en tienda`;
+          : `✓ Pedido apartado a tu nombre · Ya figura en tienda`;
+        banner.insertAdjacentHTML("beforeend", `<div style="margin-top:6px;font-weight:700;font-size:12px;">Tu código de pedido</div><span class="co-code">${esc(String(snap.refCode).slice(-4))}</span>`);
+        const bar2 = document.getElementById("coStep2Bar"); if (bar2) bar2.classList.add("on");
       }
-      document.getElementById("modalBankLabel").textContent = `${storeConfig.bank_label || "QR Bancario"} · Total Bs ${total}`;
+      document.getElementById("modalBankLabel").innerHTML = `${esc(storeConfig.bank_label || "QR Bancario")}<div class="co-total">Bs ${total}</div>`;
       document.getElementById("modalQrImg").src = storeConfig.qr_url;
       // Ocultar botones "Quitar" del resumen porque el pedido ya fue creado en tienda
       document.querySelectorAll("#modalBagList button").forEach(b => { b.hidden = true; });
@@ -4586,11 +4669,20 @@
       }
 
       closeModal(true);
+      if (type === "paid") showThanks(custName, refCode);
       const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) window.location.href = waUrl;
       else window.open(waUrl, "_blank", "noopener");
     }
+
+    function showThanks(name, ref) {
+      const el = document.getElementById("coThanks"); if (!el) return;
+      document.getElementById("coThanksName").textContent = String(name || "").trim().split(/\s+/)[0] || "";
+      document.getElementById("coThanksCode").textContent = String(ref || "").slice(-4);
+      el.classList.add("open");
+    }
+    function closeThanks() { const el = document.getElementById("coThanks"); if (el) el.classList.remove("open"); }
 
     async function downloadQr() {
       if (!storeConfig.qr_url) return;
@@ -6302,6 +6394,7 @@
         if (!confirm("Tu pedido ya quedó apartado en la tienda. ¿Seguro que deseas cerrar esta pantalla de pago QR?")) return;
       }
       document.getElementById("waModal").classList.remove("open");
+      { const b2 = document.getElementById("coStep2Bar"); if (b2) b2.classList.remove("on"); }
       if (checkoutOrderCreated) {
         try { sessionStorage.removeItem("cdl_active_qr_order"); } catch (_) {}
         checkoutOrderCreated = false;
