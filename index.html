@@ -936,21 +936,7 @@
 
         <div class="filter-row" id="catRow" hidden></div>
 
-        <div class="filter-row" id="sizeRow">
-          <span class="filter-label">Talla:</span>
-          <button class="chip" data-size="M" onclick="setSize('M', this)">M</button>
-          <button class="chip" data-size="L" onclick="setSize('L', this)">L</button>
-          <button class="chip" data-size="XL" onclick="setSize('XL', this)">XL</button>
-          <button class="chip" id="btnMoreSizes" onclick="toggleExtraSizes()" aria-expanded="false" title="Más tallas (XS, S, 2XL, 3XL, 4XL)">Más</button>
-        </div>
-        <div class="filter-row" id="sizeExtraRow" hidden>
-          <span class="filter-label">Otras:</span>
-          <button class="chip" data-size="XS" onclick="setSize('XS', this)">XS</button>
-          <button class="chip" data-size="S" onclick="setSize('S', this)">S</button>
-          <button class="chip" data-size="2XL" onclick="setSize('2XL', this)">2XL</button>
-          <button class="chip" data-size="3XL" onclick="setSize('3XL', this)">3XL</button>
-          <button class="chip" data-size="4XL" onclick="setSize('4XL', this)">4XL</button>
-        </div>
+        <div class="filter-row" id="sizeRow" hidden></div>
 
         <div class="filter-row" id="statusRow">
           <span class="filter-label">Mostrar:</span>
@@ -2391,9 +2377,6 @@
       selectedCategory = "Todas";
       selectedSize = "Todos";
       statusFilter = "disponibles";
-      document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
-      const moreBtn = document.getElementById("btnMoreSizes");
-      if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
       document.querySelectorAll("#statusRow .chip").forEach((c, idx) => c.classList.toggle("active", idx === 0));
       renderClient();
     }
@@ -2486,7 +2469,9 @@
       }
 
       const activeSec = selectedSection === "Todo" ? "Casual" : selectedSection;
-      const secProds = visibleBase.filter(p => (p.section || "Casual") === activeSec);
+      // «Tipo» solo ofrece lo que existe con la talla y la búsqueda ya elegidas
+      const tokensCat = getClientTokens();
+      const secProds = products.filter(p => (p.section || "Casual") === activeSec && clientMatch(p, tokensCat, { section: true, category: true }));
       const presentCatsSet = new Set(secProds.map(p => p.category).filter(Boolean));
       const orderedCats = (SECTION_CATEGORIES[activeSec] || []).filter(c => presentCatsSet.has(c));
       // Agregar cualquier categoría histórica no listada que tenga stock
@@ -2521,33 +2506,69 @@
 
       catRow.innerHTML = `<span class="filter-label">Tipo:</span>${chipsHtml}`;
     }
-    const EXTRA_SIZES = ["XS", "S", "2XL", "3XL", "4XL"];
-    function toggleExtraSizes() {
-      const row = document.getElementById("sizeExtraRow");
-      const btn = document.getElementById("btnMoreSizes");
-      const willOpen = row.hidden;
-      row.hidden = !willOpen;
-      if (btn) btn.setAttribute("aria-expanded", String(willOpen));
+    /* ===== Filtros que se ajustan a lo ya elegido: solo se ofrece lo que tiene prendas ===== */
+    const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+    const foldTxt = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();   // «algodon» = «algodón»
+    function getClientTokens() {
+      const inp = document.getElementById("searchInput");
+      const q = foldTxt(inp ? inp.value.trim() : "");
+      return q ? q.split(/\s+/).filter(Boolean) : [];
     }
-    function setSize(size, el) {
-      const extraRow = document.getElementById("sizeExtraRow");
-      const moreBtn = document.getElementById("btnMoreSizes");
-      if (selectedSize === size) {
-        selectedSize = "Todos";
-        document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
-        if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
-      } else {
-        selectedSize = size;
-        document.querySelectorAll("#sizeRow .chip, #sizeExtraRow .chip").forEach(c => c.classList.remove("active"));
-        el.classList.add("active");
-        if (EXTRA_SIZES.includes(size)) {
-          if (moreBtn) { moreBtn.textContent = `${size} +`; moreBtn.classList.add("active"); }
-          if (extraRow) extraRow.hidden = true;
-          if (moreBtn) moreBtn.setAttribute("aria-expanded", "false");
-        } else {
-          if (moreBtn) { moreBtn.textContent = "+"; moreBtn.classList.remove("active"); }
-        }
+    /* ¿La prenda cumple los filtros activos? `skip` permite ignorar uno ({size:true}, {category:true}, {section:true}) para contar qué opciones quedan. */
+    function clientMatch(p, tokens, skip = {}) {
+      if (p.status === "merma") return false;
+      const pSec = p.section || "Casual";
+      if (!skip.section && selectedSection !== "Todo" && pSec !== selectedSection) return false;
+      if (!skip.category && selectedCategory !== "Todas" && p.category !== selectedCategory) return false;
+      if (!skip.size && selectedSize !== "Todos" && p.size !== selectedSize) return false;
+      if (statusFilter === "disponibles" && p.status === "vendida") return false;
+      if (statusFilter === "oferta" && (!p.old_price || p.status === "vendida")) return false;
+      if (tokens.length) {
+        const searchable = [
+          p.code, p.title, p.color || "", pSec, p.category, `talle ${p.size}`, `talla ${p.size}`,
+          `estado ${p.score}/10`, `${p.score}/10`, p.note || "", `bs ${p.price}`, String(p.price),
+          p.status, p.old_price ? "oferta promo" : ""
+        ].join(" ");
+        const searchableF = foldTxt(searchable);
+        return tokens.every(tok => {
+          if (["xs","s","m","l","xl","2xl","xxl","3xl","4xl"].includes(tok)) {
+            const norm = tok === "xxl" ? "2xl" : tok;
+            return String(p.size || "").toLowerCase() === norm || searchableF.split(/\s+/).includes(norm);
+          }
+          if (tok === "v") return String(p.category || "").toLowerCase().includes("cuello en v");
+          return searchableF.includes(tok);
+        });
       }
+      return true;
+    }
+    function renderSizeFilters(tokens) {
+      const row = document.getElementById("sizeRow");
+      if (!row) return;
+      const counts = {};
+      products.forEach(p => {
+        if (!clientMatch(p, tokens, { size: true })) return;
+        const s = String(p.size || "").trim();
+        if (s) counts[s] = (counts[s] || 0) + 1;
+      });
+      const sizes = SIZE_ORDER.filter(s => counts[s]);
+      Object.keys(counts).forEach(s => { if (!sizes.includes(s)) sizes.push(s); });   // tallas no previstas con stock
+      // Si la talla elegida ya no tiene prendas con los demás filtros, se suelta (así nunca se llega a una pantalla vacía).
+      if (selectedSize !== "Todos" && !counts[selectedSize]) selectedSize = "Todos";
+      if (sizes.length <= 1) {           // con 0 o 1 talla no hace falta filtrar
+        row.hidden = true;
+        row.innerHTML = "";
+        selectedSize = "Todos";
+        return;
+      }
+      row.hidden = false;
+      row.style.gridTemplateColumns = `repeat(${Math.min(sizes.length, 4)}, 1fr)`;   // solo aplica en celular (grilla)
+      row.innerHTML = `<span class="filter-label">Talla:</span>` + sizes.map(s => {
+        const act = selectedSize === s;
+        return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)} (${counts[s]})</button>`;
+      }).join("");
+    }
+    function setSize(size) {
+      selectedSize = selectedSize === size ? "Todos" : size;
       renderClient();
     }
     function setStatusFilter(mode, el) {
@@ -2563,10 +2584,27 @@
       renderClient();
     }
 
+    /* «En oferta» solo aparece si hay alguna prenda en oferta */
+    function renderStatusFilters() {
+      const row = document.getElementById("statusRow");
+      if (!row) return;
+      const chips = [...row.querySelectorAll(".chip")];
+      const offerChip = chips[1];
+      if (!offerChip) return;
+      const hasOffers = products.some(p => p.old_price && p.status !== "vendida" && p.status !== "merma");
+      offerChip.hidden = !hasOffers;
+      if (!hasOffers && statusFilter === "oferta") {
+        statusFilter = "disponibles";
+        chips.forEach((c, idx) => c.classList.toggle("active", idx === 0));
+      }
+      row.style.gridTemplateColumns = `repeat(${chips.filter(c => !c.hidden).length}, 1fr)`;   // solo aplica en celular (grilla)
+    }
+
     function renderClient() {
+      renderStatusFilters();
       renderClientFilters();
-      const foldTxt = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();   // «algodon» = «algodón»
-      const q = foldTxt(document.getElementById("searchInput").value.trim());
+      const tokens = getClientTokens();
+      renderSizeFilters(tokens);
       const hasPromo = storeConfig.promo_active && (storeConfig.promo_text || "").trim().length > 0;
       const availCount = products.filter(p => p.status === "disponible").length;
 
@@ -2579,34 +2617,7 @@
         document.getElementById("discreetAvail").textContent = `${availCount} disponibles`;
       }
 
-      const tokens = q ? q.split(/\s+/).filter(Boolean) : [];
-      const filtered = products.filter(p => {
-        if (p.status === "merma") return false;
-        const pSec = p.section || "Casual";
-        if (selectedSection !== "Todo" && pSec !== selectedSection) return false;
-        if (selectedCategory !== "Todas" && p.category !== selectedCategory) return false;
-        if (selectedSize !== "Todos" && p.size !== selectedSize) return false;
-        if (statusFilter === "disponibles" && p.status === "vendida") return false;
-        if (statusFilter === "oferta" && (!p.old_price || p.status === "vendida")) return false;
-        if (tokens.length) {
-          const searchable = [
-            p.code, p.title, p.color || "", pSec, p.category, `talle ${p.size}`, `talla ${p.size}`,
-            `estado ${p.score}/10`, `${p.score}/10`, p.note || "", `bs ${p.price}`, String(p.price),
-            p.status, p.old_price ? "oferta promo" : ""
-          ].join(" ");
-          const searchableF = foldTxt(searchable);
-          return tokens.every(tok => {
-            if (["xs","s","m","l","xl","2xl","xxl","3xl","4xl"].includes(tok)) {
-              const norm = tok === "xxl" ? "2xl" : tok;
-              return String(p.size || "").toLowerCase() === norm || searchableF.split(/\s+/).includes(norm);
-            }
-            if (tok === "v") return String(p.category || "").toLowerCase().includes("cuello en v");
-            return searchableF.includes(tok);
-            return searchable.includes(tok);
-          });
-        }
-        return true;
-      });
+      const filtered = products.filter(p => clientMatch(p, tokens));
 
       if (sortMode === "precio") filtered.sort((a, b) => Number(a.price) - Number(b.price));
       else if (sortMode === "estado") filtered.sort((a, b) => b.score - a.score || Number(a.price) - Number(b.price));
