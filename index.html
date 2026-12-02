@@ -2004,7 +2004,32 @@
       });
     }
 
+    const MSG_SESION_VENCIDA = "Tu sesión venció. Entra de nuevo como dueña.";
+    function isAuthError(err) {
+      return /row-level security|jwt|not authorized|permission denied/i.test(String((err && err.message) || err || ""));
+    }
+    function handleSessionLost() {
+      currentUser = null;
+      const bar = document.getElementById("ownerBar");
+      if (bar) bar.hidden = true;
+      const gear = document.getElementById("btnOwnerSettings");
+      if (gear) gear.hidden = true;
+      try { sb.auth.signOut(); } catch (_) {}
+      closeDeliverModal();
+      switchView("client");
+      showToast(MSG_SESION_VENCIDA);
+      openOwnerEntry();
+    }
+    async function requireOwnerSession() {
+      const { data, error } = await sb.auth.getUser();
+      if (error || !data || !data.user) {
+        handleSessionLost();
+        throw new Error(MSG_SESION_VENCIDA);
+      }
+    }
+
     async function uploadToStorage(file, folder) {
+      await requireOwnerSession();
       const blob = await compressImage(file, folder === "qr" ? 900 : 1080, 0.84);
       const path = `${folder}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.jpg`;
       const { error } = await sb.storage.from("closet-media").upload(path, blob, { contentType: "image/jpeg", upsert: true });
@@ -3614,6 +3639,8 @@
           waHref ? waBtnLabel : ""
         );
       } catch (err) {
+        if (isAuthError(err)) { handleSessionLost(); return; }
+        if (err && err.message === MSG_SESION_VENCIDA) return;
         showToast("Error guardando entrega: " + (err.message || "revisa conexión"));
       } finally {
         btn.disabled = false;
