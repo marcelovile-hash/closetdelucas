@@ -2068,7 +2068,9 @@
         const anyStillReserved = matched.some(p => p.status === "reservada");
         if (!anyStillReserved) {
           const allSold = matched.length > 0 && matched.every(p => p.status === "vendida");
-          const newStatus = allSold ? "confirmado" : "rechazado";
+          // Vendida sin pasar por «Confirmar pago»: no se da por pagado solo; queda pendiente para que ella decida.
+          if (allSold) continue;
+          const newStatus = "rechazado";
           o.status = newStatus;
           o.resolved_at = new Date().toISOString();
           await sb.from("orders").update({ status: newStatus, resolved_at: o.resolved_at }).eq("id", o.id);
@@ -4923,7 +4925,13 @@
     }
 
     async function setProductStatusCloud(id, status) {
-      try { dbCheck(await sb.from("products").update({ status }).eq("id", id), "cambiando estado"); } catch (_) { return; }
+      const cur = products.find(x => x.id === id);
+      // Una prenda vendida ya tiene venta y pedido registrados: cambiarle el estado a mano duplicaría el ingreso.
+      if (cur && cur.status === "vendida") {
+        showToast(`${cur.code} ya está vendida. No se puede cambiar su estado desde aquí.`);
+        return;
+      }
+      try { dbCheck(await sb.from("products").update({ status }).eq("id", id).neq("status", "vendida").select("id"), "cambiando estado"); } catch (_) { return; }
       await loadOwnerData();
     }
 
@@ -5260,6 +5268,12 @@
     function openSaleModal(id) {
       const p = products.find(x => x.id === id);
       if (!p) return;
+      // Si hay un pedido QR pendiente con esta prenda, la venta se confirma desde Pedidos (evita pedidos duplicados).
+      const pend = orders.find(o => o.status === "pendiente" && Array.isArray(o.product_ids) && o.product_ids.map(Number).includes(Number(id)));
+      if (pend) {
+        showToast(`${p.code} tiene un pedido QR pendiente (${pend.customer_name || "cliente"}). Confírmalo o recházalo en Pedidos.`);
+        return;
+      }
       activeSaleProductId = id;
       selectedPayMethod = "QR";
       const origTxt = getProductOriginLabel(p);
@@ -5327,6 +5341,7 @@
       }
       const isOc = p.source_type === "ocasion";
       const activeBale = getActiveBale();
+      let saleRowId = null;
       try {
         // Solo pasa a vendida si NO lo estaba ya (evita registrar la misma venta dos veces)
         const up = dbCheck(await sb.from("products").update({ status: "vendida" }).eq("id", p.id).neq("status", "vendida").select("id"), "registrando venta");
@@ -5345,11 +5360,13 @@
           category: p.category,
           sold_price: realPrice,
           pay_method: selectedPayMethod
-        });
+        }).select("id").single();
         if (ins.error) {
-          await sb.from("products").update({ status: p.status }).eq("id", p.id);   // deshacer: la venta no quedó guardada
+          const rb = await sb.from("products").update({ status: p.status }).eq("id", p.id);   // deshacer: la venta no quedó guardada
+          if (rb.error) showToast(`Atención: ${p.code} quedó «vendida» sin venta registrada. Cámbiala a mano desde Supabase.`);
           dbCheck(ins, "guardando la venta");
         }
+        saleRowId = ins.data && ins.data.id;
         const refCode = "VENTA-" + Math.random().toString(36).slice(2, 8).toUpperCase();
         const nowIso = new Date().toISOString();
         const isDelivered = saleDeliveryMode === "entregado";
@@ -5377,7 +5394,16 @@
           ordPayload.delivered_at = nowIso;
           ordPayload.delivery_method = "Recoge en persona";
         }
-        dbCheck(await sb.from("orders").insert(ordPayload), "registrando pedido del comprador");
+        const oIns = await sb.from("orders").insert(ordPayload);
+        if (oIns.error) {
+          // La venta no puede quedar sin pedido: se deshace todo para poder reintentar.
+          let okSale = false, okProd = false;
+          try { okSale = !(await sb.from("sales").delete().eq("id", saleRowId)).error; } catch (_) {}
+          try { okProd = !(await sb.from("products").update({ status: p.status }).eq("id", p.id)).error; } catch (_) {}
+          if (!okSale || !okProd) showToast(`Atención: la venta de ${p.code} quedó a medias (sin pedido). Avísame para repararla.`);
+          await loadOwnerData();
+          dbCheck(oIns, "registrando pedido del comprador");
+        }
       } catch (_) { return; }
       closeSaleModal();
       await loadOwnerData();
