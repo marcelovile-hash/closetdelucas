@@ -2624,6 +2624,7 @@
     }
 
     function switchView(view) {
+      if (typeof closeThanks === "function") closeThanks();
       const isClient = view === "client";
       document.getElementById("viewClient").hidden = !isClient;
       document.getElementById("viewAdmin").hidden = isClient;
