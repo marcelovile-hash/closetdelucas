@@ -944,15 +944,18 @@
       transition: flex 240ms var(--ease-out), background-color 200ms ease, color 200ms ease;
     }
     .v2-nav button svg { width: 22px; height: 22px; flex-shrink: 0; }
-    .v2-nav button span { display: none; }
-    .v2-nav button.on { flex: 1.9; background: var(--struct); color: var(--struct-ink); }
-    .v2-nav button.on span { display: inline; }
+    .v2-nav button span { display: inline; }
+    .v2-nav button.on { background: var(--struct); color: var(--struct-ink); }
+    /* Carrito con prendas: crece y toma el color de acento para llamar la atención */
+    .v2-nav button.has-items { flex: 1.7; background: var(--accent-fill); color: var(--accent-ink); font-size: 18.7px; font-weight: 900; box-shadow: var(--neu-out-sm); }
+    .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
+    @keyframes navBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } }
     .nav-badge {
-      position: absolute; top: 2px; right: calc(50% - 24px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
+      position: static; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
       background: var(--struct); color: var(--struct-ink); font-size: 11px; font-weight: 800; font-style: normal;
       display: grid; place-items: center;
     }
-    .v2-nav button.on .nav-badge { display: none; }
     .nav-badge[hidden] { display: none !important; }
     .fav-h1 { font-family: var(--font-head); font-size: 27px; font-weight: 800; margin: 6px 0 4px; }
     .fav-sub { color: var(--ink-muted); font-size: 14px; margin: 0 0 16px; }
@@ -1136,14 +1139,14 @@
     <section id="viewAdmin" hidden>
       <div class="admin-top-bar">
         <div class="admin-subtabs">
-          <button class="chip active" id="tabAdminInv" onclick="switchAdminTab('inv')">1. Inventario</button>
-          <button class="chip" id="tabAdminOrd" onclick="switchAdminTab('ord')">2. Pedidos <span class="orders-badge-dot" id="ordTabBadge" hidden>0</span></button>
+          <button class="chip active" id="tabAdminOrd" onclick="switchAdminTab('ord')">1. Pedidos <span class="orders-badge-dot" id="ordTabBadge" hidden>0</span></button>
+          <button class="chip" id="tabAdminInv" onclick="switchAdminTab('inv')">2. Inventario</button>
           <button class="chip" id="tabAdminEco" onclick="switchAdminTab('eco')">3. Económico</button>
         </div>
         <button class="btn btn-sm" id="btnHideMoney" onclick="toggleHideAmounts()">Ocultar montos</button>
       </div>
 
-      <div id="adminTabInv">
+      <div id="adminTabInv" hidden>
         <div class="kpi-row tabular" id="adminKpis"></div>
 
         <div class="panel-box">
@@ -1167,7 +1170,7 @@
       </div>
 
       <!-- ================= PESTAÑA PEDIDOS Y CLIENTES ================= -->
-      <div id="adminTabOrd" hidden>
+      <div id="adminTabOrd">
         <div class="panel-box">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
             <h2 style="margin-bottom:4px;">Control de Pedidos y Entregas</h2>
@@ -1297,11 +1300,8 @@
     <button type="button" data-tab="fav" aria-label="Favoritos" onclick="setClientTab('fav')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span>Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
     </button>
-    <button type="button" aria-label="Carrito" onclick="openBagCheckout()">
+    <button type="button" id="navBagBtn" aria-label="Carrito" onclick="openBagCheckout()">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 016 0V8"/></svg><span>Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
-    </button>
-    <button type="button" aria-label="Escribir por WhatsApp" onclick="openPhoneOptions()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5.5h16v10H11l-4.5 3.5v-3.5H4z"/></svg><span>WhatsApp</span>
     </button>
   </nav>
 
@@ -1360,7 +1360,7 @@
 
       <!-- PASO 1: Datos obligatorios del comprador -->
       <div id="checkoutStep1" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm); margin-bottom:12px;">
-        <div id="chkStep1Badge" style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 1 · Tus datos</div>
+        <div id="chkStep1Badge" style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Tus datos para la entrega</div>
         <div id="checkoutStep1Fields">
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
             <div class="field" style="margin-bottom:0;">
@@ -1403,22 +1403,19 @@
 
       <!-- PASO 2: QR Bancario (bloqueado hasta completar Paso 1) -->
       <div id="checkoutStep2Wrap" style="padding:12px; border-radius:14px; box-shadow:var(--neu-out-sm);">
-        <div style="font-size:12px; font-weight:800; color:var(--accent); text-transform:uppercase; letter-spacing:0.05em; margin-bottom:8px;">Paso 2 · Paga con el QR</div>
-        <div id="modalQrLocked" style="padding:14px 12px; border-radius:12px; box-shadow:var(--neu-in); text-align:center; font-size:13px; font-weight:700; color:var(--ink-muted); line-height:1.45;">
-          🔒 Completa tus datos en el <strong>Paso 1</strong> para apartar tu pedido y mostrar el QR de pago.
-        </div>
+        <div id="modalQrLocked" hidden></div>
         <div id="modalQrSection" hidden style="text-align:center;">
           <div id="checkoutReservedBanner" style="background:var(--ok-soft); color:var(--ok); padding:8px 10px; border-radius:10px; font-size:12.5px; font-weight:800; margin-bottom:10px;"></div>
           <div id="modalBankLabel" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin:2px 0 8px;"></div>
           <div style="display:inline-block; padding:8px; background:var(--qr-paper); border-radius:12px; box-shadow:var(--neu-in);">
             <img id="modalQrImg" src="" alt="QR de pago bancario" style="width:160px; height:160px; display:block; object-fit:contain;" />
           </div>
-          <div style="margin:10px 0;"><button type="button" class="btn btn-sm" style="width:100%; justify-content:center;" onclick="downloadQr()">⬇ Descargar QR para tu app del banco</button></div>
-          <button type="button" class="btn btn-primary" id="btnWaPaid" style="width:100%; justify-content:center;" onclick="confirmWhatsAppAction('paid')">
+          <div style="margin:12px 0;"><button type="button" class="btn btn-primary" style="width:100%; justify-content:center; min-height:54px; font-size:19px;" onclick="downloadQr()">⬇ Descargar QR</button></div>
+          <button type="button" class="btn" id="btnWaPaid" style="width:100%; justify-content:center; min-height:50px; font-size:17px; background:var(--ok-soft); color:var(--ok);" onclick="confirmWhatsAppAction('paid')">
             <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
             Ya pagué
           </button>
-          <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envía el comprobante por WhatsApp a Closet de Lucas. 4) Vuelve aquí y toca «Ya pagué».</p>
+          <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y elige el chat de Closet de Lucas en WhatsApp. 4) Vuelve aquí y toca «Ya pagué».</p>
         </div>
       </div>
     </div>
@@ -2096,7 +2093,7 @@
     let favIds = [];
     try { favIds = (JSON.parse(localStorage.getItem("cdl_favs") || "[]") || []).map(Number).filter(Boolean); } catch (_) { favIds = []; }
     let clientTab = "tienda";
-    let adminTab = "inv";
+    let adminTab = "ord"; let adminAbiertoUnaVez = false;
     let hideAmounts = false;
     let activeSaleProductId = null;
     let selectedPayMethod = "QR";
@@ -2668,7 +2665,8 @@
       updateBagBar();
       if (isClient) renderClient();
       else {
-        if (adminTab === "ord") renderOrdersModule();
+        if (!adminAbiertoUnaVez) { adminAbiertoUnaVez = true; switchAdminTab("ord"); }
+        else if (adminTab === "ord") renderOrdersModule();
         else if (adminTab === "eco") renderEconomy();
         else renderAdmin();
         if (currentUser) loadOwnerData();
@@ -3026,7 +3024,14 @@
       const nf = favProducts().length, nb = bagIds.length;
       if (bf) { bf.textContent = String(nf); bf.hidden = !nf; }
       if (bb) { bb.textContent = String(nb); bb.hidden = !nb; }
+      const cb = document.getElementById("navBagBtn");
+      if (cb) {
+        cb.classList.toggle("has-items", nb > 0);
+        if (nb > lastNavBagCount) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); }
+        lastNavBagCount = nb;
+      }
     }
+    let lastNavBagCount = 0;
     function renderFavs() {
       const list = favProducts();
       const disp = list.filter(p => p.status === "disponible");
@@ -3158,10 +3163,11 @@
 
       if (step1Fields) step1Fields.hidden = false;
       if (step1Sum) step1Sum.hidden = true;
-      if (badge1) badge1.textContent = canShow ? "Paso 1 · Tus datos para la entrega" : "Tus datos de contacto";
+      if (badge1) badge1.textContent = canShow ? "Tus datos para la entrega" : "Tus datos de contacto";
       if (btnUnl) btnUnl.hidden = !canShow;
-      if (step2) step2.hidden = !canShow;
-      if (locked) locked.hidden = false;
+      if (step2) step2.hidden = true;
+      if (locked) locked.hidden = true;
+      const btnAskX = document.getElementById("btnWaAsk"); if (btnAskX) btnAskX.hidden = canShow;
       if (qrSec) qrSec.hidden = true;
       if (msgEl) msgEl.hidden = canShow;
 
@@ -3201,7 +3207,7 @@
       isBagCheckoutMode = true;
       activeModalProduct = null;
       const total = items.reduce((s, p) => s + Number(p.price), 0);
-      document.getElementById("modalTitle").textContent = `Tu carrito (${items.length} ${items.length === 1 ? "polera" : "poleras"})`;
+      document.getElementById("modalTitle").textContent = `Tu carrito (${items.length} ${items.length === 1 ? "prenda" : "prendas"})`;
       document.getElementById("modalProductSummary").style.display = "none";
       const bagList = document.getElementById("modalBagList");
       bagList.style.display = "block";
@@ -4496,6 +4502,7 @@
         step1Sum.hidden = false;
       }
       if (locked) locked.hidden = true;
+      const step2W = document.getElementById("checkoutStep2Wrap"); if (step2W) step2W.hidden = false;
       if (qrSec) qrSec.hidden = false;
       if (banner) {
         banner.textContent = snap.orderNotSaved
@@ -4523,7 +4530,7 @@
         const items = Array.isArray(snap.items) ? snap.items : [];
         if (!items.length) return;
         const total = items.reduce((s, p) => s + Number(p.price || 0), 0);
-        document.getElementById("modalTitle").textContent = `Tu pedido apartado (${items.length} ${items.length === 1 ? "polera" : "poleras"})`;
+        document.getElementById("modalTitle").textContent = `Tu pedido apartado (${items.length} ${items.length === 1 ? "prenda" : "prendas"})`;
         document.getElementById("modalProductSummary").style.display = "none";
         const bagList = document.getElementById("modalBagList");
         bagList.style.display = "block";
@@ -4654,6 +4661,21 @@
       };
       try { sessionStorage.setItem("cdl_active_qr_order", JSON.stringify(snap)); } catch (_) {}
       renderStep2UnlockedView(snap);
+      avisarPagoPorWhatsApp(snap);
+    }
+
+    // Abre WhatsApp con el aviso para Closet de Lucas: «voy a pagar». El chat queda arriba para enviar luego el comprobante.
+    function avisarPagoPorWhatsApp(snap) {
+      try {
+        const items = snap.items || [];
+        const total = items.reduce((s, p) => s + Number(p.price || 0), 0);
+        const lines = items.map(p => `• ${p.code} · ${(p.title || "").toUpperCase()} · Talla ${p.size} — *Bs ${p.price}*`).join("\n");
+        const city = snap.custCity ? `\n📍 *Ciudad / Entrega:* ${snap.custCity}` : "";
+        const msg = `👋 ¡Hola *Closet de Lucas*!\nEstoy por pagar mi pedido por *QR* 💳 — atenta a mi pago, por favor.\n\n👕 *Pedido (${items.length}):*\n${lines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${snap.custName}\n📱 *WhatsApp:* ${snap.custPhone}${city}\n🔖 *Código:* ${String(snap.refCode).slice(-4)}\n\n_En un momento te envío mi comprobante._`;
+        const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
+        if (/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)) window.location.href = waUrl;
+        else window.open(waUrl, "_blank", "noopener");
+      } catch (_) {}
     }
 
     async function confirmWhatsAppAction(type) {
@@ -5621,23 +5643,32 @@
       box.innerHTML = `<span><strong>${stale.length}</strong> ${stale.length === 1 ? "prenda lleva" : "prendas llevan"} más de ${STALE_DAYS} días sin venderse (la más antigua, ${oldest} días). Una oferta puede ayudar.</span><button type="button" class="btn btn-sm btn-primary" onclick="setAdminInvFilter('estancadas')">Revisar</button>`;
     }
 
+    // «Por confirmar pago» = prenda apartada por un cliente que pagó por QR; «Reservada» = apartada por ti con fecha
+    function invBucket(p) {
+      if (p.status !== "reservada") return p.status;
+      const ord = getOrderForProduct(p.id);
+      return (ord && getOrderBucket(ord) === "pendiente") ? "porconfirmar" : "reservada";
+    }
     function renderAdmin() {
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
       const total = products.length;
       const disp = products.filter(p => p.status === "disponible").length;
-      const res = products.filter(p => p.status === "reservada").length;
+      const res = products.filter(p => invBucket(p) === "reservada").length;
+      const porConf = products.filter(p => invBucket(p) === "porconfirmar").length;
       const vend = products.filter(p => p.status === "vendida").length;
 
       document.getElementById("adminKpis").innerHTML = `
         <div class="kpi ${adminInvFilter === "disponible" ? "active-kpi" : ""}" onclick="setAdminInvFilter('disponible')"><strong style="color:var(--ok)">${disp}</strong><span>Disponibles</span></div>
-        <div class="kpi ${adminInvFilter === "reservada" ? "active-kpi" : ""}" onclick="setAdminInvFilter('reservada')"><strong style="color:var(--warn)">${res}</strong><span>Reservadas</span></div>
+        <div class="kpi ${adminInvFilter === "porconfirmar" ? "active-kpi" : ""}" onclick="setAdminInvFilter('porconfirmar')"><strong style="color:var(--warn)">${porConf}</strong><span>Por confirmar pago</span></div>
+        <div class="kpi ${adminInvFilter === "reservada" ? "active-kpi" : ""}" onclick="setAdminInvFilter('reservada')"><strong style="color:var(--frio)">${res}</strong><span>Reservadas</span></div>
         <div class="kpi ${adminInvFilter === "vendida" ? "active-kpi" : ""}" onclick="setAdminInvFilter('vendida')"><strong style="color:var(--danger)">${vend}</strong><span>Vendidas</span></div>
         <div class="kpi ${adminInvFilter === "todas" ? "active-kpi" : ""}" onclick="setAdminInvFilter('todas')"><strong>${total}</strong><span>Todas</span></div>
       `;
 
       const titles = {
         disponible: ["Poleras disponibles", "Solo lo que tienes listo para vender hoy."],
-        reservada: ["Poleras reservadas", "Esperando confirmación de pago QR."],
+        porconfirmar: ["Por confirmar pago", "El cliente dice que ya pagó: confírmalo en Pedidos."],
+        reservada: ["Poleras reservadas", "Apartadas por ti para un conocido, con fecha."],
         vendida: ["Poleras vendidas", "Toca «Ver pedido» para ver comprador, envío o registrar entrega."],
         todas: ["Todo el inventario", "Incluye disponibles, reservadas y vendidas."],
         estancadas: ["Poleras sin vender", `Disponibles hace ${STALE_DAYS}+ días: buenas candidatas para una oferta.`]
@@ -5652,7 +5683,7 @@
       renderStaleBox();
       const list = products.filter(p => {
         if (!q && adminInvFilter === "estancadas") return isStaleProduct(p);
-        if (!q && adminInvFilter !== "todas" && p.status !== adminInvFilter) return false;
+        if (!q && adminInvFilter !== "todas" && invBucket(p) !== adminInvFilter) return false;
         if (!q) return true;
         const origTxt = getProductOriginLabel(p);
         const ord = getOrderForProduct(p.id);
@@ -5672,7 +5703,7 @@
           const infoLine = ordBucket === "reservado"
             ? `Reservada por <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📌 Hasta el ${esc(fmtFechaBo(ord.reserva_hasta))}</span>`
             : ordBucket === "pendiente"
-            ? `Reservada por <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--warn); font-weight:800;">Pago QR por confirmar</span>`
+            ? `Pago por confirmar de <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--warn); font-weight:800;">Confirma en tu banco · Pedidos</span>`
             : ordBucket === "por_entregar"
               ? `Vendida a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--frio); font-weight:800;">📦 Pagada · Por entregar</span>`
               : `Entregada a <strong>${esc(ord.customer_name)}</strong>${cityPart}<br><span style="color:var(--ok); font-weight:800;">✓ ${esc(ord.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</span>`;
