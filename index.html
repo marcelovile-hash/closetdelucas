@@ -576,7 +576,7 @@
     .cust-group { padding: 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--neu-out-sm); margin-bottom: 12px; }
     .cust-group > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
     .cust-group > summary::-webkit-details-marker { display: none; }
-    .cust-group .cg-more { font-size: 12.5px; font-weight: 800; color: var(--accent-text, var(--accent)); margin-top: 4px; }
+    .cust-group .cg-more { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; color: var(--accent-text, var(--accent)); margin-top: 4px; }
     .cust-group[open] .cg-more-closed, .cust-group:not([open]) .cg-more-open { display: none; }
     .cust-envio { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 8px; }
     #adminTabOrd .cust-group { zoom:1.22; }
@@ -590,8 +590,10 @@
     .cust-item { border-radius: 14px; }
     .cust-item > summary { list-style: none; cursor: pointer; }
     .cust-item > summary::-webkit-details-marker { display: none; }
-    .cust-item .cg-chev { flex: none; font-weight: 800; color: var(--accent-text, var(--accent)); transition: transform 180ms var(--ease-out); }
-    .cust-item[open] .cg-chev { transform: rotate(180deg); }
+    /* Abrir / cerrar: siempre un «+» y un «−» */
+    .cg-pm { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--surface); box-shadow: var(--neu-out-sm); color: var(--ink); font-weight: 900; font-size: 19px; line-height: 1; vertical-align: middle; }
+    .cg-pm::before { content: "+"; }
+    .cust-group[open] > summary .cg-pm::before, .cust-item[open] > summary .cg-pm::before, .cg-list[open] > summary .cg-pm::before { content: "\2212"; }
     .cust-item-body { padding: 10px 4px 2px; display: flex; flex-direction: column; gap: 8px; }
     .order-card.highlight {
       border: 2px solid var(--accent);
@@ -3929,7 +3931,7 @@
               <div class="cg-title">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
               <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))} · compró ${fmtDiaBo(o.created_at)}</div>
             </div>
-            <span class="cg-chev" aria-hidden="true">▾</span>
+            <span class="cg-pm" aria-hidden="true"></span>
           </summary>
           <div class="cust-item-body">
             <div class="delivery-box">
@@ -3961,7 +3963,7 @@
             <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(totalBs))}</div>
             <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted);">${nPren} ${nPren === 1 ? "prenda" : "prendas"}</div>
           </div>
-          <div class="cg-more" style="flex-basis:100%;"><span class="cg-more-closed">▾ Ver fotos y entregas</span><span class="cg-more-open">▴ Ocultar</span></div>
+          <div class="cg-more" style="flex-basis:100%;"><span class="cg-pm" aria-hidden="true"></span> <span class="cg-more-closed">Ver fotos y entregas</span><span class="cg-more-open">Ocultar</span></div>
         </summary>
         ${enviosHtml}
       </details>`;
@@ -4138,7 +4140,7 @@
             </div>
           </div>
           ${bucket === "por_entregar" ? `<button type="button" class="btn btn-sm btn-primary" style="margin-top:10px; width:100%;" onclick="openDeliverBatchModal([${idsCsv}])">📦 Entregar los ${g.length} juntos</button>` : ""}
-          <details class="cg-list" ${abre ? "open" : ""}><summary>▾ Ver las ${g.length} compras</summary>${porCompra.map(renderSingleOrderCardHtml).join("")}</details>
+          <details class="cg-list" ${abre ? "open" : ""}><summary><span class="cg-pm" aria-hidden="true"></span> Ver las ${g.length} compras</summary>${porCompra.map(renderSingleOrderCardHtml).join("")}</details>
         </div>`;
       }).join("");
     }
