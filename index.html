@@ -6117,5 +6117,34 @@
       }
     })();
   </script>
+
+  <script>
+    /* Toque sutil en todos los botones: vibración corta en Android; en iPhone, el "clic" del interruptor nativo de Safari (iOS 17.4 o más). */
+    (function () {
+      var canVibrate = typeof navigator.vibrate === "function";
+      var isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+      var sw = null;
+      if (isIOS && !canVibrate) {
+        sw = document.createElement("label");
+        sw.setAttribute("aria-hidden", "true");
+        sw.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
+        var inp = document.createElement("input");
+        inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
+        sw.appendChild(inp);
+        document.body.appendChild(sw);
+      }
+      var last = 0;
+      var SEL = 'button, .btn, .chip, [role="button"], summary, input[type="checkbox"], input[type="radio"], .cart-fab';
+      document.addEventListener("click", function (e) {
+        if (sw && sw.contains(e.target)) return;
+        var t = e.target && e.target.closest ? e.target.closest(SEL) : null;
+        if (!t || t.disabled || t.getAttribute("aria-disabled") === "true") return;
+        var now = Date.now();
+        if (now - last < 80) return;
+        last = now;
+        try { if (canVibrate) navigator.vibrate(8); else if (sw) sw.click(); } catch (err) {}
+      }, true);
+    })();
+  </script>
 </body>
 </html>
