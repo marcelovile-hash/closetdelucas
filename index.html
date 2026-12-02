@@ -2,7 +2,7 @@
 <html lang="es" data-paleta="lavanda">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Closet de Lucas — Catálogo de Poleras</title>
   <meta name="description" content="Catálogo actualizado de poleras en Closet de Lucas. Filtra por cuello, talla y estado. Compra directo por WhatsApp o QR." />
   <meta name="theme-color" content="#FFFEEC" />
@@ -5649,11 +5649,10 @@
       if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeSettingsModal(); closePhotosModal(); closeEditProdModal(); }
     });
 
-    // Zoom de página permitido (accesibilidad). Dentro del visor de fotos el zoom lo maneja el propio visor (touch-action: none).
-    // En iOS Safari solo se evita que el pellizco dentro del visor agrande también la página.
+    // Bloquear zoom global de página en iOS Safari (solo permitir zoom dentro del visor de fotos)
     ["gesturestart", "gesturechange", "gestureend"].forEach(ev => {
       document.addEventListener(ev, e => {
-        if (e.target.closest && e.target.closest("#zoomViewport")) e.preventDefault();
+        if (!e.target.closest || !e.target.closest("#zoomViewport")) e.preventDefault();
       }, { passive: false });
     });
 
