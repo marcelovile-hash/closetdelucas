@@ -1417,7 +1417,7 @@
             <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
             Ya pagué
           </button>
-          <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envíalo por WhatsApp.</p>
+          <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envía el comprobante por WhatsApp a Closet de Lucas. 4) Vuelve aquí y toca «Ya pagué».</p>
         </div>
       </div>
     </div>
@@ -4722,7 +4722,7 @@
       }
 
       closeModal(true);
-      if (type === "paid") showThanks(custName, refCode);
+      if (type === "paid") { showThanks(custName, refCode); return; }
       const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
       const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
       if (isMobile) window.location.href = waUrl;
