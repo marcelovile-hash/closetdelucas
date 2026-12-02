@@ -2039,10 +2039,19 @@
     }
 
     async function loadPublicData() {
-      const [{ data: cfg }, { data: prods }] = await Promise.all([
-        sb.from("store_config").select("*").eq("id", 1).maybeSingle(),
-        sb.from("products").select(currentUser ? "*" : PUBLIC_COLS).order("id", { ascending: false })
-      ]);
+      let cfgRes, prodRes;
+      try {
+        [cfgRes, prodRes] = await Promise.all([
+          sb.from("store_config").select("*").eq("id", 1).maybeSingle(),
+          sb.from("products").select(currentUser ? "*" : PUBLIC_COLS).order("id", { ascending: false })
+        ]);
+      } catch (_) { prodRes = { error: true }; }
+      // Sin señal: no vaciar el catálogo ni el carrito; se conserva lo que ya se veía.
+      if (!prodRes || prodRes.error || !Array.isArray(prodRes.data)) {
+        showToast("Sin conexión: mostrando lo último cargado.");
+        return;
+      }
+      const cfg = cfgRes && cfgRes.data, prods = prodRes.data;
       if (cfg) {
         storeConfig = { ...storeConfig, ...cfg };
         setPalette(storeConfig.palette || "lavanda", false);
@@ -2070,10 +2079,12 @@
           const allSold = matched.length > 0 && matched.every(p => p.status === "vendida");
           // Vendida sin pasar por «Confirmar pago»: no se da por pagado solo; queda pendiente para que ella decida.
           if (allSold) continue;
-          const newStatus = "rechazado";
-          o.status = newStatus;
-          o.resolved_at = new Date().toISOString();
-          await sb.from("orders").update({ status: newStatus, resolved_at: o.resolved_at }).eq("id", o.id);
+          // No se rechaza solo (el cliente pudo haber pagado): se avisa una vez y ella decide en Pedidos.
+          window.__avisadosHuerfanos = window.__avisadosHuerfanos || new Set();
+          if (!window.__avisadosHuerfanos.has(o.id)) {
+            window.__avisadosHuerfanos.add(o.id);
+            showToast(`El pedido de ${o.customer_name || "un cliente"} tiene prendas que ya no están reservadas. Revísalo en Pedidos.`);
+          }
         }
       }
     }
@@ -2597,11 +2608,12 @@
     }
     let lastCartFabCount = 0;
     function updateBagBar() {
-      bagIds = bagIds.filter(id => {
+      // Catálogo aún no cargado: no filtrar ni guardar el carrito (evita borrarlo).
+      if (products.length) bagIds = bagIds.filter(id => {
         const p = products.find(x => x.id === id);
         return p && (p.status === "disponible" || (p.status === "reservada" && heldIds.has(Number(p.id))));
       });
-      persistBag();
+      if (products.length) persistBag();
       const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
       const count = items.length;
       const total = items.reduce((s, p) => s + Number(p.price), 0);
