@@ -1773,20 +1773,6 @@
       </div>
 
       <div class="field">
-        <label>Apariencia de la tienda (Paleta de colores)</label>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;">
-          <button type="button" class="chip pal-admin-btn" data-pal="lavanda" onclick="setPalette('lavanda', true)">1. Lavanda</button>
-          <button type="button" class="chip pal-admin-btn" data-pal="azul" onclick="setPalette('azul', true)">2. Azul Royal</button>
-          <button type="button" class="chip pal-admin-btn" data-pal="piedra" onclick="setPalette('piedra', true)">3. Piedra y Oliva</button>
-          <button type="button" class="chip pal-admin-btn" data-pal="naranja" onclick="setPalette('naranja', true)">4. Carbón y Naranja</button>
-        </div>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button type="button" class="chip theme-admin-btn" data-th="light" onclick="switchTheme('light', true)">Modo Claro</button>
-          <button type="button" class="chip theme-admin-btn" data-th="dark" onclick="switchTheme('dark', true)">Modo Oscuro</button>
-        </div>
-      </div>
-
-      <div class="field">
         <label>Alertas de pedidos nuevos</label>
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
           <div style="flex:1;">
@@ -1811,7 +1797,7 @@
         </div>
       </div>
 
-      <button class="btn btn-primary" style="width:100%;" onclick="saveConfigToCloud()">Guardar cambios de tienda</button>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeSettingsModal()">Listo</button>
     </div>
   </div>
 
@@ -5564,9 +5550,23 @@
       document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
       refreshBackupStatus();
       refreshPushStatus();
+      settingsSnap = settingsValues();
       document.getElementById("settingsModal").classList.add("open");
     }
-    function closeSettingsModal() { document.getElementById("settingsModal").classList.remove("open"); }
+    let settingsSnap = "";
+    function settingsValues() {
+      return JSON.stringify(["cfgPromo", "cfgPromoActive", "cfgPhone", "cfgBank", "cfgQrExp"].map(id => { const e = document.getElementById(id); return e ? (e.type === "checkbox" ? e.checked : e.value) : ""; }));
+    }
+    // Los cambios se guardan solos al cerrar (si cambiaste algo)
+    async function closeSettingsModal() {
+      const m = document.getElementById("settingsModal");
+      if (!m.classList.contains("open")) return;
+      m.classList.remove("open");
+      if (currentUser && settingsValues() !== settingsSnap) {
+        const ok = await saveConfigToCloud(true);
+        if (ok) showToast("Cambios guardados");
+      }
+    }
     async function handleLogoFilePicked(e) {
       await uploadConfigImage(e, "logo");
       document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
