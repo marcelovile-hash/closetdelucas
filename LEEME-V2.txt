@@ -1,0 +1,5 @@
+Closet de Lucas V2 (rama dev)
+
+Esta carpeta es un espacio de trabajo APARTE de la tienda real (rama dev).
+Nunca se publica sola en closetdelucas.pages.dev: la tienda real es la rama main.
+La vista de prueba sale en https://dev.closetdelucas.pages.dev
