@@ -485,6 +485,7 @@
     .offer-tag { font-size: 10px; font-weight: 800; color: var(--danger); background: var(--danger-soft); padding: 2px 6px; border-radius: 5px; }
     .card-actions-row { display: flex; gap: 6px; margin-top: 2px; }
     .card-btn-main { flex: 1; min-width: 0; }
+    .card-btn-res { white-space: normal; line-height: 1.2; }
     .card-btn-bag { padding: 8px 10px; min-height: 44px; font-size: 12.5px; white-space: nowrap; }
     .card-btn-bag.in-bag { background: var(--ok-soft); color: var(--ok); border-color: transparent; }
 
@@ -2769,7 +2770,7 @@
                 ${isSold
                   ? `<button class="btn card-btn card-btn-main" disabled>Vendida</button>`
                   : (isRes
-                      ? `<button class="btn card-btn card-btn-main" onclick="openWhatsAppProduct(${p.id})">Reservada · Consultar</button>`
+                      ? `<button class="btn card-btn card-btn-main btn-warn card-btn-res" onclick="openWhatsAppProduct(${p.id})">📌 Reservada · Avísame si se libera</button>`
                       : `<button class="btn card-btn card-btn-main ${inBag ? "btn-ok" : "btn-primary"}" type="button" onclick="toggleBag(${p.id})">
                            <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
                              <circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/>
@@ -2900,7 +2901,7 @@
       const qrVisible = showQrOrHide(!isRes);
       document.getElementById("modalTitle").textContent = isRes ? "Prenda reservada" : (qrVisible ? "Pagar por QR o Reservar" : "Consultar por WhatsApp");
       document.getElementById("modalMsg").textContent = isRes
-        ? "Esta polera está reservada en este momento. Consulta por WhatsApp por si se libera."
+        ? "Esta polera está reservada ahora. Si la reserva no se concreta, puede liberarse: escríbenos y te avisamos."
         : (qrVisible ? `Escanea o descarga el QR para pagar Bs ${p.price}, y luego toca el botón de abajo para enviar tu comprobante al ${storeConfig.phone}.`
                      : `Toca abajo para confirmar disponibilidad y pedir el QR de pago por WhatsApp al ${storeConfig.phone}.`);
       resetCheckoutConsent();
@@ -3598,6 +3599,7 @@
                         <div style="font-weight:800; font-size:13.5px;">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
                         <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))}</div>
                       </div>
+                      ${b === "reservado" && Number(it.id) ? `<button type="button" class="btn btn-sm" style="flex:none;" onclick="quitarDeReserva(${o.id}, ${Number(it.id)})" title="Soltar solo esta prenda: vuelve a Disponible">↪ Quitar</button>` : ""}
                     </div>
                   `;
                 }).join("")}
@@ -4038,6 +4040,39 @@
       }
     }
 
+    async function quitarDeReserva(orderId, productId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      const it = getOrderItemsWithPhotos(o).find(x => Number(x.id) === Number(productId));
+      const nombrePrenda = it ? `${it.code} · ${(it.title || "").toUpperCase()}` : "esta prenda";
+      if (!confirm(`¿Quitar ${nombrePrenda} de la reserva de ${o.customer_name}?\n\nSolo esa prenda vuelve a Disponible. Las demás siguen reservadas.`)) return;
+      try {
+        const { data, error } = await sb.rpc("quitar_de_reserva", { p_order_id: o.id, p_product_id: Number(productId) });
+        if (error) throw error;
+        await loadOwnerData();
+        if (!data || !data.ok) {
+          showToast(data && data.reason === "ya_resuelto" ? "Esta reserva ya estaba resuelta." : "No se pudo quitar la prenda.");
+          return;
+        }
+        showToast(data.cerrada
+          ? `${nombrePrenda} liberada · la reserva de ${o.customer_name} quedó sin prendas`
+          : `${nombrePrenda} vuelve a Disponible · a ${o.customer_name} le quedan ${data.restantes}`);
+        // Ofrecer avisarle al cliente que la tenía reservada
+        const cleanDigits = String(o.customer_phone || "").replace(/\D/g, "");
+        const esIntl = String(o.customer_phone || "").trim().startsWith("+");
+        const waPhone = esIntl ? cleanDigits : (cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : ""));
+        if (waPhone && confirm(`¿Quieres avisarle a ${o.customer_name} por WhatsApp?`)) {
+          const resto = data.cerrada ? "" : " El resto de tus prendas sigue reservado.";
+          const msg = `Hola *${o.customer_name}* 👋\nTe escribo de *Closet de Lucas*: otra persona pidió la polera *${nombrePrenda}* que tenías reservada, así que la tuvimos que liberar.${resto}\n¡Gracias por entender! 🙏`;
+          const url = `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`;
+          const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+          if (isMobile) window.location.href = url; else window.open(url, "_blank", "noopener");
+        }
+      } catch (e) {
+        showToast("Error quitando la prenda: " + (e.message || "revisa conexión"));
+      }
+    }
+
     function openCobrarReservaModal(orderId) {
       const o = orders.find(x => Number(x.id) === Number(orderId));
       if (!o) return;
@@ -4339,9 +4374,17 @@
         ? `\n✅ *Ref. términos:* ${refCode}${orderNotSaved ? "\n⚠️ _La web no pudo registrar este pedido: revisar disponibilidad a mano._" : ""}\n📎 _Adjunto mi comprobante de pago:_`
         : `\n✅ *Ref. términos:* ${refCode}`;
 
-      const msg = selectedItems.length
+      let msg = selectedItems.length
         ? `${headerLine}\n\n👕 *Detalle del pedido (${selectedItems.length} ${plural}):*\n${bulletLines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${custName}\n📱 *WhatsApp:* ${custPhone}${cityLine}${footerLine}`
         : `👋 ¡Hola *Closet de Lucas*!\nSoy *${custName}* (${custPhone}) y quiero hacer una consulta.`;
+
+      // Prenda reservada por otra persona: el cliente avisa que la quiere si la reserva se cae
+      const soloRes = type !== "paid" && !isBagCheckoutMode && selectedItems.length === 1
+        && selectedItems[0].status === "reservada" && !heldIds.has(Number(selectedItems[0].id));
+      if (soloRes) {
+        const r = selectedItems[0];
+        msg = `👋 ¡Hola *Closet de Lucas*!\nSoy *${custName}*. Vi la polera *${r.code} · ${(r.title || "").toUpperCase()}* (Talla ${r.size}, *Bs ${r.price}*) y aparece *reservada* 📌\n\nSi la reserva se cae, *sí la quiero*. ¿Me avisas? 🙏\n\n📱 *WhatsApp:* ${custPhone}${cityLine}\n✅ *Ref. términos:* ${refCode}`;
+      }
 
       closeModal(true);
       const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
@@ -4455,7 +4498,7 @@
       const buyBtn = document.getElementById("zoomBuyBtn");
       const inBag = bagIds.includes(p.id);
       buyBtn.disabled = p.status === "vendida";
-      buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "Consultar por WhatsApp" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
+      buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
       resetZoom();
       document.getElementById("zoomModal").classList.add("open");
     }
