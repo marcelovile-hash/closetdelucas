@@ -2324,6 +2324,12 @@
       "bermejo": "Bermejo", "villa montes": "Villa Montes", "caranavi": "Caranavi", "copacabana": "Copacabana", "vinto": "Vinto",
       "colcapirhua": "Colcapirhua", "tiquipaya": "Tiquipaya", "san borja": "San Borja"
     };
+    /* Una prenda en un mensaje de WhatsApp: siempre dos líneas iguales (nombre arriba, talla y precio abajo), sin cortes raros */
+    function waItem(code, title, size, price) {
+      let t = String(title || "").trim().toUpperCase();
+      if (t.length > 48) t = t.slice(0, 47).trimEnd() + "…";
+      return `• *${code}* ${t}\n   Talla ${size} · *Bs ${price}*`;
+    }
     function cleanSpaces(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); }
     function capFirst(v) { const t = cleanSpaces(v); return t ? t.charAt(0).toUpperCase() + t.slice(1) : ""; }
     /* Pedro Pérez · María de los Ángeles · José-Luis · O'Brien */
@@ -3147,7 +3153,7 @@
       const disp = list.filter(p => p.status === "disponible");
       const res = list.filter(p => p.status === "reservada");
       if (!disp.length) { showToast("No hay prendas disponibles en tu lista"); return; }
-      let m = "Hola *Closet de Lucas* 👋\nEstas son mis favoritas:\n\n" + disp.map(p => `• ${p.code} ${p.title} · Talla ${p.size} — *Bs ${p.price}*`).join("\n");
+      let m = "Hola *Closet de Lucas* 👋\nEstas son mis favoritas:\n\n" + disp.map(p => waItem(p.code, p.title, p.size, p.price)).join("\n\n");
       m += `\n\n💰 *Total:* Bs ${disp.reduce((a, p) => a + Number(p.price), 0)}`;
       if (res.length) m += "\n\n📌 Reservadas (avísame si se liberan): " + res.map(p => p.code).join(", ");
       window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(m)}`, "_blank", "noopener");
@@ -3767,7 +3773,7 @@
 
       const allItems = list.flatMap(o => getOrderItemsWithPhotos(o));
       const itemLines = allItems.length
-        ? allItems.map(it => `• *${it.code} · ${(it.title || "").toUpperCase()}* (Talla ${it.size} · Bs ${it.price})`).join("\n")
+        ? allItems.map(it => waItem(it.code, it.title, it.size, it.price)).join("\n\n")
         : list.map(o => `• ${o.items_summary || "Prenda"}`).join("\n");
       const totalBs = list.reduce((acc, o) => acc + (Number(o.total_bs) || 0), 0);
       const refs = list.map(o => o.ref_code).filter(Boolean).join(", ");
@@ -4975,7 +4981,7 @@
       try {
         const items = snap.items || [];
         const total = items.reduce((s, p) => s + Number(p.price || 0), 0);
-        const lines = items.map(p => `• ${p.code} · ${(p.title || "").toUpperCase()} · Talla ${p.size} — *Bs ${p.price}*`).join("\n");
+        const lines = items.map(p => waItem(p.code, p.title, p.size, p.price)).join("\n\n");
         const city = snap.custCity ? `\n📍 *Ciudad / Entrega:* ${snap.custCity}` : "";
         const msg = `👋 ¡Hola *Closet de Lucas*!\nEstoy por pagar mi pedido por *QR* 💳 — atenta a mi pago, por favor.\n\n👕 *Pedido (${items.length}):*\n${lines}\n\n💰 *Total:* Bs ${total}\n\n👤 *Cliente:* ${snap.custName}\n📱 *WhatsApp:* ${snap.custPhone}${city}\n🔖 *Código:* ${String(snap.refCode).slice(-4)}\n\n_En un momento te envío mi comprobante._`;
         const waUrl = `https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(msg)}`;
@@ -5028,8 +5034,8 @@
       const total = selectedItems.reduce((s, p) => s + Number(p.price || 0), 0);
       const plural = selectedItems.length === 1 ? "polera" : "poleras";
       const bulletLines = selectedItems
-        .map(p => `• ${p.code} · ${(p.title || "").toUpperCase()} · Talla ${p.size} — *Bs ${p.price}*`)
-        .join("\n");
+        .map(p => waItem(p.code, p.title, p.size, p.price))
+        .join("\n\n");
 
       const headerLine = type === "paid"
         ? `👋 ¡Hola *Closet de Lucas*!\nAcabo de pagar mi pedido por *QR* 💳`
