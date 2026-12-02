@@ -971,6 +971,9 @@
     .co-steps { display:flex; gap:6px; margin:0 0 14px; }
     .co-steps span { flex:1; height:6px; border-radius:3px; background:var(--surface-alt); box-shadow:var(--neu-in); }
     .co-steps span.on { background:var(--struct); box-shadow:none; }
+    .co-err { font-size:14px; font-weight:800; color:#8A1F1F; background:#F6D9D9; border-radius:10px; padding:6px 10px; margin-top:6px; }
+    .co-err[hidden] { display:none !important; }
+    #chkCustCityHint { font-size:14px; font-weight:800; background:#F6D9D9; border-radius:10px; padding:6px 10px; }
     .co-code { display:inline-block; background:var(--struct); color:var(--struct-ink); font-family:var(--font-head); font-weight:800; font-size:24px; letter-spacing:.12em; padding:6px 16px; border-radius:14px; }
     .co-total { font-family:var(--font-head); font-weight:800; font-size:40px; line-height:1; letter-spacing:-.02em; }
     #waModal .btn.btn-primary { min-height:52px; font-size:17px; }
@@ -1361,13 +1364,14 @@
           <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:10px;">
             <div class="field" style="margin-bottom:0;">
               <label for="chkCustName">Nombre y apellido *</label>
-              <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" autocomplete="name" autocapitalize="words" oninput="liveName(this); updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
-              <div id="chkNameHint" style="font-size:12.5px; font-weight:700; color:var(--warn); margin-top:4px;" hidden>Escribe tu nombre y tu apellido.</div>
+              <input type="text" id="chkCustName" placeholder="Ej. Carlos Mendoza" autocomplete="name" autocapitalize="words" oninput="liveName(this); document.getElementById('chkNameHint').hidden = true; updateCheckoutConsentState()" onblur="this.value=normName(this.value); updateCheckoutConsentState();" />
+              <div id="chkNameHint" class="co-err" hidden></div>
             </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
               <div class="field" style="margin-bottom:0;">
                 <label for="chkCustPhone">Celular / WhatsApp *</label>
-                <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
+                <input type="tel" id="chkCustPhone" placeholder="Ej. 70012345" oninput="cleanPhoneInput(this); document.getElementById('chkPhoneHint').hidden = true; updateCheckoutConsentState()" onblur="cleanPhoneInput(this); this.value=normPhone(this.value); updateCheckoutConsentState()" />
+                <div id="chkPhoneHint" class="co-err" hidden></div>
               </div>
               <div class="field dest-combo" style="margin-bottom:0;">
                 <label for="chkCustCity">Ciudad / Destino *</label>
@@ -1380,11 +1384,7 @@
           <div class="consent-box">
             <label class="consent-row">
               <input type="checkbox" id="chkAcceptTerms" onchange="updateCheckoutConsentState()" />
-              <span>Acepto los <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('terms')">Términos y Condiciones</button> y la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('refunds')">Política de Cambios y Reembolsos</button> (v1.0).</span>
-            </label>
-            <label class="consent-row">
-              <input type="checkbox" id="chkAcceptPrivacy" onchange="updateCheckoutConsentState()" />
-              <span>Acepto la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('privacy')">Política de Privacidad</button> (v1.0).</span>
+              <span>Acepto los <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('terms')">Términos y Condiciones</button>, la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('refunds')">Política de Cambios y Reembolsos</button> y la <button type="button" class="consent-inline-link" onclick="event.preventDefault(); openLegalModal('privacy')">Política de Privacidad</button> (v1.0).</span>
             </label>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
@@ -1415,7 +1415,7 @@
           <div style="margin:10px 0;"><button type="button" class="btn btn-sm" style="width:100%; justify-content:center;" onclick="downloadQr()">⬇ Descargar QR para tu app del banco</button></div>
           <button type="button" class="btn btn-primary" id="btnWaPaid" style="width:100%; justify-content:center;" onclick="confirmWhatsAppAction('paid')">
             <svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
-            Ya pagué · Enviar mi comprobante
+            Ya pagué
           </button>
           <p style="margin:10px 0 0; font-size:12.5px; font-weight:700; color:var(--ink-muted); line-height:1.4;">1) Descarga el QR y ábrelo en tu banco. 2) Paga el monto exacto. 3) Desde tu banco toca «Compartir» y envíalo por WhatsApp.</p>
         </div>
@@ -3440,25 +3440,40 @@
     function resetCheckoutConsent() {
       loadCustDraft();
       const c1 = document.getElementById("chkAcceptTerms");
-      const c2 = document.getElementById("chkAcceptPrivacy");
       if (c1) c1.checked = false;
-      if (c2) c2.checked = false;
+      clearCheckoutProblems();
       updateCheckoutConsentState();
+    }
+    /* Revisa los datos al tocar «Ver QR»: devuelve qué falta, con mensajes claros */
+    function checkoutProblems() {
+      const out = [];
+      const nameVal = document.getElementById("chkCustName").value || "";
+      if (!isFullName(nameVal)) {
+        const words = cleanSpaces(nameVal).split(" ").filter(Boolean);
+        out.push({ id: "chkCustName", hint: "chkNameHint", msg: words.length >= 1 && words[0].length >= 2 ? "Falta tu apellido. Escribe nombre y apellido." : "Escribe tu nombre y apellido." });
+      }
+      const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
+      if (phoneDigits.length < 7) out.push({ id: "chkCustPhone", hint: "chkPhoneHint", msg: "Falta tu celular (8 dígitos)." });
+      if (!getCheckoutCityValue()) out.push({ id: "chkCustCity", hint: "chkCustCityHint", msg: "Elige tu ciudad de la lista. Escribe, por ejemplo, «Cocha»." });
+      return out;
+    }
+    function clearCheckoutProblems() {
+      ["chkNameHint", "chkPhoneHint", "chkCustCityHint"].forEach(id => { const h = document.getElementById(id); if (h) h.hidden = true; });
+    }
+    function showCheckoutProblems(list) {
+      clearCheckoutProblems();
+      list.forEach(p => { const h = document.getElementById(p.hint); if (h) { h.textContent = p.msg; h.hidden = false; } });
+      const first = list[0];
+      showToast(first.msg);
+      const el = document.getElementById(first.id);
+      if (el) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); } catch (_) {} }
     }
     function updateCheckoutConsentState() {
       saveCustDraft();
-      const nameVal = document.getElementById("chkCustName").value || "";
-      const nameOk = isFullName(nameVal);
-      const nameHint = document.getElementById("chkNameHint");
-      if (nameHint) nameHint.hidden = nameOk || nameVal.trim().length < 2;
-      const phoneDigits = (document.getElementById("chkCustPhone").value || "").replace(/\D/g, "");
-      const phoneOk = phoneDigits.length >= 7;
-      const cityOk = !!getCheckoutCityValue();
-      const checksOk = document.getElementById("chkAcceptTerms").checked && document.getElementById("chkAcceptPrivacy").checked;
-      const ready = nameOk && phoneOk && cityOk && checksOk;
+      const checksOk = document.getElementById("chkAcceptTerms").checked;
       const btnUnl = document.getElementById("btnUnlockAndReserve");
-      if (btnUnl) btnUnl.disabled = !ready;
-      document.getElementById("btnWaAsk").disabled = !ready;
+      if (btnUnl) btnUnl.disabled = !checksOk;
+      document.getElementById("btnWaAsk").disabled = !checksOk;
       const btnPaid = document.getElementById("btnWaPaid");
       if (btnPaid) btnPaid.disabled = !checkoutOrderCreated;
     }
@@ -4526,6 +4541,7 @@
     }
 
     async function unlockQrAndReserveOrder() {
+      { const prob = checkoutProblems(); if (prob.length) { showCheckoutProblems(prob); return; } clearCheckoutProblems(); }
       const nameEl = document.getElementById("chkCustName");
       const phoneEl = document.getElementById("chkCustPhone");
       const custName = normName(nameEl.value);
@@ -4638,6 +4654,7 @@
     }
 
     async function confirmWhatsAppAction(type) {
+      if (type !== "paid") { const prob = checkoutProblems(); if (prob.length) { showCheckoutProblems(prob); return; } }
       let custName, custPhone, custCity, refCode, selectedItems, orderNotSaved = false;
 
       if (type === "paid" && checkoutOrderCreated && activeCheckoutSnap) {
