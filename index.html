@@ -1843,6 +1843,7 @@
     let holdExpiresAt = 0;
     let holdTimerInt = null;
     const PUBLIC_COLS = "id,code,bale_id,category,color,title,size,width_cm,length_cm,score,note,price,old_price,status,img_url,img2_url,img3_url,created_at";
+    const PUBLIC_COLS_SECTION = PUBLIC_COLS + ",section";
 
     function newToken() {
       const a = new Uint8Array(16);
@@ -2100,8 +2101,12 @@
       try {
         [cfgRes, prodRes] = await Promise.all([
           sb.from("store_config").select("*").eq("id", 1).maybeSingle(),
-          sb.from("products").select(currentUser ? "*" : PUBLIC_COLS).order("id", { ascending: false })
+          sb.from("products").select(currentUser ? "*" : PUBLIC_COLS_SECTION).order("id", { ascending: false })
         ]);
+        // Si la base aún no deja leer la línea (section) a visitantes, pedir sin ella.
+        if (!currentUser && prodRes && prodRes.error) {
+          prodRes = await sb.from("products").select(PUBLIC_COLS).order("id", { ascending: false });
+        }
       } catch (_) { prodRes = { error: true }; }
       // Sin señal: no vaciar el catálogo ni el carrito; se conserva lo que ya se veía.
       if (!prodRes || prodRes.error || !Array.isArray(prodRes.data)) {
