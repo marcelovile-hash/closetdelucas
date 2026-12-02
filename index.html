@@ -3954,12 +3954,12 @@
             <strong style="font-size:15.5px;">👤 ${esc(last.customer_name)}</strong>
             ${names.length > 1 ? `<div style="font-size:11.5px; color:var(--ink-muted); font-weight:700;">También: ${esc(names.filter(n => n !== last.customer_name).join(" · "))}</div>` : ""}
             <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
-            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} compra(s) · ${f1 === f2 ? f1 : f1 + " → " + f2} · ${envios.size} envío(s)</div>
+            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} ${g.length === 1 ? "compra" : "compras"} · ${f1 === f2 ? f1 : f1 + " → " + f2} · ${envios.size} ${envios.size === 1 ? "envío" : "envíos"}</div>
           </div>
           <div style="text-align:right;">
             <span class="order-status-tag st-entregado">✓ Entregado</span>
             <div class="tabular" style="font-family:var(--font-head); font-size:18px; font-weight:800; color:var(--accent); margin-top:4px;">${bsMask(esc(totalBs))}</div>
-            <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted);">${nPren} prenda(s)</div>
+            <div style="font-size:12.5px; font-weight:800; color:var(--ink-muted);">${nPren} ${nPren === 1 ? "prenda" : "prendas"}</div>
           </div>
           <div class="cg-more" style="flex-basis:100%;"><span class="cg-more-closed">▾ Ver fotos y entregas</span><span class="cg-more-open">▴ Ocultar</span></div>
         </summary>
@@ -4061,7 +4061,7 @@
       if (!q && orderStatusFilter === "entregado" && filtered.length) {
         const groups = renderDeliveredGroupsHtml(filtered, listEl);
         listEl.innerHTML = groups.length
-          ? groups.map(g => g.length >= 2 ? deliveredGroupCardHtml(g) : renderSingleOrderCardHtml(g[0])).join("")
+          ? groups.map(g => deliveredGroupCardHtml(g)).join("")
           : `<div style="text-align:center; padding:22px 10px; color:var(--ink-muted); font-weight:700;">No hay entregas en este mes.</div>`;
         return;
       }
