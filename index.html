@@ -1817,7 +1817,8 @@
         const d = JSON.parse(localStorage.getItem("cdl_bag") || "null");
         if (!d || !Array.isArray(d.b) || Date.now() - (d.t || 0) > 6 * 3600 * 1000) return;
         bagIds = d.b.map(Number).filter(Boolean);
-        heldIds = new Set((d.h || []).map(Number).filter(Boolean));
+        // La reserva en el servidor dura 20 min: pasado ese tiempo ya no se considera «mía».
+        heldIds = Date.now() - (d.t || 0) > 20 * 60 * 1000 ? new Set() : new Set((d.h || []).map(Number).filter(Boolean));
       } catch (_) {}
     }
     function setHoldTimer(ts) {
@@ -1864,9 +1865,12 @@
     function releaseHold() {
       setHoldTimer(0);
       if (!heldIds.size) return;
+      const prevHeld = heldIds;
       heldIds = new Set();
       persistBag();
-      sb.rpc("release_cart", { p_token: getHoldToken() }).then(() => loadPublicData()).catch(() => {});
+      // Si la liberación falla (mala conexión) las prendas siguen apartadas para este cliente: se conservan como suyas.
+      const restore = () => { heldIds = prevHeld; persistBag(); loadPublicData(); };
+      sb.rpc("release_cart", { p_token: getHoldToken() }).then(r => { if (r && r.error) restore(); else loadPublicData(); }).catch(restore);
     }
     /* Revisa el resultado de una escritura en Supabase: si falló, avisa y corta (antes quedaba a medias en silencio) */
     function dbCheck(res, what) {
@@ -1996,10 +2000,13 @@
           }
           const c = document.createElement("canvas");
           c.width = w; c.height = h;
-          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          const cx = c.getContext("2d");
+          cx.fillStyle = "#ffffff";            // PNG con transparencia (QR, logo) no debe quedar con fondo negro al pasar a JPEG
+          cx.fillRect(0, 0, w, h);
+          cx.drawImage(img, 0, 0, w, h);
           c.toBlob(blob => blob ? resolve(blob) : reject(new Error("Error comprimiendo imagen")), "image/jpeg", quality);
         };
-        img.onerror = reject;
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("No se pudo leer la foto (formato no compatible, ej. HEIC). Prueba con JPG o PNG.")); };
         img.src = url;
       });
     }
@@ -2059,7 +2066,7 @@
         document.getElementById("headerPhoneText").textContent = storeConfig.phone || "69312877";
         document.getElementById("headerWaBtnText").textContent = `Escribir al ${storeConfig.phone || "69312877"}`;
         if (storeConfig.logo_url) {
-          document.getElementById("headerLogo").innerHTML = `<img src="${storeConfig.logo_url}" alt="Logo Closet de Lucas" />`;
+          document.getElementById("headerLogo").innerHTML = `<img src="${esc(storeConfig.logo_url)}" alt="Logo Closet de Lucas" />`;
         }
       }
       products = prods || [];
@@ -2091,13 +2098,23 @@
 
     async function loadOwnerData() {
       if (!currentUser) return;
-      const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }, { data: oData }] = await Promise.all([
-        sb.from("bales").select("*").order("id", { ascending: false }),
-        sb.from("sales").select("*").order("id", { ascending: false }),
-        sb.from("products").select("*").order("id", { ascending: false }),
-        sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(500),
-        sb.from("orders").select("*").order("id", { ascending: false }).limit(300)
-      ]);
+      let rs;
+      try {
+        rs = await Promise.all([
+          sb.from("bales").select("*").order("id", { ascending: false }),
+          sb.from("sales").select("*").order("id", { ascending: false }),
+          sb.from("products").select("*").order("id", { ascending: false }),
+          sb.from("consent_logs").select("*").order("id", { ascending: false }).limit(500),
+          sb.from("orders").select("*").order("id", { ascending: false }).limit(1000)
+        ]);
+      } catch (_) { showToast("Sin conexión: no se pudieron actualizar los datos del panel."); return; }
+      // Si alguna consulta falla se conservan los datos anteriores (antes Ganancias mostraba Bs 0 sin avisar).
+      if (rs.some(r => !r || r.error)) {
+        const bad = rs.find(r => r && r.error);
+        showToast("No se pudieron cargar todos los datos" + (bad ? ": " + bad.error.message : "") + ". Mostrando lo último guardado.");
+        return;
+      }
+      const [{ data: bData }, { data: sData }, { data: allProds }, { data: cData }, { data: oData }] = rs;
       bales = bData || [];
       sales = sData || [];
       consentLogs = cData || [];
@@ -2308,6 +2325,7 @@
     function resetClientFilters() {
       const inp = document.getElementById("searchInput");
       if (inp) { inp.value = ""; syncSearchClearBtn("searchInput"); }
+      window.__secForzada = false;
       selectedSection = "Todo";
       selectedCategory = "Todas";
       selectedSize = "Todos";
@@ -2360,6 +2378,7 @@
     let selectedSection = "Todo";
 
     function setSection(sec, el) {
+      window.__secForzada = false;
       selectedSection = sec;
       selectedCategory = "Todas";
       document.querySelectorAll("#lineRow .chip").forEach(c => c.classList.toggle("active", c.dataset.sec === sec));
@@ -2388,10 +2407,13 @@
       if (!lineRow || !catRow) return;
 
       if (hasBoth) {
+        // Si la línea se había forzado porque la vista tenía una sola, se vuelve a lo que el cliente tenía elegido.
+        if (window.__secForzada) { selectedSection = window.__secPrevia || "Todo"; window.__secForzada = false; }
         lineRow.hidden = false;
         lineRow.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.sec === selectedSection));
       } else {
         lineRow.hidden = true;
+        if (!window.__secForzada) { window.__secPrevia = selectedSection; window.__secForzada = true; }
         selectedSection = hasDeportiva ? "Deportiva" : "Casual";
       }
 
@@ -2432,7 +2454,7 @@
           const svg = CATEGORY_SVGS[cat] || CATEGORY_SVGS["Cuello Redondo"];
           const shortLbl = SHORT_CAT_LABELS[cat] || cat;
           const safeCat = cat.replace(/'/g, "\\'");
-          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${cat}" onclick="setCategory('${safeCat}', this)" aria-label="${cat}" title="${cat}">${svg}<span>${shortLbl}</span></button>`;
+          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" onclick="setCategory('${safeCat}', this)" aria-label="${esc(cat)}" title="${esc(cat)}">${svg}<span>${shortLbl}</span></button>`;
         })
       ].join("");
 
@@ -2550,26 +2572,26 @@
         return `
           <article class="neu-card ${isSold ? "is-sold" : ""}">
             <div class="card-img" onclick="openZoomModal(${p.id})">
-              <img src="${p.img_url}" alt="${p.title}" loading="lazy" decoding="async" />
-              <span class="code-badge tabular">${p.code}</span>
+              <img src="${esc(p.img_url)}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
+              <span class="code-badge tabular">${esc(p.code)}</span>
               <span class="status-badge st-${p.status}">${badgeLabel}</span>
-              <button class="share-trigger" type="button" aria-label="Compartir ${p.code}" onclick="event.stopPropagation(); shareProductLink(${p.id})">
+              <button class="share-trigger" type="button" aria-label="Compartir ${esc(p.code)}" onclick="event.stopPropagation(); shareProductLink(${p.id})">
                 <svg class="icon" style="width:15px;height:15px;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               </button>
               ${totalPhotos > 1 ? `<span class="photos-pill">${totalPhotos} fotos</span>` : ""}
-              <button class="zoom-trigger" type="button" aria-label="Ver ${p.title} con zoom" onclick="event.stopPropagation(); openZoomModal(${p.id})">
+              <button class="zoom-trigger" type="button" aria-label="Ver ${esc(p.title)} con zoom" onclick="event.stopPropagation(); openZoomModal(${p.id})">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><circle cx="11" cy="11" r="7.5"/><line x1="21" y1="21" x2="16.35" y2="16.35"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg>
               </button>
             </div>
             <div class="card-body">
-              <div class="card-cat">${pSec} · ${p.category}</div>
+              <div class="card-cat">${esc(pSec)} · ${esc(p.category)}</div>
               <div class="card-title">${(p.title || "").toUpperCase()}</div>
               <div class="card-meta">
-                <span class="size-pill">Talla ${p.size}</span>
+                <span class="size-pill">Talla ${esc(p.size)}</span>
                 <span class="size-pill tabular" style="color:${scoreColor};">${p.score}/10</span>
                 ${measureText ? `<span class="size-pill tabular">${measureText}</span>` : ""}
               </div>
-              ${p.note ? `<div style="font-size:12px; color:var(--ink-muted); line-height:1.3;">${p.note}</div>` : ""}
+              ${p.note ? `<div style="font-size:12px; color:var(--ink-muted); line-height:1.3;">${esc(p.note)}</div>` : ""}
               <div class="price-row">
                 <span class="price-now tabular">Bs ${p.price}</span>
                 ${p.old_price ? `<span class="price-old tabular">Bs ${p.old_price}</span><span class="offer-tag">OFERTA</span>` : ""}
@@ -2728,10 +2750,10 @@
       bagList.style.display = "block";
       bagList.innerHTML = items.map(p => `
         <div class="bag-item-row">
-          <img src="${p.img_url}" alt="" />
+          <img src="${esc(p.img_url)}" alt="" />
           <div style="flex:1; min-width:0;">
-            <div style="font-weight:800; font-size:13.5px;">${p.code} · ${p.title}</div>
-            <div style="font-size:12px; color:var(--ink-muted);">Talla ${p.size} · Bs ${p.price}</div>
+            <div style="font-weight:800; font-size:13.5px;">${esc(p.code)} · ${esc(p.title)}</div>
+            <div style="font-size:12px; color:var(--ink-muted);">Talla ${esc(p.size)} · Bs ${p.price}</div>
           </div>
           <button class="btn btn-sm btn-danger" onclick="removeFromBagInModal(${p.id})">Quitar</button>
         </div>
@@ -3148,7 +3170,8 @@
       if (!list.length) return "";
       const first = list[0];
       const cleanDigits = String(first.customer_phone || "").replace(/\D/g, "");
-      const waPhone = cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : "");
+      const esIntl = String(first.customer_phone || "").trim().startsWith("+");   // número de otro país: ya trae su código
+      const waPhone = esIntl ? cleanDigits : (cleanDigits.startsWith("591") ? cleanDigits : (cleanDigits ? "591" + cleanDigits : ""));
       if (!waPhone) return "";
 
       const allItems = list.flatMap(o => getOrderItemsWithPhotos(o));
@@ -4502,9 +4525,17 @@
       const qty = Math.max(1, Number(document.getElementById("nbQty").value) || 150);
       const supplier = titleCaseWords(document.getElementById("nbSupplier").value, true);
       const active = getActiveBale();
-      if (active) await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
+      if (active) {
+        const cl = await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
+        if (cl.error) { showToast("Error cerrando el fardo actual: " + cl.error.message); return; }
+      }
       const { error } = await sb.from("bales").insert({ name, supplier, cost_bs: cost, total_pieces: qty, is_active: true });
-      if (error) { showToast("Error creando fardo: " + error.message); return; }
+      if (error) {
+        // Reabrir el fardo anterior para no quedar sin fardo activo.
+        if (active) await sb.from("bales").update({ is_active: true, closed_at: null }).eq("id", active.id);
+        showToast("Error creando fardo: " + error.message);
+        return;
+      }
       closeNewBaleModal();
       await loadOwnerData();
       setUploadSource("fardo");
@@ -4592,8 +4623,12 @@
         for (let i = 0; i < selected.length && i < 3; i++) {
           uploadedUrls.push(await uploadToStorage(selected[i].file, "products"));
         }
-        const maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
+        // El número sale del mayor entre prendas actuales, pedidos históricos y el último usado en este equipo (no se reutilizan códigos de prendas borradas).
+        let maxCodeNum = products.reduce((m, p) => Math.max(m, parseInt((p.code || "0").replace(/\D/g, ""), 10) || 0), 0);
+        orders.forEach(o => (String(o.items_summary || "").match(/#(\d{1,5})/g) || []).forEach(t => { maxCodeNum = Math.max(maxCodeNum, parseInt(t.slice(1), 10) || 0); }));
+        try { maxCodeNum = Math.max(maxCodeNum, parseInt(localStorage.getItem("cdl_lastcode") || "0", 10) || 0); } catch (_) {}
         const code = "#" + String(maxCodeNum + 1).padStart(3, "0");
+        try { localStorage.setItem("cdl_lastcode", String(maxCodeNum + 1)); } catch (_) {}
         const category = document.getElementById("newCat").value;
         const color = capFirst(document.getElementById("newColor").value.toLowerCase());
         const title = (document.getElementById("newTitle").value.trim() || `${category}${color ? " " + color : ""}`).toUpperCase();
@@ -4673,8 +4708,7 @@
       storeConfig.logo_url = null;
       document.getElementById("headerLogo").innerHTML = `<img src="logo.jpg" alt="Logo oficial Closet de Lucas" />`;
       document.getElementById("logoModalPreview").src = "logo.jpg";
-      await saveConfigToCloud(true);
-      showToast("Logo oficial restaurado");
+      if (await saveConfigToCloud(true)) showToast("Logo oficial restaurado");
     }
 
     async function uploadConfigImage(e, kind) {
@@ -4686,13 +4720,13 @@
         if (kind === "qr") storeConfig.qr_url = url;
         else {
           storeConfig.logo_url = url;
-          document.getElementById("headerLogo").innerHTML = `<img src="${url}" alt="Logo Closet de Lucas" />`;
+          document.getElementById("headerLogo").innerHTML = `<img src="${esc(url)}" alt="Logo Closet de Lucas" />`;
         }
-        await saveConfigToCloud(true);
+        const okCfg = await saveConfigToCloud(true);
         updateAdminQrPreview();
-        showToast(kind === "qr" ? "QR del banco actualizado" : "Logo actualizado");
+        if (okCfg) showToast(kind === "qr" ? "QR del banco actualizado" : "Logo actualizado");
       } catch (err) {
-        showToast("Error subiendo imagen");
+        showToast("Error subiendo imagen: " + ((err && err.message) || "revisa tu conexión"));
       }
     }
 
@@ -4718,8 +4752,10 @@
         theme: storeConfig.theme,
         updated_at: new Date().toISOString()
       });
-      if (!error && !silent) showToast("Configuración guardada en la tienda");
+      if (error) showToast("Error guardando la configuración: " + (error.message || "revisa tu conexión"));
+      else if (!silent) showToast("Configuración guardada en la tienda");
       updateAdminQrPreview();
+      return !error;
     }
 
     let adminInvFilter = "disponible";
@@ -4788,20 +4824,20 @@
         }
         return `
         <div class="admin-item">
-          <button type="button" class="admin-edit-pencil" onclick="openEditProdModal(${p.id})" title="Editar prenda y origen" aria-label="Editar ${p.code}">
+          <button type="button" class="admin-edit-pencil" onclick="openEditProdModal(${p.id})" title="Editar prenda y origen" aria-label="Editar ${esc(p.code)}">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4 12.5-12.5z"/>
             </svg>
           </button>
           <div class="admin-item-left">
             <div class="thumb" onclick="openPhotosModal(${p.id})" title="Toca la foto para ver o agregar hasta 3 fotos">
-              <img src="${p.img_url}" alt="" decoding="async" />
+              <img src="${esc(p.img_url)}" alt="" decoding="async" />
               <span class="thumb-count">${photoCount}/3</span>
             </div>
             <div>
-              <strong>${p.code} · ${(p.title || "").toUpperCase()}</strong>
-              <div style="font-size:13px; color:var(--ink-muted);">${p.category} · Talla ${p.size} · ${p.score}/10 · ${bsMask(p.price)}${p.status === "merma" ? " · MERMA" : ""}</div>
-              <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${origLabel}</div>
+              <strong>${esc(p.code)} · ${esc((p.title || "").toUpperCase())}</strong>
+              <div style="font-size:13px; color:var(--ink-muted);">${esc(p.category)} · Talla ${esc(p.size)} · ${p.score}/10 · ${bsMask(p.price)}${p.status === "merma" ? " · MERMA" : ""}</div>
+              <div style="font-size:12px; font-weight:800; color:${origColor}; margin-top:2px;">${esc(origLabel)}</div>
             </div>
           </div>
           ${buyerStripHtml}
@@ -5054,7 +5090,7 @@
         wash_bs: Number(document.getElementById("baleWash").value) || 0,
         bags_bs: Number(document.getElementById("baleBags").value) || 0
       };
-      await sb.from("bales").update(payload).eq("id", b.id);
+      try { dbCheck(await sb.from("bales").update(payload).eq("id", b.id), "guardando el fardo"); } catch (_) { return; }
       await loadOwnerData();
       showToast("Datos del fardo guardados");
     }
@@ -5365,7 +5401,7 @@
         }
         const ins = await sb.from("sales").insert({
           product_id: p.id,
-          bale_id: isOc ? null : (p.bale_id || (activeBale ? activeBale.id : null)),
+          bale_id: isOc ? null : (p.bale_id || (activeBale && activeBale.is_active ? activeBale.id : null)),
           source_type: isOc ? "ocasion" : "fardo",
           unit_cost_bs: isOc ? Number(p.unit_cost_bs || 0) : 0,
           section: p.section || "Casual",
@@ -5590,10 +5626,11 @@
         if (h === "pedidos" && currentUser) switchAdminTab("ord");
         return;
       }
+      if (window.__deepLinkHecho) return;      // solo la primera vez: no reabrir al cerrar el carrito o volver a la pestaña
       if (!h.startsWith("polera-")) return;
       const codeNum = "#" + h.replace("polera-", "");
       const found = products.find(x => (x.code || "").toLowerCase() === codeNum.toLowerCase());
-      if (found) openZoomModal(found.id);
+      if (found) { window.__deepLinkHecho = true; openZoomModal(found.id); }
     }
 
     document.addEventListener("keydown", e => {
