@@ -3876,7 +3876,7 @@
         const wa = buildOrderWhatsAppUrl([o]);
         return `<details class="cust-item">
           <summary class="order-item-row">
-            ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" />` : ""}
+            ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" title="Toca para ampliar la foto" onclick="event.preventDefault(); event.stopPropagation(); openOrderPhotoZoom('${jsArgI(it.img_url)}', '${jsArgI(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArgI(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})" />` : ""}
             <div style="flex:1; min-width:0;">
               <div class="cg-title">${esc(it.code)} · ${esc((it.title || "").toUpperCase())}</div>
               <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))} · compró ${fmtDiaBo(o.created_at)}</div>
@@ -3884,7 +3884,6 @@
             <span class="cg-chev" aria-hidden="true">▾</span>
           </summary>
           <div class="cust-item-body">
-            ${it.img_url ? `<button type="button" class="btn btn-sm" onclick="openOrderPhotoZoom('${jsArgI(it.img_url)}', '${jsArgI(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArgI(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})">🔍 Ver foto de la prenda</button>` : ""}
             <div class="delivery-box">
               <div style="flex:1; min-width:0;">
                 <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
@@ -3896,7 +3895,7 @@
             ${nItems > 1 ? `<div style="font-size:12px; color:var(--ink-muted); font-weight:700;">Esta compra tiene ${nItems} prendas (${bsMask(esc(o.total_bs))}): el comprobante las incluye todas.</div>` : ""}
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-sm" onclick="undoDeliveryItem(${o.id}, ${Number(it.id) || 0})">↩ Volver a Por entregar</button>
-              ${wa ? `<a class="btn btn-sm" href="${esc(wa)}" target="_blank" rel="noopener" style="text-decoration:none;">${WA_LOGO}Enviar comprobante</a>` : ""}
+              ${wa ? `<button type="button" class="btn btn-sm" onclick="enviarComprobanteEntregado(${o.id})">${WA_LOGO}Enviar comprobante</button>` : ""}
             </div>
           </div>
         </details>`;
@@ -4181,7 +4180,7 @@
               ${b === "entregado" ? `
                 <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
               ` : ""}
-              ${waHrefCard ? `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>` : ""}
+              ${waHrefCard ? (b === "entregado" ? `<button type="button" class="btn btn-sm" onclick="enviarComprobanteEntregado(${o.id})">${waBtnCardLabel}</button>` : `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>`) : ""}
             </div>
           </div>
         `;
@@ -4431,6 +4430,18 @@
       }
     }
 
+    /* Lo ya entregado se toca con cuidado: dos confirmaciones seguidas */
+    async function enviarComprobanteEntregado(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      const url = buildOrderWhatsAppUrl([o]);
+      if (!url) return;
+      if (!await bigConfirm(`Este pedido de ${o.customer_name} ya está ENTREGADO.\n\n¿Quieres enviarle el comprobante de nuevo por WhatsApp?`)) return;
+      if (!await bigConfirm(`Segunda confirmación: se abrirá WhatsApp con el comprobante de ${o.customer_name} (Bs ${o.total_bs}).\n\n¿Seguro que lo envías?`)) return;
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobile) window.location.href = url; else window.open(url, "_blank", "noopener");
+    }
+
     /* Devuelve UNA prenda de un pedido entregado a «Por entregar». Si el pedido tiene más prendas, esa prenda pasa a un pedido nuevo (mismo cliente). */
     async function undoDeliveryItem(orderId, productId) {
       const o = orders.find(x => Number(x.id) === Number(orderId));
@@ -4440,6 +4451,7 @@
       const it = items.find(x => Number(x.id) === Number(productId));
       if (!it) return;
       if (!await bigConfirm(`¿Devolver solo la prenda ${it.code} (${it.title}) a «Por entregar»?\n\nLas otras ${items.length - 1} prendas de esa compra siguen como entregadas.`)) return;
+      if (!await bigConfirm(`Segunda confirmación: la prenda ${it.code} estaba ENTREGADA.\n\nAl devolverla pasa a un pedido nuevo en «Por entregar» y se pierde su registro de entrega (método y foto de la guía) para esa prenda.\n\n¿Seguro?`)) return;
       const resto = items.filter(x => Number(x.id) !== Number(productId));
       const sum = list => list.map(x => `${x.code} · ${x.title} (Talla ${x.size} · Bs ${Number(x.price).toFixed(2)})`).join(" | ");
       const tot = list => Math.round(list.reduce((a, x) => a + Number(x.price || 0), 0) * 100) / 100;
@@ -4471,6 +4483,7 @@
       const o = orders.find(x => Number(x.id) === Number(orderId));
       if (!o) return;
       if (!await bigConfirm(`¿Devolver el pedido de ${o.customer_name} a «Por entregar»?`)) return;
+      if (!await bigConfirm(`Segunda confirmación: este pedido de ${o.customer_name} estaba ENTREGADO.\n\nAl devolverlo se borran el método, la nota y la foto de la guía de entrega.\n\n¿Seguro?`)) return;
       try {
         const { error } = await sb.from("orders").update({
           delivered_at: null,
