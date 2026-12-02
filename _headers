@@ -3,5 +3,4 @@
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: microphone=(), geolocation=(), payment=()
-  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://mqgzvrzopvdlvswevvfm.supabase.co; connect-src 'self' https://mqgzvrzopvdlvswevvfm.supabase.co wss://mqgzvrzopvdlvswevvfm.supabase.co; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://mqgzvrzopvdlvswevvfm.supabase.co; connect-src 'self' https://mqgzvrzopvdlvswevvfm.supabase.co wss://mqgzvrzopvdlvswevvfm.supabase.co; manifest-src 'self'; worker-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'
