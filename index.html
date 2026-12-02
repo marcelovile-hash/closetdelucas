@@ -601,6 +601,7 @@
       border-radius: 14px; padding: 11px 12px; margin-bottom: 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
     }
+    .batch-warn { margin:6px 0; padding:8px 10px; border-radius:10px; background:var(--warn-soft); color:var(--warn); font-weight:800; font-size:14px; }
     .batch-deliver-info { font-size: 13px; line-height: 1.35; color: var(--ink); }
     .dest-filter-bar {
       display: flex; flex-wrap: wrap; gap: 7px; margin: -4px 0 12px;
@@ -3583,6 +3584,19 @@
       return raw;
     }
 
+    // Nombres distintos dentro de un mismo grupo (mismo celular y destino)
+    function groupNames(g) {
+      const seen = new Map();
+      g.forEach(o => { const raw = String(o.customer_name || "").trim(); const k = normDestSearch(raw); if (k && !seen.has(k)) seen.set(k, raw); });
+      return Array.from(seen.values());
+    }
+    function groupNamesHtml(g) {
+      const names = groupNames(g);
+      const lista = names.map(n => `<strong>${esc(n)}</strong>`).join(" · ");
+      return names.length > 1
+        ? `👤 ${lista}<div class="batch-warn">⚠️ Mismo celular, distinto nombre: confirma que es la misma persona</div>`
+        : `👤 ${lista || "<strong>Sin nombre</strong>"}`;
+    }
     function getCustomerGroupKey(o) {
       const digits = String(o.customer_phone || "").replace(/\D/g, "");
       if (digits.length < 7) return null;
@@ -3903,7 +3917,7 @@
         return `
           <div class="batch-deliver-box">
             <div class="batch-deliver-info">
-              <strong>👤 ${esc(first.customer_name)}</strong> · <strong>${g.length} pedidos por entregar</strong><br>
+              ${groupNamesHtml(g)}<br><strong>${g.length} pedidos por entregar</strong><br>
               <span style="color:var(--ink-muted); font-weight:700;">${totalPoleras} polera(s) · Total ${bsMask(totalBs)}</span>
             </div>
             <button type="button" class="btn btn-sm btn-primary" onclick="openDeliverBatchModal([${idsCsv}])">📦 Entregar los ${g.length} juntos</button>
@@ -4098,7 +4112,7 @@
         const allItems = list.flatMap(x => getOrderItemsWithPhotos(x));
         const codes = allItems.map(it => it.code).filter(Boolean).join(", ");
         document.getElementById("deliverSummary").innerHTML = `
-          👤 <strong>${esc(first.customer_name)}</strong> · 📱 ${esc(first.customer_phone)}<br>
+          ${groupNamesHtml(list)} · 📱 ${esc(first.customer_phone)}<br>
           📦 <strong>${list.length} pedidos juntos</strong> · ${allItems.length} polera(s) · <strong>${bsMask(totalBs)}</strong>
           ${codes ? `<div style="font-size:12px; margin-top:3px;">Prendas: ${esc(codes)}</div>` : ""}
         `;
