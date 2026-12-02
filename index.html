@@ -3134,14 +3134,16 @@
       const cb = document.getElementById("navBagBtn"); if (cb) cb.classList.toggle("exp", hasBag);
     }
     function renderFavs() {
-      const list = favProducts();
+      const shared = window.__sharedFavIds || null;   // lista que una clienta mandó por WhatsApp (solo para mirar)
+      const list = shared ? shared.map(id => products.find(x => x.id === id)).filter(p => p && p.status !== "merma") : favProducts();
       const disp = list.filter(p => p.status === "disponible");
       const total = disp.reduce((a, p) => a + Number(p.price), 0);
-      document.getElementById("favSub").textContent = list.length
-        ? `${list.length} guardadas · ${disp.length} disponibles`
-        : "Toca el corazón en las prendas que te gusten.";
+      const h1 = document.querySelector("#viewFav .fav-h1"); if (h1) h1.textContent = shared ? "Lista de la clienta" : "Mis favoritos";
+      document.getElementById("favSub").textContent = shared
+        ? `${list.length} ${list.length === 1 ? "prenda" : "prendas"} · ${disp.length} disponibles · Total disponible Bs ${total}`
+        : (list.length ? `${list.length} guardadas · ${disp.length} disponibles` : "Toca el corazón en las prendas que te gusten.");
       const box = document.getElementById("favSummary");
-      box.hidden = !list.length;
+      box.hidden = shared ? true : !list.length;
       document.getElementById("favTotal").textContent = `Bs ${total}`;
       document.getElementById("favSendBtn").disabled = !disp.length;
       document.getElementById("favGrid").innerHTML = list.length
@@ -3158,9 +3160,11 @@
       let m = "Hola *Closet de Lucas* 👋\nEstas son mis favoritas:\n\n" + disp.map(p => waItem(p.code, p.title, p.size, p.price)).join("\n\n");
       m += `\n\n💰 *Total:* Bs ${disp.reduce((a, p) => a + Number(p.price), 0)}`;
       if (res.length) m += "\n\n📌 Reservadas (avísame si se liberan): " + res.map(p => p.code).join(", ");
+      m += `\n\n📸 *Mira las fotos aquí:*\n${location.origin}${location.pathname}#favs=${list.map(p => p.id).join(",")}`;
       window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(m)}`, "_blank", "noopener");
     }
     function setClientTab(t) {
+      if (t !== "fav" || window.__sharedFavIds) { window.__sharedFavIds = null; if (/^#favs=/.test(location.hash)) history.replaceState(null, "", location.pathname + location.search); }
       clientTab = t;
       applyClientTab();
       window.scrollTo({ top: 0 });
@@ -7050,6 +7054,11 @@
         return;
       }
       if (window.__deepLinkHecho) return;      // solo la primera vez: no reabrir al cerrar el carrito o volver a la pestaña
+      if (h.startsWith("favs=")) {
+        const ids = h.slice(5).split(",").map(x => Number(x)).filter(Boolean).slice(0, 60);
+        if (ids.length) { window.__deepLinkHecho = true; window.__sharedFavIds = ids; clientTab = "fav"; applyClientTab(); }
+        return;
+      }
       if (!h.startsWith("polera-")) return;
       const codeNum = "#" + h.replace("polera-", "");
       const found = products.find(x => (x.code || "").toLowerCase() === codeNum.toLowerCase());
