@@ -3445,7 +3445,7 @@
         }
         showToast(`Pago confirmado · ${o.customer_name} pasó a «Por entregar»`);
         const updatedOrder = orders.find(x => Number(x.id) === Number(o.id)) || o;
-        const waConfirmUrl = buildOrderWaUrl([updatedOrder], "coord");
+        const waConfirmUrl = buildOrderWhatsAppUrl([updatedOrder]);
         if (waConfirmUrl && confirm(`✅ Pago confirmado.\n\n¿Quieres abrir WhatsApp ahora para avisar a ${o.customer_name}?`)) {
           const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
           if (isMobile) window.location.href = waConfirmUrl;
