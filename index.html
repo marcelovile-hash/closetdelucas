@@ -996,6 +996,14 @@
     #adminTabOrd .order-card .btn { min-height:48px; }
     #adminTabOrd .order-card .btn-ok, #adminTabOrd .order-card .btn-confirm { flex:1 1 100% !important; font-size:16px; min-height:54px; }
     #adminTabOrd .order-card .tabular { font-size:26px !important; }
+    .sale-multi-list { max-height:38vh; overflow:auto; margin:0 0 8px; padding:4px; border-radius:12px; box-shadow:var(--neu-in); }
+    .sale-multi-row { display:grid; grid-template-columns:1fr 104px; gap:8px; align-items:center; padding:8px 6px; border-bottom:1px solid var(--border); }
+    .sale-multi-row:last-child { border-bottom:0; }
+    .sale-multi-row .nm { font-weight:800; font-size:14.5px; line-height:1.25; }
+    .sale-multi-row .nm small { display:block; font-weight:700; color:var(--ink-muted); font-size:12.5px; }
+    .sale-multi-row input { width:100%; min-height:48px; font-size:20px; font-weight:800; text-align:right; border:0; border-radius:12px; padding:0 12px; background:var(--surface); color:var(--ink); box-shadow:var(--neu-in); font-family:var(--font-body); }
+    .sale-multi-total { text-align:right; font-family:var(--font-head); font-size:22px; font-weight:800; margin-bottom:10px; }
+    #btnAddAllVisible[hidden] { display:none !important; }
     .multi-add { display:flex; align-items:center; justify-content:center; width:calc(100% - 46px); min-height:52px; margin-bottom:8px; border-radius:12px; border:0; background:var(--surface-alt); color:var(--ink); box-shadow:var(--neu-out-sm); font-weight:800; font-size:17px; gap:10px; cursor:pointer; }
     .multi-add b { font-size:26px; line-height:1; }
     .multi-add.on { background:var(--confirm-fill); color:var(--confirm-ink); box-shadow:none; }
@@ -1169,6 +1177,7 @@
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <button type="button" class="btn btn-primary btn-sm" onclick="openUploadModal()">+ Subir polera</button>
+              <button type="button" class="btn btn-sm btn-confirm" id="btnAddAllVisible" onclick="addAllVisible()" hidden>+ Agregar todas las que veo</button>
               <button type="button" class="btn btn-sm btn-danger" id="btnArchiveSold" onclick="archiveSoldCloud()" hidden>Limpiar vendidas</button>
             </div>
           </div>
@@ -1508,7 +1517,17 @@
         <button class="btn btn-sm" onclick="closeSaleModal()">Cerrar</button>
       </div>
       <div id="saleProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
-      <div class="field"><label for="saleRealPrice" id="saleRealPriceLbl">¿Cuánto cobraste realmente? (Bs)</label><input type="number" id="saleRealPrice" oninput="checkSaleFloorWarning()" /></div>
+      <div id="saleMultiBox" hidden>
+        <div class="field">
+          <label for="saleAllPrice">Ponerle el mismo precio a todas (Bs)</label>
+          <div style="display:flex; gap:8px;">
+            <input type="number" inputmode="decimal" min="0" id="saleAllPrice" placeholder="Ej. 10" oninput="applyAllPrice()" style="flex:1; font-size:20px; font-weight:800;" />
+          </div>
+        </div>
+        <div class="sale-multi-list" id="saleMultiList"></div>
+        <div class="sale-multi-total">Total: <b id="saleMultiTotal">Bs 0</b></div>
+      </div>
+      <div class="field" id="saleSingleWrap"><label for="saleRealPrice" id="saleRealPriceLbl">¿Cuánto cobraste realmente? (Bs)</label><input type="number" id="saleRealPrice" oninput="checkSaleFloorWarning()" /></div>
       <div id="saleFloorWarn" class="eco-alert warn" hidden></div>
       <div class="field">
         <label>¿Cómo pagó el cliente?</label>
@@ -6244,6 +6263,7 @@
       }
       activeSaleProductId = id;
       activeSaleMulti = null;
+      document.getElementById("saleMultiBox").hidden = true; document.getElementById("saleSingleWrap").hidden = false;
       document.getElementById("saleModalTitle").textContent = "Confirmar venta real";
       document.getElementById("saleRealPriceLbl").textContent = "¿Cuánto cobraste realmente? (Bs)";
       document.getElementById("saleGoBtn").textContent = "Registrar venta y marcar Vendida";
@@ -6311,6 +6331,7 @@
       updateMultiBar();
     }
     function cancelMultiSale() { multiSel = null; renderAdmin(); updateMultiBar(); }
+    { const _ra = renderAdmin; renderAdmin = function () { _ra.apply(this, arguments); updateMultiBar(); }; }
     function multiSelProducts() { return Array.from(multiSel || []).map(id => products.find(x => x.id === id)).filter(p => p && p.status === "disponible"); }
     function updateMultiBar() {
       const bar = document.getElementById("multiBar"); if (!bar) return;
@@ -6318,8 +6339,48 @@
       const go = document.getElementById("multiBarGo"); if (!go) return;
       const list = multiSelProducts();
       const total = list.reduce((s, p) => s + Number(p.price || 0), 0);
+      const addAll = document.getElementById("btnAddAllVisible");
+      if (addAll) {
+        const ids = Array.from(document.querySelectorAll("#adminList .multi-add")).map(b => Number((b.getAttribute("onclick").match(/toggleMultiSel\((\d+)/) || [])[1])).filter(Boolean);
+        addAll.hidden = ids.length < 2;
+        const allOn = multiSel && ids.length && ids.every(id => multiSel.has(id));
+        addAll.textContent = allOn ? "✕ Quitar todas" : `+ Agregar todas las que veo (${ids.length})`;
+      }
       go.disabled = !list.length;
       go.textContent = list.length ? `${list.length > 1 ? "Vender juntas" : "Vender"} (${list.length}) · Bs ${total}` : "Elige prendas";
+    }
+    function multiPriceInputs() { return Array.from(document.querySelectorAll("#saleMultiList input[data-pid]")); }
+    function multiPriceOf(inp) {
+      const p = products.find(x => x.id === Number(inp.dataset.pid));
+      const raw = String(inp.value).trim();
+      return raw === "" || isNaN(Number(raw)) ? Number(p ? p.price : 0) : Math.max(0, Number(raw));
+    }
+    function applyAllPrice() {
+      const v = String(document.getElementById("saleAllPrice").value).trim();
+      if (v === "" || isNaN(Number(v))) return;
+      multiPriceInputs().forEach(i => { i.value = Math.max(0, Number(v)); });
+      updateMultiTotal();
+    }
+    function updateMultiTotal() {
+      let total = 0, loss = [];
+      multiPriceInputs().forEach(i => {
+        const price = multiPriceOf(i); total += price;
+        const p = products.find(x => x.id === Number(i.dataset.pid));
+        if (p && p.source_type === "ocasion" && price < Number(p.unit_cost_bs || 0)) loss.push(`${p.code} (costó Bs ${Number(p.unit_cost_bs)})`);
+      });
+      document.getElementById("saleMultiTotal").textContent = "Bs " + (Math.round(total * 100) / 100);
+      const w = document.getElementById("saleFloorWarn");
+      if (loss.length) { w.className = "eco-alert danger"; w.hidden = false; w.textContent = "Ojo: vendes por debajo del costo: " + loss.join(", "); }
+      else w.hidden = true;
+    }
+    function addAllVisible() {
+      const btns = Array.from(document.querySelectorAll("#adminList .multi-add"));
+      const ids = btns.map(b => Number((b.getAttribute("onclick").match(/toggleMultiSel\((\d+)/) || [])[1])).filter(Boolean);
+      if (!ids.length) return;
+      const allOn = multiSel && ids.every(id => multiSel.has(id));
+      if (allOn) ids.forEach(id => multiSel.delete(id)); else { if (!multiSel) multiSel = new Set(); ids.forEach(id => multiSel.add(id)); }
+      if (multiSel && !multiSel.size) multiSel = null;
+      renderAdmin();
     }
     function openMultiSaleModal() {
       const list = multiSelProducts();
@@ -6327,11 +6388,13 @@
       activeSaleMulti = list.map(p => p.id);
       activeSaleProductId = null;
       selectedPayMethod = "QR";
-      const total = list.reduce((s, p) => s + Number(p.price || 0), 0);
       document.getElementById("saleModalTitle").textContent = `Confirmar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
-      document.getElementById("saleProdInfo").innerHTML = list.map(p => `${esc(p.code)} · ${esc(p.title)} (Talla ${esc(p.size)} · Bs ${esc(p.price)})`).join("<br>");
-      document.getElementById("saleRealPriceLbl").textContent = "Total acordado (Bs) — se reparte entre las prendas";
-      document.getElementById("saleRealPrice").value = total;
+      document.getElementById("saleProdInfo").textContent = "Puedes cambiar el precio de cada prenda o ponerle el mismo a todas.";
+      document.getElementById("saleSingleWrap").hidden = true;
+      document.getElementById("saleMultiBox").hidden = false;
+      document.getElementById("saleAllPrice").value = "";
+      document.getElementById("saleMultiList").innerHTML = list.map(p => `<div class="sale-multi-row"><div class="nm">${esc(p.code)} · ${esc(p.title)}<small>Talla ${esc(p.size)} · Etiqueta Bs ${esc(p.price)}</small></div><input type="number" inputmode="decimal" min="0" data-pid="${p.id}" value="${esc(p.price)}" oninput="updateMultiTotal()" aria-label="Precio de ${esc(p.code)}" /></div>`).join("");
+      updateMultiTotal();
       document.getElementById("saleFloorWarn").hidden = true;
       document.getElementById("saleGoBtn").textContent = `Registrar venta de ${list.length} ${list.length === 1 ? "prenda" : "prendas"}`;
       document.getElementById("payMethodQr").classList.add("active");
@@ -6358,13 +6421,9 @@
       if (goBtn.dataset.busy === "1") return;
       goBtn.dataset.busy = "1"; goBtn.disabled = true;
       // Reparto del total entre las prendas (proporcional al precio de etiqueta)
-      const tags = items.map(p => Number(p.price || 0));
-      const sumTag = tags.reduce((a, b) => a + b, 0);
-      const raw = String(document.getElementById("saleRealPrice").value).trim();
-      const total = raw === "" || isNaN(Number(raw)) ? sumTag : Math.max(0, Number(raw));
       const r2 = v => Math.round(v * 100) / 100;
-      const prices = tags.map(t => r2(sumTag > 0 ? t * total / sumTag : total / items.length));
-      prices[prices.length - 1] = r2(total - prices.slice(0, -1).reduce((a, b) => a + b, 0));
+      const prices = items.map(p => { const inp = multiPriceInputs().find(i => Number(i.dataset.pid) === p.id); return r2(inp ? multiPriceOf(inp) : Number(p.price || 0)); });
+      const total = r2(prices.reduce((a, b) => a + b, 0));
       const ids = items.map(p => p.id);
       const activeBale = getActiveBale();
       let locked = [], saleIds = [];
