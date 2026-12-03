@@ -802,21 +802,29 @@
     }
     .dest-filter-bar .chip { padding: 6px 10px; min-height: 34px; font-size: 12.5px; }
     /* Rueda de fecha en una línea, con efecto vidrio (Pedidos) */
-    .ord-glass { position: sticky; top: calc(var(--ownerbar-h, 0px) + 8px); z-index: 20; display: flex; align-items: center; gap: 8px; margin: 0 0 12px; padding: 4px 10px 4px 12px; border-radius: 20px;
-      background: color-mix(in srgb, var(--surface) 58%, transparent); -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
-      border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 55%, transparent), 0 8px 24px rgba(0,0,0,.14); }
+    .ord-glass { position: sticky; top: calc(var(--ownerbar-h, 0px) + 8px); z-index: 20; display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 6px 12px 6px 14px; border-radius: 26px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 74%, transparent), color-mix(in srgb, var(--surface) 46%, transparent));
+      -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%);
+      border: 1px solid color-mix(in srgb, #fff 38%, transparent);
+      box-shadow: inset 0 1.5px 0 color-mix(in srgb, #fff 70%, transparent), inset 0 -1px 0 color-mix(in srgb, #000 12%, transparent), 0 14px 34px rgba(0,0,0,.2), 0 2px 6px rgba(0,0,0,.1); }
+    [data-theme="dark"] .ord-glass { border-color: color-mix(in srgb, #fff 16%, transparent); box-shadow: inset 0 1.5px 0 color-mix(in srgb, #fff 24%, transparent), inset 0 -1px 0 color-mix(in srgb, #000 40%, transparent), 0 14px 34px rgba(0,0,0,.5); }
     .ord-glass[hidden] { display: none; }
     .ow-label { flex: 0 0 auto; max-width: 78px; line-height: 1.15; }
     .ow-label small { display: block; font-size: 9.5px; font-weight: 800; letter-spacing: .09em; color: var(--accent-text, var(--accent)); }
     .ow-label span { display: block; font-size: 11.5px; font-weight: 700; color: var(--ink-muted); margin-top: 2px; }
     .ow-label span b { color: var(--ink); }
-    .ow-wheels { position: relative; flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 4px; height: 48px; perspective: 500px;
-      -webkit-mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent); mask-image: linear-gradient(transparent, #000 24%, #000 76%, transparent); }
-    .ow-band { position: absolute; left: 0; right: 0; top: 50%; height: 36px; transform: translateY(-50%); background: color-mix(in srgb, var(--accent-fill) 18%, transparent);
-      border: 1px solid color-mix(in srgb, var(--accent-fill) 60%, transparent); border-radius: 12px; pointer-events: none; }
-    .ow-wheel { position: relative; z-index: 1; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 4px 0; overscroll-behavior: contain; touch-action: pan-y; }
+    /* Cilindro 3D: 3 filas visibles, las de arriba y abajo asoman inclinadas */
+    .ow-wheels { position: relative; flex: 1; display: grid; grid-template-columns: 1.5fr 1fr; gap: 4px; height: 104px; perspective: 380px; perspective-origin: 50% 50%; }
+    .ow-wheels::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; border-radius: 16px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--surface) 92%, transparent) 0, color-mix(in srgb, var(--surface) 35%, transparent) 22%, transparent 40%, transparent 60%, color-mix(in srgb, var(--surface) 35%, transparent) 78%, color-mix(in srgb, var(--surface) 92%, transparent) 100%); }
+    .ow-band { position: absolute; left: -2px; right: -2px; top: 50%; height: 38px; transform: translateY(-50%); z-index: 2; pointer-events: none; border-radius: 13px;
+      background: linear-gradient(180deg, color-mix(in srgb, #fff 46%, transparent) 0, color-mix(in srgb, var(--accent-fill) 20%, transparent) 55%, color-mix(in srgb, var(--accent-fill) 12%, transparent) 100%);
+      border: 1px solid color-mix(in srgb, var(--accent-fill) 65%, transparent);
+      box-shadow: inset 0 1.5px 0 color-mix(in srgb, #fff 80%, transparent), inset 0 -6px 10px color-mix(in srgb, var(--accent-fill) 14%, transparent), 0 3px 10px color-mix(in srgb, var(--accent-fill) 22%, transparent); }
+    [data-theme="dark"] .ow-band { background: linear-gradient(180deg, color-mix(in srgb, #fff 20%, transparent) 0, color-mix(in srgb, var(--accent-fill) 22%, transparent) 55%, color-mix(in srgb, var(--accent-fill) 12%, transparent) 100%); }
+    .ow-wheel { position: relative; z-index: 1; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 35px 0; overscroll-behavior: contain; touch-action: pan-y; transform-style: preserve-3d; }
     .ow-wheel::-webkit-scrollbar { display: none; }
-    .ow-it { height: 40px; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; gap: 7px; font-family: var(--font-head); font-size: 16px; font-weight: 700; color: var(--ink); cursor: pointer; user-select: none; white-space: nowrap; }
+    .ow-it { height: 34px; scroll-snap-align: center; display: flex; align-items: center; justify-content: center; gap: 7px; font-family: var(--font-head); font-size: 17px; font-weight: 700; color: var(--ink); cursor: pointer; user-select: none; white-space: nowrap; transform-origin: 50% 50%; will-change: transform; }
     .ow-it small { font-family: var(--font-body); font-size: 10.5px; font-weight: 800; min-width: 20px; height: 18px; border-radius: 9px; background: var(--accent-fill); color: var(--accent-ink); display: inline-grid; place-items: center; padding: 0 5px; }
     @media (prefers-reduced-motion: reduce) { .ow-it { transform: none !important; } }
     .dest-route-banner {
@@ -4210,14 +4218,14 @@
       const ms = y === "todos" ? [] : [...new Set(base.filter(o => ordYM(o)[0] === y).map(o => ordYM(o)[1]))].sort().reverse();
       return [["todos", y === "todos" ? "Todos" : "Todo el año", ordWheelCount(base, y, "todos")], ...ms.map(mm => [mm, ORD_MESES[Number(mm) - 1], ordWheelCount(base, y, mm)])];
     }
-    const OW_IH = 40, OW_PAD = 4;
+    const OW_IH = 34, OW_PAD = 35;
     function owFill(el, list) { el.innerHTML = list.map(([v, t, n]) => `<div class="ow-it" data-v="${esc(v)}">${esc(t)}<small>${n}</small></div>`).join(""); }
     function owTilt(el) {
       el.querySelectorAll(".ow-it").forEach((it, i) => {
         const d = OW_PAD + i * OW_IH + OW_IH / 2 - (el.scrollTop + el.clientHeight / 2);
-        const a = Math.max(-70, Math.min(70, d / OW_IH * 24));
-        it.style.transform = `rotateX(${-a}deg) scale(${1 - Math.min(Math.abs(d) / 240, .35)})`;
-        it.style.opacity = String(1 - Math.min(Math.abs(d) / 110, .65));
+        const a = Math.max(-82, Math.min(82, d / OW_IH * 44));
+        it.style.transform = `rotateX(${-a}deg) scale(${1 - Math.min(Math.abs(d) / (OW_IH * 5), .38)})`;
+        it.style.opacity = String(1 - Math.min(Math.abs(d) / (OW_IH * 2.4), .72));
       });
     }
     function owGo(el, v) { const i = Math.max(0, [...el.children].findIndex(c => c.dataset.v === v)); el.scrollTop = i * OW_IH; owTilt(el); }
@@ -4230,9 +4238,24 @@
         const i = Math.round(el.scrollTop / OW_IH);
         if (i !== last) { last = i; if (Date.now() < (el._tc || 0)) { try { navigator.vibrate && navigator.vibrate(6); } catch (_) {} } }
         clearTimeout(t);
-        t = setTimeout(() => { const c = el.children[Math.round(el.scrollTop / OW_IH)]; if (c) cb(c.dataset.v); }, 110);
+        t = setTimeout(() => { const c = el.children[Math.round(el.scrollTop / OW_IH)]; if (c && !el._demo) cb(c.dataset.v); }, 110);
       });
       el.addEventListener("click", e => { const it = e.target.closest(".ow-it"); if (it) el.scrollTo({ top: [...el.children].indexOf(it) * OW_IH, behavior: "smooth" }); });
+    }
+    /* Invitación: la primera vez, la rueda baja una fila y vuelve para que se note que gira */
+    let ordWheelInvited = false;
+    function owInvite(bar) {
+      if (ordWheelInvited || !bar || !bar.clientHeight) return;
+      if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) { ordWheelInvited = true; return; }
+      ordWheelInvited = true;
+      ["#owM", "#owY"].forEach((id, n) => {
+        const el = bar.querySelector(id); if (!el) return;
+        const p = el.scrollTop, max = el.scrollHeight - el.clientHeight, to = p + OW_IH <= max ? p + OW_IH : p - OW_IH;
+        el._demo = true;
+        setTimeout(() => el.scrollTo({ top: to, behavior: "smooth" }), 600 + n * 120);
+        setTimeout(() => el.scrollTo({ top: p, behavior: "smooth" }), 1200 + n * 120);
+        setTimeout(() => { el._demo = false; }, 1800 + n * 120);
+      });
     }
     /* Pinta/actualiza la rueda y devuelve los pedidos del período elegido. La rueda solo se rehace si cambian los filtros o los conteos. */
     function ordApplyDateWheel(base, bar) {
@@ -4252,7 +4275,8 @@
         owFill(wY, ordWheelItems(base, "", "y")); owFill(wM, ordWheelItems(base, sel.y, "m"));
         owGo(wY, sel.y); owGo(wM, sel.m);
         ordWheelPend = !bar.clientHeight;   // si el panel estaba oculto, se coloca al mostrarse
-        if (!ordWheelObs && window.ResizeObserver) { ordWheelObs = new ResizeObserver(() => { const b = document.getElementById("orderMonthBar"); if (ordWheelPend && b && b.clientHeight) { ordWheelPend = false; const s3 = orderDateSel[orderStatusFilter]; if (s3) { owGo(b.querySelector("#owY"), s3.y); owGo(b.querySelector("#owM"), s3.m); } } }); ordWheelObs.observe(bar); }
+        if (!ordWheelPend) owInvite(bar);
+        if (!ordWheelObs && window.ResizeObserver) { ordWheelObs = new ResizeObserver(() => { const b = document.getElementById("orderMonthBar"); if (ordWheelPend && b && b.clientHeight) { ordWheelPend = false; const s3 = orderDateSel[orderStatusFilter]; if (s3) { owGo(b.querySelector("#owY"), s3.y); owGo(b.querySelector("#owM"), s3.m); } owInvite(b); } }); ordWheelObs.observe(bar); }
         owBind(wY, v => {
           const s2 = orderDateSel[orderStatusFilter]; if (ordWheelLock || !s2 || v === s2.y) return;
           s2.y = v; s2.m = "todos"; ordWheelLock = true;
