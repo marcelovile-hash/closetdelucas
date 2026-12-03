@@ -3390,6 +3390,8 @@
       if (i >= 0) { favIds.splice(i, 1); showToast("Quitada de favoritos"); }
       else { favIds.push(id); showToast("Guardada en favoritos"); }
       try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); localStorage.setItem("cdl_favs_t", String(Date.now())); } catch (_) {}
+      /* Si vaciaste tus favoritos estando dentro de la lista, vuelve sola a la tienda (igual que el carrito) */
+      if (clientTab === "fav" && !window.__sharedFavIds && favProducts().length === 0) { setClientTab("tienda"); renderClient(); updateNavBadges(); return; }
       if (clientTab === "fav") renderFavs(); else renderClient();
       updateNavBadges();
     }
