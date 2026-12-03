@@ -72,27 +72,29 @@
       --ok-soft: #D6EEDD; --warn: #7A4200; --warn-soft: #FFE0B8; --danger: #B3261E; --danger-soft: #F8D7D3;
     }
 
-    /* VISTA PREVIA (?paleta=aqua): Blanco hueso 60 % · Verde azulado profundo 30 % · Aqua Splash (Pantone 14-4812, color 2027) 10 %. */
+    /* VISTA PREVIA (?paleta=aqua): Blanco hueso 60 % · Azul marino 30 % · Aqua Splash (Pantone 14-4812, color 2027) 10 %. */
     :root:root[data-paleta="aqua"] {
-      --fondo: #F5F1E8; --tarjeta: #F5F1E8; --texto: #12343B;
-      --acento: #17505C; --acento-relleno: #85C8D4; --acento-tinta: #12343B;
+      --fondo: #F5F1E8; --tarjeta: #F5F1E8; --texto: #0F1C2B;
+      --acento: #1B2F45; --acento-relleno: #85C8D4; --acento-tinta: #0F1C2B;
       --ok: #17643A; --error: #B3261E; --frio: #0B5FA5; --confirm-fill: #137A3F; --confirm-ink: #FFFFFF;
       --bg: #F5F1E8; --surface: #F5F1E8; --surface-alt: #EAE4D6;
-      --neu-light: rgba(255, 253, 247, 0.96); --neu-dark: rgba(122, 110, 84, 0.36);
+      --neu-light: rgba(255, 253, 247, 0.96); --neu-dark: rgba(112, 104, 88, 0.34);
       --neu-out: -6px -6px 14px var(--neu-light), 6px 6px 14px var(--neu-dark);
       --neu-out-sm: -3px -3px 8px var(--neu-light), 3px 3px 8px var(--neu-dark);
       --neu-in: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
-      --ink: #12343B; --ink-muted: #3F5E64; --border: rgba(18, 52, 59, 0.14);
-      --accent: #17505C; --accent-fill: #85C8D4; --accent-hover: #6DBBC9; --accent-ink: #12343B;
-      --accent-glow: rgba(133, 200, 212, 0.45); --upload-dash: rgba(23, 80, 92, 0.35);
-      --struct: #17505C; --struct-ink: #F5F1E8;
-      --bar-bg: rgba(23, 80, 92, 0.96); --bar-ink: #F5F1E8; --bar-pill: rgba(245, 241, 232, 0.16);
-      --badge-bg: rgba(23, 80, 92, 0.94); --badge-ink: #F5F1E8;
-      --float-ctrl-bg: rgba(245, 241, 232, 0.92); --float-ctrl-border: rgba(18, 52, 59, 0.16);
-      --dock-bg: rgba(245, 241, 232, 0.94); --scrim-bg: rgba(18, 52, 59, 0.5);
-      --toast-bg: #12343B; --toast-ink: #F5F1E8; --bag-highlight: #BFE3EA;
+      --ink: #0F1C2B; --ink-muted: #46566A; --border: rgba(15, 28, 43, 0.15);
+      --accent: #1B2F45; --accent-fill: #85C8D4; --accent-hover: #6DBBC9; --accent-ink: #0F1C2B;
+      --accent-glow: rgba(133, 200, 212, 0.45); --upload-dash: rgba(27, 47, 69, 0.38);
+      --struct: #1B2F45; --struct-ink: #F5F1E8;
+      --bar-bg: rgba(27, 47, 69, 0.96); --bar-ink: #F5F1E8; --bar-pill: rgba(245, 241, 232, 0.16);
+      --badge-bg: rgba(27, 47, 69, 0.94); --badge-ink: #F5F1E8;
+      --float-ctrl-bg: rgba(245, 241, 232, 0.92); --float-ctrl-border: rgba(15, 28, 43, 0.16);
+      --dock-bg: rgba(245, 241, 232, 0.94); --scrim-bg: rgba(15, 28, 43, 0.5);
+      --toast-bg: #0F1C2B; --toast-ink: #F5F1E8; --bag-highlight: #BFE3EA;
       --ok-soft: #D8ECDD; --warn: #7A4200; --warn-soft: #FAE3B5; --danger: #B3261E; --danger-soft: #F5D9D4;
     }
+    /* Aqua es claro sobre blanco hueso: un filo marino fino le da forma sin cambiar el color */
+    :root:root[data-paleta="aqua"] .btn-primary, :root:root[data-paleta="aqua"] .plus-btn, :root:root[data-paleta="aqua"] .v2-nav button.has-items:not(.on) { outline: 1.5px solid rgba(27, 47, 69, 0.45); outline-offset: -1.5px; }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
     :root:root[data-paleta="lavanda"] {
