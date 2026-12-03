@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es" data-paleta="aqua">
+<html lang="es" data-paleta="oro">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Closet de Lucas — Catálogo de Poleras</title>
   <meta name="description" content="Catálogo actualizado de poleras en Closet de Lucas. Filtra por cuello, talla y estado. Compra directo por WhatsApp o QR." />
-  <meta name="theme-color" content="#F5F1E8" />
+  <meta name="theme-color" content="#F6F2EA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Closet de Lucas" />
   <link rel="manifest" href="manifest.json" />
@@ -15,7 +15,21 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-  <script>try { const q = new URLSearchParams(location.search).get("paleta"); if (q === "cobalto" || q === "arena") { window.__paletaVista = q; document.documentElement.setAttribute("data-paleta", q); } } catch (_) {}</script>
+  <script>
+    /* Tema automático: de día claro, de noche oscuro (18:00 a 06:00, hora del celular). Vista previa: ?tema=claro|oscuro y ?paleta=aqua|arena|cobalto */
+    window.aplicarTemaAuto = function () {
+      try {
+        const q = new URLSearchParams(location.search), f = q.get("tema"), h = new Date().getHours();
+        const oscuro = !window.__paletaVista && (f ? f === "oscuro" : (h >= 18 || h < 6));
+        const r = document.documentElement;
+        if (oscuro) r.setAttribute("data-theme", "dark"); else r.removeAttribute("data-theme");
+        const m = document.querySelector('meta[name="theme-color"]');
+        if (m && (!window.__paletaVista)) m.setAttribute("content", oscuro ? "#16171B" : "#F6F2EA");
+      } catch (_) {}
+    };
+    try { const q = new URLSearchParams(location.search).get("paleta"); if (q === "cobalto" || q === "arena" || q === "aqua") { window.__paletaVista = q; document.documentElement.setAttribute("data-paleta", q); } } catch (_) {}
+    aplicarTemaAuto(); setInterval(aplicarTemaAuto, 300000); document.addEventListener("visibilitychange", aplicarTemaAuto);
+  </script>
   <style>
     /* 4 Paletas Oficiales Closet de Lucas (60/30/10 estricto, Claro y Oscuro, contraste >= 4.5:1) */
     :root {
@@ -96,6 +110,51 @@
     }
     /* Aqua es claro sobre blanco hueso: un filo marino fino le da forma sin cambiar el color */
     :root:root[data-paleta="aqua"] .btn-primary, :root:root[data-paleta="aqua"] .plus-btn, :root:root[data-paleta="aqua"] .v2-nav button.has-items:not(.on) { outline: 1.5px solid rgba(27, 47, 69, 0.45); outline-offset: -1.5px; }
+
+    /* PALETA ORO (V2 premium, del logo): de día Marfil + Carbón + Oro (claro); de noche Carbón + Grafito + Oro (oscuro). Cambia sola según la hora. */
+    :root:root[data-paleta="oro"] {
+      --fondo: #F6F2EA; --tarjeta: #FFFFFF; --texto: #1D1E23;
+      --acento: #1D1E23; --acento-relleno: #C9A55A; --acento-tinta: #1D1E23;
+      --ok: #2A7448; --error: #B3261E; --frio: #0B5FA5; --confirm-fill: #137A3F; --confirm-ink: #FFFFFF;
+      --bg: #F6F2EA; --surface: #FFFFFF; --surface-alt: #EFE9DC;
+      --neu-light: rgba(255, 255, 255, 0.9); --neu-dark: rgba(70, 58, 30, 0.16);
+      --neu-out: -4px -4px 12px var(--neu-light), 6px 8px 18px var(--neu-dark);
+      --neu-out-sm: -2px -2px 6px var(--neu-light), 3px 4px 10px var(--neu-dark);
+      --neu-in: inset 2px 2px 6px var(--neu-dark), inset -2px -2px 6px var(--neu-light);
+      --ink: #1D1E23; --ink-muted: #55524B; --border: rgba(29, 30, 35, 0.14);
+      --accent: #8A6A1F; --accent-fill: #C9A55A; --accent-hover: #B8933F; --accent-ink: #1D1E23;
+      --accent-glow: rgba(201, 165, 90, 0.4); --upload-dash: rgba(138, 106, 31, 0.45);
+      --struct: #1D1E23; --struct-ink: #F6F2EA;
+      --bar-bg: rgba(29, 30, 35, 0.96); --bar-ink: #F6F2EA; --bar-pill: rgba(246, 242, 234, 0.16);
+      --badge-bg: rgba(29, 30, 35, 0.94); --badge-ink: #F6F2EA;
+      --float-ctrl-bg: rgba(255, 255, 255, 0.92); --float-ctrl-border: rgba(29, 30, 35, 0.14);
+      --dock-bg: rgba(255, 255, 255, 0.94); --scrim-bg: rgba(20, 20, 24, 0.55);
+      --toast-bg: #1D1E23; --toast-ink: #F6F2EA; --bag-highlight: #EBDDB8;
+      --ok-soft: #DCEBDF; --warn: #7A4200; --warn-soft: #FAE3B5; --danger: #B3261E; --danger-soft: #F5D9D4;
+      --heart: #C8182F; --on-accent: #FFFFFF;
+    }
+    :root:root[data-theme="dark"][data-paleta="oro"] {
+      --fondo: #16171B; --tarjeta: #22242A; --texto: #F4EFE4;
+      --acento: #CBAA5F; --acento-relleno: #CBAA5F; --acento-tinta: #16171B;
+      --ok: #7CC59A; --error: #FF8A80; --frio: #7CB8F0; --confirm-fill: #4CB87C; --confirm-ink: #0B1A12;
+      --bg: #16171B; --surface: #22242A; --surface-alt: #2B2D34;
+      --neu-light: rgba(255, 255, 255, 0.035); --neu-dark: rgba(0, 0, 0, 0.55);
+      --neu-out: -3px -3px 10px var(--neu-light), 6px 8px 18px var(--neu-dark);
+      --neu-out-sm: -2px -2px 6px var(--neu-light), 3px 4px 10px var(--neu-dark);
+      --neu-in: inset 2px 2px 6px var(--neu-dark), inset -2px -2px 6px var(--neu-light);
+      --ink: #F4EFE4; --ink-muted: #B9B4A8; --border: rgba(244, 239, 228, 0.14);
+      --accent: #CBAA5F; --accent-fill: #CBAA5F; --accent-hover: #DDBE74; --accent-ink: #16171B;
+      --accent-glow: rgba(203, 170, 95, 0.35); --upload-dash: rgba(203, 170, 95, 0.5);
+      --struct: #CBAA5F; --struct-ink: #16171B;
+      --bar-bg: rgba(34, 36, 42, 0.96); --bar-ink: #F4EFE4; --bar-pill: rgba(244, 239, 228, 0.14);
+      --badge-bg: #CBAA5F; --badge-ink: #16171B;
+      --float-ctrl-bg: rgba(34, 36, 42, 0.92); --float-ctrl-border: rgba(244, 239, 228, 0.18);
+      --dock-bg: rgba(34, 36, 42, 0.96); --scrim-bg: rgba(0, 0, 0, 0.65);
+      --toast-bg: #F4EFE4; --toast-ink: #16171B; --bag-highlight: #3A3426;
+      --ok-soft: #1E3A2B; --warn: #F2C063; --warn-soft: #3A3120; --danger: #FF8A80; --danger-soft: #3F2423;
+      --heart: #FF5468; --on-accent: #16171B; --qr-paper: #FFFFFF;
+    }
+    :root:root[data-paleta="oro"] .v2-nav { border: 1px solid var(--border); }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
     :root:root[data-paleta="lavanda"] {
@@ -953,7 +1012,7 @@
       .dock-icon-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; height: 20px; }
       .dock-badge {
         position: absolute; top: -5px; right: -10px; min-width: 16px; height: 16px; padding: 0 4px;
-        border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 800;
+        border-radius: 999px; background: var(--accent); color: var(--on-accent, #fff); font-size: 10px; font-weight: 800;
         display: inline-flex; align-items: center; justify-content: center; line-height: 1;
       }
       .dock-btn.active { background: var(--surface-alt); box-shadow: var(--neu-out-sm); color: var(--accent); }
@@ -994,7 +1053,7 @@
     .price-row { align-items: center; }
     .plus-btn {
       margin-left: auto; width: 44px; height: 44px; border-radius: 15px; border: 0; flex-shrink: 0;
-      background: var(--accent-fill); color: #FFFFFF; display: grid; place-items: center; cursor: pointer;
+      background: var(--accent-fill); color: var(--accent-ink); display: grid; place-items: center; cursor: pointer;
       box-shadow: 4px 4px 10px var(--accent-glow), -3px -3px 8px var(--neu-light);
       transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
     }
@@ -2442,7 +2501,7 @@
 
     function setPalette(pal, persist = false) {
       /* V2 (dev): siempre Aqua + blanco hueso (con ?paleta=arena o ?paleta=cobalto se ven las otras). No se toca storeConfig.palette ni se guarda en la nube, para no afectar la tienda real. */
-      document.documentElement.setAttribute("data-paleta", window.__paletaVista || "aqua");
+      document.documentElement.setAttribute("data-paleta", window.__paletaVista || "oro");
       persist = false;
       document.querySelectorAll(".pal-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.pal === pal));
       if (persist) saveConfigToCloud(true);
@@ -2451,8 +2510,8 @@
     function switchTheme(mode, persist = false) {
       /* V2 (dev): Arena solo existe en modo claro; no se guarda nada en la nube. */
       mode = "light"; persist = false;
-      if (mode === "dark") document.documentElement.setAttribute("data-theme", "dark");
-      else document.documentElement.removeAttribute("data-theme");
+      if (window.__paletaVista && window.__paletaVista !== "oro") document.documentElement.removeAttribute("data-theme");
+      else aplicarTemaAuto();
       document.querySelectorAll(".theme-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.th === mode));
       if (persist) saveConfigToCloud(true);
     }
