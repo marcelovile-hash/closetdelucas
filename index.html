@@ -4498,13 +4498,14 @@
       const items = getOrderItemsWithPhotos(o);
       const nItems = items.length;
       const filas = nItems ? items : [{ id: 0, code: "", title: o.items_summary || "Pedido", size: "-", price: o.total_bs, img_url: "" }];
-      const tag = bucket === "todos" ? `<span class="order-status-tag st-${esc(b)}" style="margin-left:6px;">${rot[b] || b}</span>` : "";
+      const tag = bucket === "todos" ? `<div style="margin-top:4px;"><span class="order-status-tag st-${esc(b)}">${rot[b] || b}</span></div>` : "";
       return filas.map(it => `<details class="cust-item" ${highlightOrderId === Number(o.id) ? "open" : ""}>
           <summary class="order-item-row">
             ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" title="Toca para ampliar la foto" onclick="event.preventDefault(); event.stopPropagation(); openOrderPhotoZoom('${jsArgI(it.img_url)}', '${jsArgI(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArgI(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})" />` : ""}
             <div style="flex:1; min-width:0;">
-              <div class="cg-title">${it.code ? esc(it.code) + " · " : ""}${esc((it.title || "").toUpperCase())}${tag}</div>
+              <div class="cg-title">${it.code ? esc(it.code) + " · " : ""}${esc((it.title || "").toUpperCase())}</div>
               <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))} · compró ${fmtDiaBo(o.created_at)}</div>
+              ${tag}
             </div>
             <span class="cg-pm" aria-hidden="true"></span>
           </summary>
