@@ -15,6 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
+  <script>try { const q = new URLSearchParams(location.search).get("paleta"); if (q === "cobalto") { window.__paletaVista = q; document.documentElement.setAttribute("data-paleta", q); } } catch (_) {}</script>
   <style>
     /* 4 Paletas Oficiales Closet de Lucas (60/30/10 estricto, Claro y Oscuro, contraste >= 4.5:1) */
     :root {
@@ -47,6 +48,28 @@
       --dock-bg: rgba(230, 214, 188, 0.94); --scrim-bg: rgba(43, 46, 51, 0.5);
       --toast-bg: #2B2E33; --toast-ink: #E6D6BC; --bag-highlight: #F2A7C0;
       --ok-soft: #CDE3CF; --warn: #6B4300; --warn-soft: #F3D69A; --danger: #9C2A0C; --danger-soft: #F3D2C8;
+    }
+
+    /* VISTA PREVIA (solo con ?paleta=cobalto en la dirección): Azul cobalto 30 % · Mandarina 10 % · fondo claro 60 %. La tienda sigue en Arena. */
+    :root:root[data-paleta="cobalto"] {
+      --fondo: #F2F5FA; --tarjeta: #F2F5FA; --texto: #0B2A66;
+      --acento: #0A3D91; --acento-relleno: #F28C28; --acento-tinta: #1A1A1A;
+      --ok: #17643A; --error: #B3261E; --frio: #0369A1; --confirm-fill: #137A3F; --confirm-ink: #FFFFFF;
+      --bg: #F2F5FA; --surface: #F2F5FA; --surface-alt: #E4EAF4;
+      --neu-light: rgba(255, 255, 255, 0.96); --neu-dark: rgba(104, 126, 168, 0.40);
+      --neu-out: -6px -6px 14px var(--neu-light), 6px 6px 14px var(--neu-dark);
+      --neu-out-sm: -3px -3px 8px var(--neu-light), 3px 3px 8px var(--neu-dark);
+      --neu-in: inset 3px 3px 7px var(--neu-dark), inset -3px -3px 7px var(--neu-light);
+      --ink: #0B2A66; --ink-muted: #3B5287; --border: rgba(11, 42, 102, 0.14);
+      --accent: #0A3D91; --accent-fill: #F28C28; --accent-hover: #DB7A1B; --accent-ink: #1A1A1A;
+      --accent-glow: rgba(242, 140, 40, 0.35); --upload-dash: rgba(10, 61, 145, 0.35);
+      --struct: #0A3D91; --struct-ink: #F2F5FA;
+      --bar-bg: rgba(10, 61, 145, 0.96); --bar-ink: #F2F5FA; --bar-pill: rgba(242, 245, 250, 0.16);
+      --badge-bg: rgba(10, 61, 145, 0.94); --badge-ink: #F2F5FA;
+      --float-ctrl-bg: rgba(242, 245, 250, 0.92); --float-ctrl-border: rgba(11, 42, 102, 0.16);
+      --dock-bg: rgba(242, 245, 250, 0.94); --scrim-bg: rgba(11, 42, 102, 0.5);
+      --toast-bg: #0B2A66; --toast-ink: #F2F5FA; --bag-highlight: #FFD1A1;
+      --ok-soft: #D6EEDD; --warn: #7A4200; --warn-soft: #FFE0B8; --danger: #B3261E; --danger-soft: #F8D7D3;
     }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
@@ -2380,7 +2403,7 @@
 
     function setPalette(pal, persist = false) {
       /* V2 (dev): siempre Arena. No se toca storeConfig.palette ni se guarda en la nube, para no afectar la tienda real. */
-      document.documentElement.setAttribute("data-paleta", "arena");
+      document.documentElement.setAttribute("data-paleta", window.__paletaVista || "arena");
       persist = false;
       document.querySelectorAll(".pal-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.pal === pal));
       if (persist) saveConfigToCloud(true);
