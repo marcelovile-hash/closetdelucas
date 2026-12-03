@@ -40,7 +40,7 @@
       --radius: 20px;
       --radius-sm: 12px;
       --qr-paper: #FFFFFF;
-      --heart: #C8182F; --heart-on-dark: #FF6B7B;   /* los corazones siempre son rojos */
+      --heart: #8A6A1F; --heart-on-dark: #CBAA5F;   /* el corazón va en dorado (acento) */
     }
 
     /* 0. PALETA ARENA (V2): Arena #E6D6BC 60 % · Asfalto #2B2E33 30 % · Frambuesa #D93A6E 10 %. Solo en la rama dev. */
@@ -131,12 +131,12 @@
       --dock-bg: rgba(255, 255, 255, 0.94); --scrim-bg: rgba(20, 20, 24, 0.55);
       --toast-bg: #1D1E23; --toast-ink: #F6F2EA; --bag-highlight: #EBDDB8;
       --ok-soft: #DCEBDF; --warn: #7A4200; --warn-soft: #FAE3B5; --danger: #B3261E; --danger-soft: #F5D9D4;
-      --heart: #C8182F; --on-accent: #FFFFFF; --on-heart: #FFFFFF;
+      --heart: #8A6A1F; --on-accent: #FFFFFF; --on-heart: #FFFFFF;
     }
     :root:root[data-theme="dark"][data-paleta="oro"] {
       --fondo: #16171B; --tarjeta: #22242A; --texto: #F4EFE4;
       --acento: #CBAA5F; --acento-relleno: #CBAA5F; --acento-tinta: #16171B;
-      --ok: #7CC59A; --error: #FF8A80; --frio: #7CB8F0; --confirm-fill: #4CB87C; --confirm-ink: #0B1A12;
+      --ok: #7CC59A; --error: #FF6B5E; --frio: #7CB8F0; --confirm-fill: #4CB87C; --confirm-ink: #0B1A12;
       --bg: #16171B; --surface: #22242A; --surface-alt: #2B2D34;
       --neu-light: rgba(255, 255, 255, 0.035); --neu-dark: rgba(0, 0, 0, 0.55);
       --neu-out: -3px -3px 10px var(--neu-light), 6px 8px 18px var(--neu-dark);
@@ -151,8 +151,8 @@
       --float-ctrl-bg: rgba(34, 36, 42, 0.92); --float-ctrl-border: rgba(244, 239, 228, 0.18);
       --dock-bg: rgba(34, 36, 42, 0.96); --scrim-bg: rgba(0, 0, 0, 0.65);
       --toast-bg: #F4EFE4; --toast-ink: #16171B; --bag-highlight: #3A3426;
-      --ok-soft: #1E3A2B; --warn: #F2C063; --warn-soft: #3A3120; --danger: #FF8A80; --danger-soft: #3F2423;
-      --heart: #FF5468; --on-accent: #16171B; --on-heart: #16171B; --qr-paper: #FFFFFF;
+      --ok-soft: #1E3A2B; --warn: #F2C063; --warn-soft: #3A3120; --danger: #FF6B5E; --danger-soft: #3F2423;
+      --heart: #CBAA5F; --on-accent: #16171B; --on-heart: #16171B; --qr-paper: #FFFFFF;
     }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
@@ -656,6 +656,8 @@
     .kpi span { font-size: 12px; color: var(--ink-muted); font-weight: 700; }
 
     .field { margin-bottom: 12px; min-width: 0; }
+    label.btn, .field label.btn { display: inline-flex; font-size: 13px; margin-bottom: 0; }
+    label.btn-primary, .field label.btn-primary { color: var(--accent-ink); }
     .field label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-muted); margin-bottom: 5px; }
     .field input[type="text"], .field input[type="number"], .field input[type="email"], .field input[type="password"], .field input[type="date"], .field input[type="tel"], .field select {
       width: 100%; min-width: 0; max-width: 100%; min-height: 44px; padding: 9px 12px; border: 1px solid transparent;
@@ -669,9 +671,10 @@
       transition: background-color 9999s ease-in-out 0s;
     }
     .orders-badge-dot {
-      background: var(--danger); color: #fff; font-size: 11px; font-weight: 800;
+      background: var(--accent-fill); color: var(--accent-ink); font-size: 11px; font-weight: 800;
       padding: 1px 7px; border-radius: 999px; line-height: 1.3;
     }
+    .chip.active .orders-badge-dot, .chip.on .orders-badge-dot { background: var(--bg); color: var(--ink); }
     .order-filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
     .order-filter-pills .chip { justify-content: center; padding: 7px 11px; font-size: 12.5px; }
     .order-card {
@@ -1074,6 +1077,9 @@
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
     }
     .v2-nav button:active { transform: scale(0.92); }
+    .v2-nav button[hidden] { display: none !important; }
+    .v2-nav button:not([hidden]) { animation: fabIn 320ms var(--ease-out); }
+    @keyframes fabIn { from { opacity: 0; transform: translateY(14px) scale(0.85); } to { opacity: 1; transform: none; } }
     .v2-nav button .nav-lbl { display: none; }
     .v2-nav button[data-tab="fav"] { width: 48px; height: 48px; background: var(--surface); color: var(--heart); border: 1px solid var(--border); }
     .v2-nav button[data-tab="fav"] svg { width: 22px; height: 22px; color: var(--heart); fill: currentColor; fill-opacity: 0; }
@@ -1084,7 +1090,7 @@
     #navBagBtn.has-items { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--bg); }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
     @keyframes navBump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button { transition: none; } }
+    @media (prefers-reduced-motion: reduce) { .v2-nav button, .v2-nav button.has-items.bump { animation: none !important; transition: none; } }
     .nav-badge {
       position: absolute; top: -5px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
       background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 800; font-style: normal; border: 2px solid var(--bg);
@@ -1112,9 +1118,9 @@
     .co-steps { display:flex; gap:6px; margin:0 0 14px; }
     .co-steps span { flex:1; height:6px; border-radius:3px; background:var(--surface-alt); box-shadow:var(--neu-in); }
     .co-steps span.on { background:var(--struct); box-shadow:none; }
-    .co-err { font-size:14px; font-weight:800; color:#8A1F1F; background:#F6D9D9; border-radius:10px; padding:6px 10px; margin-top:6px; }
+    .co-err { font-size:14px; font-weight:800; color:var(--danger); background:var(--danger-soft); border-radius:10px; padding:6px 10px; margin-top:6px; }
     .co-err[hidden] { display:none !important; }
-    #chkCustCityHint { font-size:14px; font-weight:800; background:#F6D9D9; border-radius:10px; padding:6px 10px; }
+    #chkCustCityHint { font-size:14px; font-weight:800; background:var(--danger-soft); color:var(--danger); border-radius:10px; padding:6px 10px; }
     .co-code { display:inline-block; background:var(--struct); color:var(--struct-ink); font-family:var(--font-head); font-weight:800; font-size:24px; letter-spacing:.12em; padding:6px 16px; border-radius:14px; }
     .co-total { font-family:var(--font-head); font-weight:800; font-size:40px; line-height:1; letter-spacing:-.02em; }
     #waModal .btn.btn-primary { min-height:52px; font-size:17px; }
@@ -3222,11 +3228,13 @@
       if (bb) { bb.textContent = String(nb); bb.hidden = !nb; }
       const cb = document.getElementById("navBagBtn"), fb = document.querySelector('.v2-nav [data-tab="fav"]');
       if (cb) {
+        cb.hidden = nb === 0;
         cb.classList.toggle("has-items", nb > 0);
         if (nb > lastNavBagCount) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); }
         lastNavBagCount = nb;
       }
       if (fb) {
+        fb.hidden = nf === 0;
         fb.classList.toggle("has-items", nf > 0);
         if (nf > lastNavFavCount) { fb.classList.remove("bump"); void fb.offsetWidth; fb.classList.add("bump"); }
         lastNavFavCount = nf;
