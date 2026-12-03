@@ -109,7 +109,7 @@
       --ok-soft: #D8ECDD; --warn: #7A4200; --warn-soft: #FAE3B5; --danger: #B3261E; --danger-soft: #F5D9D4;
     }
     /* Aqua es claro sobre blanco hueso: un filo marino fino le da forma sin cambiar el color */
-    :root:root[data-paleta="aqua"] .btn-primary, :root:root[data-paleta="aqua"] .plus-btn, :root:root[data-paleta="aqua"] .v2-nav button.has-items:not(.on) { outline: 1.5px solid rgba(27, 47, 69, 0.45); outline-offset: -1.5px; }
+    :root:root[data-paleta="aqua"] .btn-primary, :root:root[data-paleta="aqua"] .plus-btn { outline: 1.5px solid rgba(27, 47, 69, 0.45); outline-offset: -1.5px; }
 
     /* PALETA ORO (V2 premium, del logo): de día Marfil + Carbón + Oro (claro); de noche Carbón + Grafito + Oro (oscuro). Cambia sola según la hora. */
     :root:root[data-paleta="oro"] {
@@ -131,7 +131,7 @@
       --dock-bg: rgba(255, 255, 255, 0.94); --scrim-bg: rgba(20, 20, 24, 0.55);
       --toast-bg: #1D1E23; --toast-ink: #F6F2EA; --bag-highlight: #EBDDB8;
       --ok-soft: #DCEBDF; --warn: #7A4200; --warn-soft: #FAE3B5; --danger: #B3261E; --danger-soft: #F5D9D4;
-      --heart: #C8182F; --on-accent: #FFFFFF;
+      --heart: #C8182F; --on-accent: #FFFFFF; --on-heart: #FFFFFF;
     }
     :root:root[data-theme="dark"][data-paleta="oro"] {
       --fondo: #16171B; --tarjeta: #22242A; --texto: #F4EFE4;
@@ -152,9 +152,8 @@
       --dock-bg: rgba(34, 36, 42, 0.96); --scrim-bg: rgba(0, 0, 0, 0.65);
       --toast-bg: #F4EFE4; --toast-ink: #16171B; --bag-highlight: #3A3426;
       --ok-soft: #1E3A2B; --warn: #F2C063; --warn-soft: #3A3120; --danger: #FF8A80; --danger-soft: #3F2423;
-      --heart: #FF5468; --on-accent: #16171B; --qr-paper: #FFFFFF;
+      --heart: #FF5468; --on-accent: #16171B; --on-heart: #16171B; --qr-paper: #FFFFFF;
     }
-    :root:root[data-paleta="oro"] .v2-nav { border: 1px solid var(--border); }
 
     /* 1. PALETA LAVANDA (#FFFEEC / #222222 / #BCB4FF) */
     :root:root[data-paleta="lavanda"] {
@@ -1063,42 +1062,38 @@
     .btn-primary { font-weight: 800; }
     .cart-fab { display: none !important; }
     .container { padding-bottom: 120px; }
+    /* V2: dos botones flotantes abajo a la derecha (corazón de favoritos y carrito). Sin barra, sin cambios de ancho. */
     .v2-nav {
-      position: fixed; left: 50%; transform: translateX(-50%); width: fit-content; max-width: calc(100% - 32px);
-      bottom: max(14px, env(safe-area-inset-bottom, 14px)); z-index: 130; display: flex; justify-content: center; gap: 8px; padding: 8px;
-      background: var(--surface); border-radius: 999px; box-shadow: 9px 9px 20px var(--neu-dark), -9px -9px 20px var(--neu-light);
+      position: fixed; right: 16px; bottom: max(18px, env(safe-area-inset-bottom, 18px)); z-index: 130;
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
     }
     .v2-nav[hidden] { display: none !important; }
     .v2-nav button {
-      position: relative; flex: none; height: 50px; padding: 0 14px; border: 0; background: transparent; border-radius: 999px;
-      color: var(--ink-muted); display: flex; align-items: center; justify-content: center; gap: 0; cursor: pointer;
-      font-family: var(--font-body); font-weight: 800; font-size: 15px; white-space: nowrap;
-      transition: background-color 220ms ease, color 220ms ease, gap 260ms var(--ease-out), padding 260ms var(--ease-out), transform 160ms var(--ease-out);
+      position: relative; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; padding: 0;
+      transition: transform 160ms var(--ease-out), background-color 220ms ease, color 220ms ease;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
     }
-    .v2-nav button:active { transform: scale(0.94); }
-    .v2-nav button svg { width: 24px; height: 24px; flex-shrink: 0; }
-    /* El texto y el contador solo aparecen en el botón elegido: crece suave, el otro queda solo con su ícono */
-    .v2-nav button .nav-lbl { display: inline-block; max-width: 0; opacity: 0; overflow: hidden; transition: max-width 280ms var(--ease-out), opacity 200ms ease; }
-    .v2-nav button.exp { gap: 8px; padding: 0 18px; }
-    .v2-nav button.exp .nav-lbl { max-width: 110px; opacity: 1; }
-    .v2-nav button.on { background: var(--struct); color: var(--struct-ink); box-shadow: var(--neu-out-sm); }
-    /* Carrito con prendas: crece y toma el color de acento para llamar la atención */
-    .v2-nav button.has-items { background: var(--accent-fill); color: var(--accent-ink); font-weight: 900; box-shadow: var(--neu-out-sm); }
-    .v2-nav button.on.has-items { background: var(--struct); color: var(--struct-ink); }
-    .v2-nav button.has-items svg { fill: currentColor; fill-opacity: .0; }
+    .v2-nav button:active { transform: scale(0.92); }
+    .v2-nav button .nav-lbl { display: none; }
+    .v2-nav button[data-tab="fav"] { width: 48px; height: 48px; background: var(--surface); color: var(--heart); border: 1px solid var(--border); }
+    .v2-nav button[data-tab="fav"] svg { width: 22px; height: 22px; color: var(--heart); fill: currentColor; fill-opacity: 0; }
     .v2-nav button[data-tab="fav"].has-items svg { fill-opacity: 1; }
-    .v2-nav button[data-tab="fav"] svg { color: var(--heart); }
-    .v2-nav button[data-tab="fav"].on svg { color: var(--heart-on-dark); }
+    .v2-nav button[data-tab="fav"].on { border: 2px solid var(--accent-fill); }
+    #navBagBtn { width: 60px; height: 60px; background: var(--struct); color: var(--struct-ink); border: 2px solid var(--accent-fill); }
+    #navBagBtn svg { width: 26px; height: 26px; }
+    #navBagBtn.has-items { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--bg); }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
-    @keyframes navBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
-    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button, .v2-nav button .nav-lbl { transition: none; } }
+    @keyframes navBump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
+    @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button { transition: none; } }
     .nav-badge {
-      position: static; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-      background: var(--struct); color: var(--struct-ink); font-size: 11px; font-weight: 800; font-style: normal;
+      position: absolute; top: -5px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px;
+      background: var(--ink); color: var(--bg); font-size: 12px; font-weight: 800; font-style: normal; border: 2px solid var(--bg);
       display: grid; place-items: center;
     }
-    .v2-nav button:not(.exp) .nav-badge { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; font-size: 10.5px; }
+    #navFavBadge { background: var(--heart); color: var(--on-heart, #fff); }
     .nav-badge[hidden] { display: none !important; }
+    .x-btn { width: 44px; height: 44px; min-height: 44px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; display: inline-grid; place-items: center; flex-shrink: 0; }
+    .fav-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
     .fav-h1 { font-family: var(--font-head); font-size: 27px; font-weight: 800; margin: 6px 0 4px; }
     .fav-sub { color: var(--ink-muted); font-size: 14px; margin: 0 0 16px; }
     .fav-summary { background: var(--surface); border-radius: 24px; padding: 16px; margin-bottom: 20px; box-shadow: var(--neu-out); }
@@ -1283,7 +1278,7 @@
     <!-- ================= PANEL DUEÑA (SOLO AUTENTICADA) ================= -->
     <!-- ================= VISTA FAVORITOS (V2) ================= -->
     <section id="viewFav" hidden>
-      <h2 class="fav-h1">Mis favoritos</h2>
+      <div class="fav-top"><h2 class="fav-h1">Mis favoritos</h2><button type="button" class="btn btn-sm x-btn" aria-label="Volver a la tienda" onclick="setClientTab('tienda')">✕</button></div>
       <p class="fav-sub" id="favSub"></p>
       <div class="fav-summary" id="favSummary" hidden>
         <div class="fav-rt"><span>Total de lo disponible</span><b class="tabular" id="favTotal">Bs 0</b></div>
@@ -1455,14 +1450,11 @@
 
   <!-- Barra flotante de abajo (V2) -->
   <nav class="v2-nav" id="v2Nav" aria-label="Navegación de la tienda">
-    <button type="button" class="on exp" data-tab="tienda" aria-label="Tienda" aria-pressed="true" onclick="setClientTab('tienda')">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9l1.5-4.5h13L20 9M4 9v10.5h16V9M4 9c0 1.7 1.3 2.5 2.7 2.5S9.3 10.7 9.3 9c0 1.7 1.3 2.5 2.7 2.5s2.7-.8 2.7-2.5c0 1.7 1.3 2.5 2.7 2.5S20 10.7 20 9"/></svg><span class="nav-lbl">Tienda</span>
-    </button>
-    <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab('fav')">
+    <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab(clientTab === 'fav' ? 'tienda' : 'fav')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span class="nav-lbl">Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
     </button>
     <button type="button" id="navBagBtn" aria-label="Carrito" onclick="openBagCheckout()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 8h14l-1 12H6zM9 8V6.5a3 3 0 016 0V8"/></svg><span class="nav-lbl">Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h3l2.2 11h10.6l2-8H6.3"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg><span class="nav-lbl">Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
     </button>
   </nav>
 
@@ -1471,7 +1463,7 @@
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Acceso Panel Dueña</h3>
-        <button class="btn btn-sm" onclick="closeLoginModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeLoginModal()">✕</button>
       </div>
       <div class="field"><label for="loginEmail">Correo electrónico</label>
         <div class="input-act">
@@ -1505,7 +1497,7 @@
       <div class="co-steps" aria-hidden="true"><span class="on"></span><span id="coStep2Bar"></span><span></span></div>
       <div class="modal-head">
         <h3 id="modalTitle" style="margin:0;">Pagar por QR o Reservar</h3>
-        <button class="btn btn-sm" onclick="closeModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeModal()">✕</button>
       </div>
       <div id="modalProductSummary" style="display:none; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in); margin-bottom:12px;">
         <img id="modalProdImg" src="" alt="" style="width:52px;height:52px;border-radius:8px;object-fit:cover;" />
@@ -1608,7 +1600,7 @@
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Contactar al <span id="phoneModalNum" class="tabular">69312877</span></h3>
-        <button class="btn btn-sm" onclick="closePhoneModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closePhoneModal()">✕</button>
       </div>
       <div style="font-size:13px; color:var(--ink-muted); padding:10px 12px; border-radius:10px; box-shadow:var(--neu-in); margin-bottom:12px; line-height:1.45;">
         <strong style="color:var(--ink);">Horario de atención:</strong><br />
@@ -1633,7 +1625,7 @@
           <h3 id="zoomModalTitle" style="margin:0; font-size:17px;">Detalle</h3>
           <div id="zoomModalSub" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-top:2px;"></div>
         </div>
-        <button class="btn btn-sm" onclick="closeZoomModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeZoomModal()">✕</button>
       </div>
       <div id="zoomPhotoTabs" style="display:none; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
         <button class="chip active" id="btnZoomPhoto1" onclick="selectZoomPhoto(1)">Foto 1</button>
@@ -1655,7 +1647,7 @@
     <div class="modal">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;" id="saleModalTitle">Confirmar venta real</h3>
-        <button class="btn btn-sm" onclick="closeSaleModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeSaleModal()">✕</button>
       </div>
       <div id="saleProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
       <div id="saleMultiBox" hidden>
@@ -1725,7 +1717,7 @@
     <div class="modal" style="max-width:460px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Abrir nuevo fardo</h3>
-        <button class="btn btn-sm" onclick="closeNewBaleModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeNewBaleModal()">✕</button>
       </div>
       <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
         <div class="field"><label for="nbNum">Fardo N.º (correlativo)</label><input type="number" id="nbNum" min="1" oninput="updateNewBaleCodePreview()" /></div>
@@ -1749,7 +1741,7 @@
     <div class="modal" style="max-width:460px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Origen de la prenda</h3>
-        <button class="btn btn-sm" onclick="closeOriginModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeOriginModal()">✕</button>
       </div>
       <div id="originProdInfo" style="font-size:13.5px; font-weight:700; color:var(--ink-muted); margin-bottom:12px;"></div>
       <div class="field">
@@ -1833,7 +1825,7 @@
     <div class="modal" style="max-width:460px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
         <h3 style="margin:0;">Editar prenda <span id="editProdCode" class="tabular"></span></h3>
-        <button class="btn btn-sm" onclick="closeEditProdModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeEditProdModal()">✕</button>
       </div>
       <div style="display:grid; grid-template-columns:1.3fr 1fr; gap:8px;">
         <div class="field"><label for="edTitle">Nombre / Marca</label><input type="text" id="edTitle" /></div>
@@ -1915,7 +1907,7 @@
     <div class="modal" style="max-width:480px;">
       <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
         <h3 style="margin:0;">Configuración de la tienda</h3>
-        <button class="btn btn-sm" onclick="closeSettingsModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeSettingsModal()">✕</button>
       </div>
 
       <div class="field">
@@ -1992,7 +1984,7 @@
     <div class="modal" style="max-width:540px;">
       <div class="modal-head">
         <h3 id="legalModalTitle" style="margin:0;">Documento Legal</h3>
-        <button class="btn btn-sm" onclick="closeLegalModal()">Cerrar</button>
+        <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeLegalModal()">✕</button>
       </div>
       <div id="legalModalBody" class="legal-doc-body"></div>
     </div>
@@ -2003,7 +1995,7 @@
     <div class="modal" style="max-width:480px;">
       <div class="modal-head">
         <h3 style="margin:0;">+ Subir polera al catálogo</h3>
-        <button type="button" class="btn btn-sm" onclick="closeUploadModal()">Cerrar</button>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeUploadModal()">✕</button>
       </div>
       <label class="upload-zone" for="fileUpload" id="uploadDropZone">
         <svg class="icon" style="width:28px;height:28px;color:var(--accent);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
@@ -2100,7 +2092,7 @@
     <div class="modal" style="max-width:450px;">
       <div class="modal-head">
         <h3 style="margin:0;">📦 Registrar entrega</h3>
-        <button type="button" class="btn btn-sm" onclick="closeDeliverModal()">Cerrar</button>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeDeliverModal()">✕</button>
       </div>
       <div id="deliverSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; background:var(--surface-alt); padding:10px 12px; border-radius:12px; margin-bottom:12px;"></div>
 
@@ -2179,7 +2171,7 @@
     <div class="modal" style="max-width:420px;">
       <div class="modal-head">
         <h3 style="margin:0;">📍 Destino de envío / entrega</h3>
-        <button type="button" class="btn btn-sm" onclick="closeEditDestModal()">Cerrar</button>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeEditDestModal()">✕</button>
       </div>
       <div id="editDestSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;"></div>
       <div class="field dest-combo">
@@ -2200,7 +2192,7 @@
     <div class="modal" style="max-width:420px;">
       <div class="modal-head">
         <h3 style="margin:0;">📌 Pasar a reserva</h3>
-        <button type="button" class="btn btn-sm" onclick="closeReservaModal()">Cerrar</button>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeReservaModal()">✕</button>
       </div>
       <div id="reservaSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:6px;"></div>
       <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:10px;">Las prendas quedan apartadas, sin alertas, hasta la fecha que elijas. Después se liberan solas.</div>
@@ -2226,7 +2218,7 @@
     <div class="modal" style="max-width:420px;">
       <div class="modal-head">
         <h3 style="margin:0;">💰 Cobrar reserva</h3>
-        <button type="button" class="btn btn-sm" onclick="closeCobrarModal()">Cerrar</button>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeCobrarModal()">✕</button>
       </div>
       <div id="cobrarSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:6px;"></div>
       <div style="font-size:12.5px; color:var(--ink-muted); margin-bottom:4px;">Marca las que se queda. Las que desmarques vuelven a Disponible.</div>
