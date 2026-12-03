@@ -26,6 +26,7 @@
       --radius: 20px;
       --radius-sm: 12px;
       --qr-paper: #FFFFFF;
+      --heart: #C8182F; --heart-on-dark: #FF6B7B;   /* los corazones siempre son rojos */
     }
 
     /* 0. PALETA ARENA (V2): Arena #E6D6BC 60 % · Asfalto #2B2E33 30 % · Frambuesa #D93A6E 10 %. Solo en la rama dev. */
@@ -983,12 +984,12 @@
     .card-cat { font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
     .fav-heart {
       position: absolute; top: 8px; left: 8px; width: 40px; height: 40px; border-radius: 50%; border: 0;
-      background: var(--surface); color: var(--ink); display: grid; place-items: center; cursor: pointer; z-index: 6;
+      background: var(--surface); color: var(--heart); display: grid; place-items: center; cursor: pointer; z-index: 6;
       box-shadow: 3px 3px 8px var(--neu-dark), -2px -2px 6px var(--neu-light);
       transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out);
     }
     .fav-heart svg { width: 20px; height: 20px; }
-    .fav-heart.on { color: var(--accent-fill); }
+    .fav-heart.on { color: var(--heart); }
     .fav-heart:active { transform: scale(0.92); box-shadow: var(--neu-in); }
     .price-row { align-items: center; }
     .plus-btn {
@@ -1027,6 +1028,8 @@
     .v2-nav button.on.has-items { background: var(--struct); color: var(--struct-ink); }
     .v2-nav button.has-items svg { fill: currentColor; fill-opacity: .0; }
     .v2-nav button[data-tab="fav"].has-items svg { fill-opacity: 1; }
+    .v2-nav button[data-tab="fav"] svg { color: var(--heart); }
+    .v2-nav button[data-tab="fav"].on svg { color: var(--heart-on-dark); }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
     @keyframes navBump { 0% { transform: scale(1); } 35% { transform: scale(1.12); } 100% { transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { .v2-nav button.has-items.bump { animation: none; } .v2-nav button, .v2-nav button .nav-lbl { transition: none; } }
