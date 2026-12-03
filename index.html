@@ -319,7 +319,7 @@
     html, body {
       touch-action: manipulation;
       -webkit-text-size-adjust: 100%;
-      overflow-x: hidden;
+      overflow-x: clip;   /* «clip» (no «hidden») para que el buscador pueda quedarse fijo arriba */
     }
     body {
       font-family: var(--font-body);
@@ -484,6 +484,13 @@
     .fchip i { font-style: normal; width: 24px; height: 24px; border-radius: 50%; background: var(--accent-fill); color: var(--accent-ink); display: grid; place-items: center; font-size: 11px; }
     .fclear { height: 38px; padding: 0 10px; border: 0; background: none; color: var(--ink-muted); font: 700 12px var(--font-body); text-decoration: underline; cursor: pointer; }
     @media (prefers-reduced-motion: reduce) { .fbtn::after { display: none; } .fpanel, .fdots i, .fbtn, .fcta { transition: none; } #fSteps .fstep-on.fresh .chip, .fchip, .fcta b.bump { animation: none !important; } }
+    /* Buscador + Filtrar fijos arriba al bajar por el catálogo */
+    .filters-card { position: sticky; top: var(--ownerH, 0px); z-index: 120; margin-left: -4px; margin-right: -4px; padding: 8px 4px 10px !important;
+      background: color-mix(in srgb, var(--bg) 93%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+    .fpanel.open > div { max-height: calc(100dvh - var(--ownerH, 0px) - 150px); overflow-y: auto; }
+    .fsum { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .fsum::-webkit-scrollbar { display: none; }
+    .fchip, .fclear { flex-shrink: 0; white-space: nowrap; }
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .filter-label { font-size: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; min-width: 80px; }
     .chip {
@@ -3150,6 +3157,12 @@
       }).join("");
     }
     function cntDot(n) { return `<span class="cnt-dot${Number(n) ? "" : " zero"}">${n}</span>`; }
+    /* La barra de la dueña también es fija: el buscador se pega justo debajo */
+    (function () {
+      const ob = document.getElementById("ownerBar"); if (!ob) return;
+      const set = () => document.documentElement.style.setProperty("--ownerH", ob.hidden ? "0px" : ob.offsetHeight + "px");
+      new ResizeObserver(set).observe(ob); new MutationObserver(set).observe(ob, { attributes: true, attributeFilter: ["hidden"] }); set();
+    })();
     /* ===== Filtros por pasos (V2): reutiliza las filas de siempre y las muestra una por una ===== */
     let fStep = 0, fAdvTimer = null, fNoAdv = false;
     const F_IDS = ["lineRow", "catRow", "sizeRow", "statusRow"];
