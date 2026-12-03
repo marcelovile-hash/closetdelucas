@@ -675,6 +675,12 @@
       padding: 1px 7px; border-radius: 999px; line-height: 1.3;
     }
     .chip.active .orders-badge-dot, .chip.on .orders-badge-dot { background: var(--bg); color: var(--ink); }
+    /* Contador redondo (misma idea en Pedidos, filtros de destino, tallas y botón del panel) */
+    .cnt-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: 6px; border-radius: 999px;
+      background: var(--accent-fill); color: var(--accent-ink); font-size: 11.5px; font-weight: 800; line-height: 1; vertical-align: middle; font-variant-numeric: tabular-nums; }
+    .cnt-dot.zero { background: var(--surface-alt); color: var(--ink-muted); box-shadow: inset 0 0 0 1px var(--border); }
+    .chip.active .cnt-dot, .chip.on .cnt-dot, .on .cnt-dot, #btnViewAdmin.active .cnt-dot { background: var(--bg); color: var(--ink); box-shadow: none; }
+    .chip.active .cnt-dot.zero, .on .cnt-dot.zero, #btnViewAdmin.active .cnt-dot.zero { background: var(--bg); color: var(--ink-muted); }
     .order-filter-pills { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
     .order-filter-pills .chip { justify-content: center; padding: 7px 11px; font-size: 12.5px; }
     .order-card {
@@ -3085,9 +3091,10 @@
       row.style.gridTemplateColumns = `repeat(${Math.min(sizes.length, 4)}, 1fr)`;   // solo aplica en celular (grilla)
       row.innerHTML = `<span class="filter-label">Talla:</span>` + sizes.map(s => {
         const act = selectedSize === s;
-        return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)} (${counts[s]})</button>`;
+        return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)}${cntDot(counts[s])}</button>`;
       }).join("");
     }
+    function cntDot(n) { return `<span class="cnt-dot${Number(n) ? "" : " zero"}">${n}</span>`; }
     function setSize(size) {
       selectedSize = selectedSize === size ? "Todos" : size;
       renderClient();
@@ -4106,7 +4113,7 @@
       const actionNeeded = pendingCount + toDeliverCount;
 
       const navBtn = document.getElementById("btnViewAdmin");
-      if (navBtn) navBtn.textContent = actionNeeded ? `Panel Dueña (${actionNeeded})` : "Panel Dueña";
+      if (navBtn) navBtn.innerHTML = actionNeeded ? `Panel Dueña ${cntDot(actionNeeded)}` : "Panel Dueña";
       const badge = document.getElementById("ordTabBadge");
       if (badge) {
         badge.textContent = String(actionNeeded);
@@ -4119,12 +4126,12 @@
       const bE = document.getElementById("ofBtnEntregado");
       const bR = document.getElementById("ofBtnRechazado");
       const bT = document.getElementById("ofBtnTodos");
-      if (bP) bP.textContent = `Por confirmar (${pendingCount})`;
-      if (bRes) bRes.textContent = `Reservas (${resCount})`;
-      if (bPE) bPE.textContent = `Por entregar (${toDeliverCount})`;
-      if (bE) bE.textContent = `Entregados (${deliveredCount})`;
-      if (bR) bR.textContent = `Liberados (${rejCount})`;
-      if (bT) bT.textContent = `Todos (${allCount})`;
+      if (bP) bP.innerHTML = `Por confirmar ${cntDot(pendingCount)}`;
+      if (bRes) bRes.innerHTML = `Reservas ${cntDot(resCount)}`;
+      if (bPE) bPE.innerHTML = `Por entregar ${cntDot(toDeliverCount)}`;
+      if (bE) bE.innerHTML = `Entregados ${cntDot(deliveredCount)}`;
+      if (bR) bR.innerHTML = `Liberados ${cntDot(rejCount)}`;
+      if (bT) bT.innerHTML = `Todos ${cntDot(allCount)}`;
 
       document.querySelectorAll("#orderFilterPills .chip").forEach(c => {
         c.classList.toggle("active", c.dataset.of === orderStatusFilter);
@@ -4157,10 +4164,10 @@
           });
           const jsArgD = s => esc(String(s).replace(/\\/g, "\\\\").replace(/'/g, "\\'"));
           destBar.innerHTML = [
-            `<button type="button" class="chip ${orderDestFilter === "todos" ? "active" : ""}" onclick="setOrderDestFilter('todos')">Todos los destinos (${toDeliverList.length})</button>`,
+            `<button type="button" class="chip ${orderDestFilter === "todos" ? "active" : ""}" onclick="setOrderDestFilter('todos')">Todos los destinos ${cntDot(toDeliverList.length)}</button>`,
             ...sortedDests.map(([d, cnt]) => {
               const ico = d === "Santa Cruz" ? "📍" : (d === "Sin destino" ? "⚠️" : "🚌");
-              return `<button type="button" class="chip ${orderDestFilter === d ? "active" : ""}" onclick="setOrderDestFilter('${jsArgD(d)}')">${ico} ${esc(d)} (${cnt})</button>`;
+              return `<button type="button" class="chip ${orderDestFilter === d ? "active" : ""}" onclick="setOrderDestFilter('${jsArgD(d)}')">${ico} ${esc(d)} ${cntDot(cnt)}</button>`;
             })
           ].join("");
           destBar.hidden = false;
