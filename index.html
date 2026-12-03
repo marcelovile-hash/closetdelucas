@@ -2215,6 +2215,18 @@
     /* Favoritos (V2): solo en el celular del cliente (localStorage), sin cuenta ni base de datos */
     let favIds = [];
     try { favIds = (JSON.parse(localStorage.getItem("cdl_favs") || "[]") || []).map(Number).filter(Boolean); } catch (_) { favIds = []; }
+    /* Los favoritos duran 3 días sin uso (el plazo se renueva al agregar o quitar uno) */
+    const FAV_TTL_MS = 3 * 24 * 3600 * 1000;
+    try {
+      const t = Number(localStorage.getItem("cdl_favs_t") || 0);
+      if (favIds.length && (!t || Date.now() - t > FAV_TTL_MS)) { favIds = []; localStorage.setItem("cdl_favs", "[]"); }
+    } catch (_) {}
+    /* Quita de favoritos las prendas que ya se vendieron o ya no existen */
+    function pruneFavs() {
+      if (!products.length || !favIds.length) return;
+      const ok = favIds.filter(id => { const p = products.find(x => x.id === id); return p && p.status !== "vendida" && p.status !== "merma"; });
+      if (ok.length !== favIds.length) { favIds = ok; try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); } catch (_) {} }
+    }
     let clientTab = "tienda";
     const WA_LOGO = '<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>';
     let multiSel = null;          // null = modo apagado; Set de ids = modo «Vender varias»
@@ -2533,6 +2545,7 @@
         }
       }
       products = prods || [];
+      pruneFavs();
       renderClient();
       openDeepLinkedProduct();
       restoreActiveQrOrderIfAny();
@@ -3144,7 +3157,7 @@
       const i = favIds.indexOf(id);
       if (i >= 0) { favIds.splice(i, 1); showToast("Quitada de favoritos"); }
       else { favIds.push(id); showToast("Guardada en favoritos"); }
-      try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); } catch (_) {}
+      try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); localStorage.setItem("cdl_favs_t", String(Date.now())); } catch (_) {}
       if (clientTab === "fav") renderFavs(); else renderClient();
       updateNavBadges();
     }
