@@ -1,11 +1,11 @@
 <!DOCTYPE html>
-<html lang="es" data-paleta="arena">
+<html lang="es" data-paleta="aqua">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Closet de Lucas — Catálogo de Poleras</title>
   <meta name="description" content="Catálogo actualizado de poleras en Closet de Lucas. Filtra por cuello, talla y estado. Compra directo por WhatsApp o QR." />
-  <meta name="theme-color" content="#FFFEEC" />
+  <meta name="theme-color" content="#F5F1E8" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Closet de Lucas" />
   <link rel="manifest" href="manifest.json" />
@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@400;600;700;800&family=Rubik:wght@600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-  <script>try { const q = new URLSearchParams(location.search).get("paleta"); if (q === "cobalto" || q === "aqua") { window.__paletaVista = q; document.documentElement.setAttribute("data-paleta", q); } } catch (_) {}</script>
+  <script>try { const q = new URLSearchParams(location.search).get("paleta"); if (q === "cobalto" || q === "arena") { window.__paletaVista = q; document.documentElement.setAttribute("data-paleta", q); } } catch (_) {}</script>
   <style>
     /* 4 Paletas Oficiales Closet de Lucas (60/30/10 estricto, Claro y Oscuro, contraste >= 4.5:1) */
     :root {
@@ -72,7 +72,7 @@
       --ok-soft: #D6EEDD; --warn: #7A4200; --warn-soft: #FFE0B8; --danger: #B3261E; --danger-soft: #F8D7D3;
     }
 
-    /* VISTA PREVIA (?paleta=aqua): Blanco hueso 60 % · Azul marino 30 % · Aqua Splash (Pantone 14-4812, color 2027) 10 %. */
+    /* PALETA OFICIAL V2 (aqua): Blanco hueso 60 % · Azul marino 30 % · Aqua Splash (Pantone 14-4812, color 2027) 10 %. */
     :root:root[data-paleta="aqua"] {
       --fondo: #F5F1E8; --tarjeta: #F5F1E8; --texto: #0F1C2B;
       --acento: #1B2F45; --acento-relleno: #85C8D4; --acento-tinta: #0F1C2B;
@@ -2426,8 +2426,8 @@
     }
 
     function setPalette(pal, persist = false) {
-      /* V2 (dev): siempre Arena. No se toca storeConfig.palette ni se guarda en la nube, para no afectar la tienda real. */
-      document.documentElement.setAttribute("data-paleta", window.__paletaVista || "arena");
+      /* V2 (dev): siempre Aqua + blanco hueso (con ?paleta=arena o ?paleta=cobalto se ven las otras). No se toca storeConfig.palette ni se guarda en la nube, para no afectar la tienda real. */
+      document.documentElement.setAttribute("data-paleta", window.__paletaVista || "aqua");
       persist = false;
       document.querySelectorAll(".pal-admin-btn").forEach(b => b.classList.toggle("active", b.dataset.pal === pal));
       if (persist) saveConfigToCloud(true);
