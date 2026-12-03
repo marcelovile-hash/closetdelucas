@@ -513,6 +513,13 @@
       border-radius: var(--radius-sm); font-family: var(--font-body); font-size: 16px;
       background: var(--surface); color: var(--ink); box-shadow: var(--neu-in);
     }
+    /* Frase del buscador que va rotando (se ve completa en el celular) */
+    #searchInput::placeholder { color: transparent; }
+    .ph-rot { position: absolute; left: 44px; right: 48px; top: 50%; transform: translateY(-50%); color: var(--ink-muted); font-size: 15px; pointer-events: none;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity 380ms ease, transform 380ms var(--ease-out); }
+    .ph-rot.out { opacity: 0; transform: translateY(calc(-50% - 8px)); }
+    .ph-rot.in { opacity: 0; transform: translateY(calc(-50% + 8px)); transition: none; }
+    .search-wrap.has-text .ph-rot { display: none; }
     .search-clear-btn {
       position: absolute; right: 7px; top: 50%; transform: translateY(-50%);
       width: 28px; height: 28px; border-radius: 50%; border: 0;
@@ -1304,7 +1311,8 @@
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
           </svg>
-          <input class="search-input" type="text" id="searchInput" aria-label="Buscar prendas" placeholder="Busca marca, talla, color, 9/10 o precio..." oninput="syncSearchClearBtn('searchInput'); renderClient()" />
+          <input class="search-input" type="text" id="searchInput" aria-label="Buscar prendas" placeholder="Busca tu prenda…" oninput="syncSearchClearBtn('searchInput'); renderClient()" />
+          <span class="ph-rot" id="phRot" aria-hidden="true">Busca tu prenda…</span>
           <button type="button" class="search-clear-btn" id="clear_searchInput" hidden onclick="clearSearchInput('searchInput', renderClient)" aria-label="Borrar búsqueda">✕</button>
         </div>
           <button type="button" class="fbtn" id="filterBtn" aria-expanded="false" aria-controls="fPanel" onclick="fOpen()">
@@ -3162,6 +3170,25 @@
       const ob = document.getElementById("ownerBar"); if (!ob) return;
       const set = () => document.documentElement.style.setProperty("--ownerH", ob.hidden ? "0px" : ob.offsetHeight + "px");
       new ResizeObserver(set).observe(ob); new MutationObserver(set).observe(ob, { attributes: true, attributeFilter: ["hidden"] }); set();
+    })();
+    /* Frase rotativa del buscador */
+    (function () {
+      const ph = document.getElementById("phRot"), inp = document.getElementById("searchInput");
+      if (!ph || !inp) return;
+      const wrap = inp.closest(".search-wrap");
+      const frases = ["Busca una marca…", "Busca tu talla…", "Busca un color…", "Busca por precio…", "Busca tu prenda…"];
+      const sync = () => wrap.classList.toggle("has-text", !!inp.value);
+      inp.addEventListener("input", sync); sync();
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { ph.textContent = frases[4]; return; }
+      let i = 0;
+      setInterval(() => {
+        if (inp.value || document.hidden) return;
+        ph.classList.add("out");
+        setTimeout(() => {
+          i = (i + 1) % frases.length; ph.textContent = frases[i];
+          ph.classList.remove("out"); ph.classList.add("in"); void ph.offsetWidth; ph.classList.remove("in");
+        }, 380);
+      }, 3200);
     })();
     /* ===== Filtros por pasos (V2): reutiliza las filas de siempre y las muestra una por una ===== */
     let fStep = 0, fAdvTimer = null, fNoAdv = false;
