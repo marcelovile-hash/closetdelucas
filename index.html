@@ -4490,6 +4490,34 @@
       listEl.innerHTML = buscandoNota + routeBannerHtml + (agrupar ? "" : batchBoxesHtml) + (agrupar ? groupedBucketHtml(dated, orderStatusFilter) : dated.map(o => renderSingleOrderCardHtml(o)).join(""));
     }
 
+    /* Una fila por prenda (igual que en Entregados): foto, nombre y talla; al tocarla con «+» se abren sus botones */
+    function orderItemRowsHtml(o, bucket) {
+      const b = getOrderBucket(o);
+      const jsArgI = x => esc(String(x == null ? "" : x).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+      const rot = { pendiente: "Por confirmar", reservado: "📌 Reservado", por_entregar: "📦 Por entregar", entregado: "✓ Entregado", rechazado: "Liberado" };
+      const items = getOrderItemsWithPhotos(o);
+      const nItems = items.length;
+      const filas = nItems ? items : [{ id: 0, code: "", title: o.items_summary || "Pedido", size: "-", price: o.total_bs, img_url: "" }];
+      const tag = bucket === "todos" ? `<span class="order-status-tag st-${esc(b)}" style="margin-left:6px;">${rot[b] || b}</span>` : "";
+      return filas.map(it => `<details class="cust-item" ${highlightOrderId === Number(o.id) ? "open" : ""}>
+          <summary class="order-item-row">
+            ${it.img_url ? `<img src="${esc(it.img_url)}" alt="" decoding="async" title="Toca para ampliar la foto" onclick="event.preventDefault(); event.stopPropagation(); openOrderPhotoZoom('${jsArgI(it.img_url)}', '${jsArgI(`${it.code} · ${(it.title || "").toUpperCase()}`)}', '${jsArgI(`Talla ${it.size} · Bs ${it.price}`)}', ${Number(it.id) || 0})" />` : ""}
+            <div style="flex:1; min-width:0;">
+              <div class="cg-title">${it.code ? esc(it.code) + " · " : ""}${esc((it.title || "").toUpperCase())}${tag}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700;">Talla ${esc(it.size)} · ${bsMask(esc(it.price))} · compró ${fmtDiaBo(o.created_at)}</div>
+            </div>
+            <span class="cg-pm" aria-hidden="true"></span>
+          </summary>
+          <div class="cust-item-body">
+            ${b === "reservado" && o.reserva_hasta ? `<div class="reserva-vence">⏳ Reservado hasta el ${esc(fmtFechaBo(o.reserva_hasta))} · ${esc(reservaDiasTxt(o.reserva_hasta))}</div>` : ""}
+            ${orderDeliveryBoxHtml(o)}
+            ${nItems > 1 ? `<div style="font-size:12px; color:var(--ink-muted); font-weight:700;">Esta compra tiene ${nItems} prendas (${bsMask(esc(o.total_bs))}): los botones valen para todas.</div>` : ""}
+            ${b === "reservado" && Number(it.id) ? `<div><button type="button" class="btn btn-sm" onclick="quitarDeReserva(${o.id}, ${Number(it.id)})" title="Soltar solo esta prenda: vuelve a Disponible">↪ Quitar solo esta prenda</button></div>` : ""}
+            ${orderActionButtonsHtml(o)}
+          </div>
+        </details>`).join("");
+    }
+
     /* Todos los filtros (menos Entregados): tarjeta resumida por persona (celular + destino) con «+» / «−»; dentro, cada pedido con sus botones. */
     function groupedBucketHtml(list, bucket) {
       const map = new Map();
@@ -4529,10 +4557,62 @@
           </summary>
           <div class="cg-list">
             ${pe.length >= 2 ? `<button type="button" class="btn btn-sm btn-primary" style="margin-top:10px; width:100%;" onclick="openDeliverBatchModal([${idsCsv}])">📦 Entregar los ${pe.length} juntos</button>` : ""}
-            ${porCompra.map(renderSingleOrderCardHtml).join("")}
+            <div class="cust-envio">${[...porCompra].reverse().map(o => orderItemRowsHtml(o, bucket)).join("")}</div>
           </div>
         </details>`;
       }).join("");
+    }
+
+    /* Piezas reutilizables de un pedido (las usan la tarjeta individual y las filas por prenda) */
+    function orderDeliveryBoxHtml(o) {
+      const b = getOrderBucket(o);
+      if (b !== "entregado") return "";
+      const delDt = o.delivered_at ? new Date(o.delivered_at).toLocaleString("es-BO", { timeZone: BO_TZ, day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false }) : "";
+      const jsArg = s => esc(String(s == null ? "" : s).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
+      const safeGuideUrl = o.delivery_photo_url ? jsArg(o.delivery_photo_url) : "";
+      const safeGuideTitle = jsArg(`Guía / Entrega · ${o.customer_name}`);
+      const safeGuideSub = jsArg(`${o.delivery_method || "Entregado"}${o.delivery_note ? " · " + o.delivery_note : ""}${delDt ? " · " + delDt : ""}`);
+      return (() => {
+              const rawNote = String(o.delivery_note || "");
+              const urlMatch = rawNote.match(/https?:\/\/\S+/i);
+              const trackUrl = urlMatch ? urlMatch[0] : "";
+              const cleanNote = rawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/,"").replace(/^\s*·\s*/,"").trim();
+              return `
+              <div class="delivery-box">
+                <div style="flex:1; min-width:0;">
+                  <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
+                  ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
+                  ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
+                </div>
+                ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${safeGuideUrl}', '${safeGuideTitle}', '${safeGuideSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
+              </div>
+              `;
+            })() ;
+    }
+    function orderActionButtonsHtml(o) {
+      const b = getOrderBucket(o);
+      const waHrefCard = buildOrderWhatsAppUrl([o]);
+      const waBtnCardLabel = WA_LOGO + (b === "entregado" ? "Enviar comprobante" : "WhatsApp");
+      return `            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
+              ${b === "pendiente" ? `
+                <button type="button" class="btn btn-sm btn-confirm" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago</button>
+                <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
+                <button type="button" class="btn btn-sm btn-warn" style="flex:1.3;" onclick="openReservaModal(${o.id})">📌 Pasar a reserva</button>
+              ` : ""}
+              ${b === "reservado" ? `
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1.3;" onclick="openCobrarReservaModal(${o.id})">💰 Cobrar…</button>
+                <button type="button" class="btn btn-sm" onclick="openReservaModal(${o.id})">📅 Cambiar fecha</button>
+                <button type="button" class="btn btn-sm btn-danger" onclick="rejectPendingOrder(${o.id})">❌ Liberar todo</button>
+              ` : ""}
+              ${b === "por_entregar" ? `
+                <button type="button" class="btn btn-sm btn-primary" style="flex:1.5;" onclick="openDeliverModal(${o.id})">📦 Marcar entregado</button>
+                <button type="button" class="btn btn-sm" onclick="openEditDestModal(${o.id})" title="Cambiar o asignar destino">📍 Destino</button>
+              ` : ""}
+              ${b === "entregado" ? `
+                <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
+              ` : ""}
+              ${waHrefCard ? (b === "entregado" ? `<button type="button" class="btn btn-sm" onclick="enviarComprobanteEntregado(${o.id})">${waBtnCardLabel}</button>` : `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>`) : ""}
+            </div>`;
     }
 
     function renderSingleOrderCardHtml(o) {
@@ -4585,43 +4665,9 @@
               </div>
             ` : `<div style="font-size:13px; color:var(--ink-muted);">${esc(o.items_summary)}</div>`}
 
-            ${b === "entregado" ? (() => {
-              const rawNote = String(o.delivery_note || "");
-              const urlMatch = rawNote.match(/https?:\/\/\S+/i);
-              const trackUrl = urlMatch ? urlMatch[0] : "";
-              const cleanNote = rawNote.replace(/https?:\/\/\S+/gi, "").replace(/\s*·\s*$/,"").replace(/^\s*·\s*/,"").trim();
-              return `
-              <div class="delivery-box">
-                <div style="flex:1; min-width:0;">
-                  <div>✓ ${esc(o.delivery_method || "Entregado")}${delDt ? " · " + delDt : ""}</div>
-                  ${cleanNote ? `<div style="font-weight:600; margin-top:2px;">📝 ${esc(cleanNote)}</div>` : ""}
-                  ${trackUrl ? `<div style="margin-top:4px;"><a href="${esc(trackUrl)}" target="_blank" rel="noopener" style="color:inherit; text-decoration:underline; font-weight:800;">🔗 Ver enlace de seguimiento</a></div>` : ""}
-                </div>
-                ${o.delivery_photo_url ? `<img class="guide-thumb" src="${esc(o.delivery_photo_url)}" alt="Respaldo" decoding="async" onclick="openOrderPhotoZoom('${safeGuideUrl}', '${safeGuideTitle}', '${safeGuideSub}', 0)" title="Toca para ver la foto de respaldo" />` : ""}
-              </div>
-              `;
-            })() : ""}
+            ${orderDeliveryBoxHtml(o)}
 
-            <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:2px;">
-              ${b === "pendiente" ? `
-                <button type="button" class="btn btn-sm btn-confirm" style="flex:1.3;" onclick="confirmPendingOrder(${o.id})">✅ Confirmar pago</button>
-                <button type="button" class="btn btn-sm btn-danger" style="flex:1;" onclick="rejectPendingOrder(${o.id})">❌ Rechazar / Liberar</button>
-                <button type="button" class="btn btn-sm btn-warn" style="flex:1.3;" onclick="openReservaModal(${o.id})">📌 Pasar a reserva</button>
-              ` : ""}
-              ${b === "reservado" ? `
-                <button type="button" class="btn btn-sm btn-primary" style="flex:1.3;" onclick="openCobrarReservaModal(${o.id})">💰 Cobrar…</button>
-                <button type="button" class="btn btn-sm" onclick="openReservaModal(${o.id})">📅 Cambiar fecha</button>
-                <button type="button" class="btn btn-sm btn-danger" onclick="rejectPendingOrder(${o.id})">❌ Liberar todo</button>
-              ` : ""}
-              ${b === "por_entregar" ? `
-                <button type="button" class="btn btn-sm btn-primary" style="flex:1.5;" onclick="openDeliverModal(${o.id})">📦 Marcar entregado</button>
-                <button type="button" class="btn btn-sm" onclick="openEditDestModal(${o.id})" title="Cambiar o asignar destino">📍 Destino</button>
-              ` : ""}
-              ${b === "entregado" ? `
-                <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
-              ` : ""}
-              ${waHrefCard ? (b === "entregado" ? `<button type="button" class="btn btn-sm" onclick="enviarComprobanteEntregado(${o.id})">${waBtnCardLabel}</button>` : `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>`) : ""}
-            </div>
+            ${orderActionButtonsHtml(o)}
           </div>
         `;
     }
