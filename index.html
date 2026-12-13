@@ -4402,7 +4402,7 @@
           <div>
             <strong style="font-size:15.5px;">👤 ${esc(last.customer_name)}</strong>
             ${names.length > 1 ? `<div style="font-size:11.5px; color:var(--ink-muted); font-weight:700;">También: ${esc(names.filter(n => n !== last.customer_name).join(" · "))}</div>` : ""}
-            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
+            <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)} ${phoneEditBtnHtml(last)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
             <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} ${g.length === 1 ? "compra" : "compras"} · ${f1 === f2 ? f1 : f1 + " → " + f2} · ${envios.size} ${envios.size === 1 ? "envío" : "envíos"}</div>
           </div>
           <div style="text-align:right;">
@@ -4617,7 +4617,7 @@
             <div>
               <strong style="font-size:15.5px;">👤 ${esc(last.customer_name)}</strong>
               ${warn}
-              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">📱 ${esc(last.customer_phone)} ${phoneEditBtnHtml(last)}${last.customer_city ? " · 📍 " + esc(last.customer_city) : ""}</div>
               <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">🛍 ${g.length} ${g.length === 1 ? "compra" : "compras"} · ${f1 === f2 ? f1 : f1 + " → " + f2}</div>
               ${hasta ? `<div class="reserva-vence">⏳ Reservado hasta el ${esc(fmtFechaBo(hasta))} · ${esc(reservaDiasTxt(hasta))}</div>` : ""}
             </div>
@@ -4708,7 +4708,7 @@
               <div>
                 <strong style="font-size:15.5px;">👤 ${esc(o.customer_name)}</strong>
                 <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-top:2px;">
-                  📱 ${esc(o.customer_phone)}${o.customer_city ? " · 📍 " + esc(o.customer_city) : ""} · 🕒 ${dt}
+                  📱 ${esc(o.customer_phone)} ${phoneEditBtnHtml(o)}${o.customer_city ? " · 📍 " + esc(o.customer_city) : ""} · 🕒 ${dt}
                 </div>
                 <div style="font-size:11.5px; color:var(--ink-muted); margin-top:2px;">Ref. términos: <strong>${esc(o.ref_code)}</strong></div>
               </div>
@@ -5129,6 +5129,11 @@
       }
       document.getElementById("editPhoneModal").classList.add("open");
       setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    }
+    // Botón visible al lado del número en la tarjeta de cada cliente (dentro de <summary>: no debe abrir/cerrar la tarjeta)
+    function phoneEditBtnHtml(o) {
+      if (!o || getOrderBucket(o) === "rechazado") return "";
+      return `<button type="button" class="btn btn-sm" style="padding:2px 8px; font-size:12px; vertical-align:baseline;" title="Corregir el celular" onclick="event.preventDefault(); event.stopPropagation(); openEditPhoneModal(${Number(o.id)})">✏️ Editar</button>`;
     }
     function closeEditPhoneModal() {
       document.getElementById("editPhoneModal").classList.remove("open");
