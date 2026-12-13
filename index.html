@@ -948,6 +948,17 @@
     .admin-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 
     /* Económico */
+    .eco-bale-pick[hidden] { display: none; }
+    .eco-bale-pick { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+    .eco-bale-pick label { font-size: 12.5px; font-weight: 800; color: var(--ink-muted); margin: 0; }
+    .eco-bale-pick select { flex: 1; min-width: 180px; width: auto; padding: 8px 12px; }
+    .eco-bale-dates { font-size: 12.5px; font-weight: 700; color: var(--ink-muted); margin: 2px 0 8px; }
+    .eco-bale-dates:empty { display: none; }
+    .eco-bale-sales { margin-top: 12px; }
+    .eco-bale-sales > summary { cursor: pointer; font-weight: 800; font-family: var(--font-head); font-size: 15px; }
+    .eco-bale-sales[open] > summary { margin-bottom: 10px; }
+    .eco-table tr.bale-row { cursor: pointer; }
+    .eco-table tr.bale-row.on td:first-child { box-shadow: inset 4px 0 0 var(--accent-fill); }
     .eco-progress-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; box-shadow: var(--neu-out); margin-bottom: 16px; }
     .eco-progress-track { height: 14px; border-radius: 999px; background: var(--surface); box-shadow: var(--neu-in); overflow: hidden; margin: 10px 0 8px; }
     .eco-progress-fill { height: 100%; border-radius: 999px; background: var(--ok); transition: width 260ms var(--ease-out); }
@@ -1475,23 +1486,32 @@
         </div>
 
         <div id="ecoActiveBaleSection">
+          <div class="eco-bale-pick" id="ecoBalePickWrap">
+            <label for="ecoBalePick">Ficha del fardo</label>
+            <select id="ecoBalePick" onchange="pickEcoBale(this.value)"></select>
+          </div>
           <div class="eco-progress-box">
             <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
               <strong id="ecoBaleHeadline" style="font-family:var(--font-head); font-size:16px;">Fardo actual</strong>
               <span id="ecoRecoveryPct" class="size-pill tabular">0 %</span>
             </div>
+            <div id="ecoBaleDates" class="eco-bale-dates"></div>
             <div class="eco-progress-track"><div class="eco-progress-fill" id="ecoProgressFill" style="width:0%;"></div></div>
             <div id="ecoRecoveryText" style="font-size:13.5px; font-weight:700;"></div>
           </div>
 
           <div class="eco-kpi-grid tabular" id="ecoKpiGrid"></div>
           <div id="ecoAlertsBox"></div>
+          <details class="panel-box eco-bale-sales" id="ecoBaleSalesBox" hidden>
+            <summary id="ecoBaleSalesSum">Ventas de este fardo</summary>
+            <div class="eco-table-wrap" id="ecoBaleSalesList"></div>
+          </details>
         </div>
 
         <div class="admin-grid">
           <div>
             <div class="panel-box" id="ecoBaleDataBox">
-              <h2>Datos del Fardo actual</h2>
+              <h2 id="ecoBaleDataTitle">Datos del Fardo actual</h2>
               <div class="field"><label for="baleName">Código / Nombre del fardo</label><input type="text" id="baleName" /></div>
               <div class="field"><label for="baleSupplier">Proveedor / Calidad</label><input type="text" id="baleSupplier" /></div>
               <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
@@ -1523,7 +1543,8 @@
             </div>
 
             <div class="panel-box" id="ecoBaleHistoryBox" hidden>
-              <h2 style="margin-bottom:12px;">Comparador de Fardos</h2>
+              <h2 style="margin-bottom:4px;">Comparador de Fardos</h2>
+              <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;">Toca un fardo para ver su ficha completa.</div>
               <div class="eco-table-wrap" id="ecoBaleHistory"></div>
             </div>
 
@@ -2123,9 +2144,10 @@
       <div id="srcFardoBox" class="field">
         <label for="newBaleSelect">Fardo al que pertenece</label>
         <div style="display:flex; gap:8px; align-items:center;">
-          <select id="newBaleSelect" style="flex:1;"></select>
+          <select id="newBaleSelect" style="flex:1;" onchange="syncNewBaleHint()"></select>
           <button type="button" class="btn btn-sm" onclick="openNewBaleModal()">+ Nuevo</button>
         </div>
+        <div id="newBaleHint" class="eco-alert warn" style="margin-top:8px; font-size:12.5px;" hidden></div>
       </div>
       <div id="srcOcasionBox" hidden>
         <div style="display:grid; grid-template-columns:1fr 1.3fr; gap:8px;">
@@ -5930,7 +5952,7 @@
       document.getElementById("edScore").value = String(p.score || 9);
       const isOc = p.source_type === "ocasion";
       setEditOriginType(isOc ? "ocasion" : "fardo");
-      if (p.bale_id) document.getElementById("edBaleSelect").value = String(p.bale_id);
+      document.getElementById("edBaleSelect").value = p.bale_id ? String(p.bale_id) : defaultBaleValue();
       document.getElementById("edUnitCost").value = Number(p.unit_cost_bs || 0) || "";
       document.getElementById("edSourceNote").value = p.source_note || "";
       renderEditOffer();
@@ -6102,17 +6124,46 @@
     }
 
     function refreshBaleSelectors() {
-      const opts = bales.length
-        ? bales.map(b => `<option value="${b.id}" ${b.is_active ? "selected" : ""}>${b.name}${b.is_active ? " (actual)" : ""}</option>`).join("")
-        : `<option value="">Sin fardos creados todavía — toca «+ Nuevo»</option>`;
-      const selNew = document.getElementById("newBaleSelect");
-      const selOrig = document.getElementById("origBaleSelect");
-      const selEd = document.getElementById("edBaleSelect");
-      // Para SUBIR una polera nueva solo sirve el fardo abierto (un fardo cerrado no recibe prendas)
-      const openOpts = bales.filter(b => b.is_active).map(b => `<option value="${b.id}" selected>${b.name} (actual)</option>`).join("");
-      if (selNew) selNew.innerHTML = openOpts || `<option value="">No hay fardo abierto — toca «+ Nuevo»</option>`;
-      if (selOrig) selOrig.innerHTML = opts;
-      if (selEd) selEd.innerHTML = opts;
+      // El fardo actual primero; después los anteriores, para poder subir el remanente que quedó sin cargar.
+      const ordered = [...bales.filter(b => b.is_active), ...bales.filter(b => !b.is_active)];
+      const active = ordered.find(b => b.is_active) || null;
+      const label = b => b.is_active ? `${esc(b.name)} (actual)` : `${esc(b.name)} (anterior)`;
+      const opts = ordered.map(b => `<option value="${b.id}">${label(b)}</option>`).join("");
+      const has = v => v !== "" && ordered.some(b => String(b.id) === String(v));
+      // Se conserva lo que ya estaba elegido: al volver de la cámara o la galería los datos se recargan y no debe saltar a otro fardo.
+      const fillSel = (sel, emptyOpt, fallback) => {
+        if (!sel) return;
+        const prev = sel.value;
+        sel.innerHTML = (emptyOpt ? `<option value="">${emptyOpt}</option>` : "") + opts;
+        sel.value = has(prev) ? prev : fallback;
+      };
+      const noBales = bales.length ? "" : "Sin fardos creados todavía — toca «+ Nuevo»";
+      fillSel(document.getElementById("newBaleSelect"), noBales || (active ? "" : "Elige el fardo (no hay uno abierto)"), active ? String(active.id) : "");
+      fillSel(document.getElementById("origBaleSelect"), noBales, active ? String(active.id) : (ordered[0] ? String(ordered[0].id) : ""));
+      fillSel(document.getElementById("edBaleSelect"), noBales, active ? String(active.id) : (ordered[0] ? String(ordered[0].id) : ""));
+      syncNewBaleHint();
+    }
+    /* Aviso al subir una polera a un fardo que ya no es el actual. */
+    function syncNewBaleHint() {
+      const sel = document.getElementById("newBaleSelect");
+      const hint = document.getElementById("newBaleHint");
+      if (!sel || !hint) return;
+      const b = sel.value ? getBaleById(sel.value) : null;
+      if (b && !b.is_active) {
+        hint.textContent = `Esta polera queda en ${b.name} (fardo anterior): su venta suma a la ficha de ese fardo, no a la del actual.`;
+        hint.hidden = false;
+      } else hint.hidden = true;
+    }
+    function defaultBaleValue() {
+      const b = bales.find(x => x.is_active) || bales[0];
+      return b ? String(b.id) : "";
+    }
+    function resetNewBaleSelect() {
+      const sel = document.getElementById("newBaleSelect");
+      if (!sel) return;
+      const active = bales.find(b => b.is_active);
+      sel.value = active ? String(active.id) : "";
+      syncNewBaleHint();
     }
 
     function getNextBaleSeq() {
@@ -6157,9 +6208,9 @@
       const cost = Math.max(0, Number(document.getElementById("nbCost").value) || 0);
       const qty = Math.max(1, Number(document.getElementById("nbQty").value) || 150);
       const supplier = titleCaseWords(document.getElementById("nbSupplier").value, true);
-      const active = getActiveBale();
+      const active = bales.find(b => b.is_active) || null;
       if (active) {
-        const cl = await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
+        const cl = await sb.from("bales").update({ is_active: false, closed_at: boToday() }).eq("id", active.id);
         if (cl.error) { showToast("Error cerrando el fardo actual: " + cl.error.message); return; }
       }
       const { error } = await sb.from("bales").insert({ name, supplier, cost_bs: cost, total_pieces: qty, is_active: true });
@@ -6170,7 +6221,9 @@
         return;
       }
       closeNewBaleModal();
+      ecoViewBaleId = null;
       await loadOwnerData();
+      resetNewBaleSelect();
       setUploadSource("fardo");
       showToast(`${name} creado y activado`);
     }
@@ -6191,7 +6244,7 @@
       document.getElementById("originProdInfo").textContent = `${p.code} · ${p.title} (Talla ${p.size} · Bs ${p.price})`;
       const isOc = p.source_type === "ocasion";
       setOriginModalType(isOc ? "ocasion" : "fardo");
-      if (p.bale_id) document.getElementById("origBaleSelect").value = String(p.bale_id);
+      document.getElementById("origBaleSelect").value = p.bale_id ? String(p.bale_id) : defaultBaleValue();
       document.getElementById("origUnitCost").value = Number(p.unit_cost_bs || 0) || "";
       document.getElementById("origNote").value = p.source_note || "";
       document.getElementById("originModal").classList.add("open");
@@ -6233,6 +6286,7 @@
       if (uploadSourceType === "fardo") {
         const val = document.getElementById("newBaleSelect").value;
         if (!val) {
+          if (bales.length) { showToast("Elige a qué fardo pertenece esta polera"); document.getElementById("newBaleSelect").focus(); return; }
           showToast("Primero crea tu Fardo 01 tocando «+ Nuevo»");
           openNewBaleModal();
           return;
@@ -6316,6 +6370,7 @@
       let savedSec = "Casual";
       try { const s = localStorage.getItem("cdl_upload_section"); if (s === "Deportiva") savedSec = "Deportiva"; } catch (_) {}
       setUploadSection(savedSec, false);
+      resetNewBaleSelect();
       document.getElementById("uploadProductModal").classList.add("open");
     }
     function closeUploadModal() {
@@ -6750,7 +6805,7 @@
     }
 
     function fillBaleInputs() {
-      const b = getActiveBale();
+      const b = getEcoViewBale();
       if (!b) return;
       document.getElementById("baleName").value = b.name || "";
       document.getElementById("baleSupplier").value = b.supplier || "";
@@ -6762,7 +6817,7 @@
     }
 
     async function saveActiveBale() {
-      const b = getActiveBale();
+      const b = getEcoViewBale();
       if (!b) return;
       const payload = {
         name: document.getElementById("baleName").value.trim() || "Fardo",
@@ -6783,7 +6838,7 @@
       if (!name) return;
       const cost = Number(prompt("¿Cuánto costó este fardo en Bs?", "1800")) || 0;
       const active = getActiveBale();
-      if (active) await sb.from("bales").update({ is_active: false, closed_at: new Date().toISOString().slice(0, 10) }).eq("id", active.id);
+      if (active) await sb.from("bales").update({ is_active: false, closed_at: boToday() }).eq("id", active.id);
       await sb.from("bales").insert({ name, supplier: "", cost_bs: cost, total_pieces: 150, is_active: true });
       await loadOwnerData();
       showToast(`${name} abierto como fardo actual`);
@@ -6929,25 +6984,49 @@
       return { extra, totalInv, mermaCount, useful, minCost, qrBs, cashBs, soldBs, soldCount, remaining, profit, profitPct, recPct, mermaPct, baleSales };
     }
 
+    /* Ficha económica: por defecto el fardo actual; se puede abrir la de cualquier fardo anterior. */
+    let ecoViewBaleId = null;
+    function getEcoViewBale() {
+      return (ecoViewBaleId && getBaleById(ecoViewBaleId)) || getActiveBale();
+    }
+    function pickEcoBale(id, scroll = false) {
+      const b = getBaleById(id);
+      ecoViewBaleId = b && !b.is_active ? b.id : null;
+      renderEconomy();
+      fillBaleInputs();
+      if (scroll) document.getElementById("ecoBalePickWrap")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+    /* Fechas cortas dd/mm/aa en hora de Bolivia (una fecha sola «2026-12-05» se muestra tal cual, sin correrse un día). */
+    function fmtBoDate(v) {
+      if (!v) return "";
+      const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (m) return `${m[3]}/${m[2]}/${m[1].slice(2)}`;
+      const d = new Date(v);
+      if (isNaN(d)) return "";
+      const o = boParts(d);
+      return `${o.day}/${o.month}/${o.year.slice(2)}`;
+    }
+    function baleDays(b) {
+      const start = b.created_at ? new Date(b.created_at) : null;
+      const end = b.closed_at ? new Date(b.closed_at + (String(b.closed_at).length === 10 ? "T12:00:00-04:00" : "")) : new Date();
+      if (!start || isNaN(start) || isNaN(end)) return null;
+      return Math.max(1, Math.round((end - start) / 864e5));
+    }
+
     function renderEconomy() {
       populateEcoMonths();
       renderMonthlySummary();
-      const b = getActiveBale();
+      const b = getEcoViewBale();
       const emptyBox = document.getElementById("ecoEmptyBaleBox");
       const activeSec = document.getElementById("ecoActiveBaleSection");
       const dataBox = document.getElementById("ecoBaleDataBox");
       if (!b) {
         if (emptyBox) emptyBox.hidden = false;
         if (activeSec) activeSec.hidden = true;
-        if (dataBox) dataBox.hidden = true;     // sin fardo abierto no hay datos de fardo que editar (el botón Guardar no haría nada)
+        if (dataBox) dataBox.hidden = true;     // sin fardos no hay datos de fardo que editar (el botón Guardar no haría nada)
         const histBox = document.getElementById("ecoBaleHistoryBox");
-        if (histBox) histBox.hidden = bales.length === 0;      // sin ningún fardo creado no se muestra nada de fardos
-        document.getElementById("ecoBaleHistory").innerHTML = bales.length
-          ? `<table class="eco-table tabular"><tr><th>Fardo</th><th>Inv.</th><th>Vendido</th><th>Ganancia</th><th>%</th></tr>${bales.map(bl => {
-              const m = computeBaleMetrics(bl);
-              return `<tr><td><strong>${esc(bl.name)} (cerrado)</strong></td><td>${fmtBs(m.totalInv)}</td><td>${fmtBs(m.soldBs)}</td><td style="color:${m.profit >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(m.profit, true)}</td><td><strong>${hideAmounts ? "••" : `${m.profitPct.toFixed(1)} %`}</strong></td></tr>`;
-            }).join("")}</table>`
-          : `<div style="color:var(--ink-muted); font-size:13px;">Sin fardos registrados todavía.</div>`;
+        if (histBox) histBox.hidden = true;
+        document.getElementById("ecoBaleHistory").innerHTML = "";
         return;
       }
       if (emptyBox) emptyBox.hidden = true;
@@ -6957,40 +7036,78 @@
       if (histBoxOn) histBoxOn.hidden = false;
       const e = computeBaleMetrics(b);
       const rec = e.profit >= 0;
+      const closed = !b.is_active;
 
-      document.getElementById("ecoBaleHeadline").textContent = `${b.name}${b.supplier ? " · " + b.supplier : ""}`;
+      // Selector de ficha: el actual primero y después los anteriores (más nuevo arriba)
+      const ordered = [...bales.filter(x => x.is_active), ...bales.filter(x => !x.is_active)];
+      const pickWrap = document.getElementById("ecoBalePickWrap");
+      const pick = document.getElementById("ecoBalePick");
+      pickWrap.hidden = bales.length < 2;
+      pick.innerHTML = ordered.map(x => `<option value="${x.id}">${esc(x.name)}${x.is_active ? " (actual)" : ` (cerrado${x.closed_at ? " " + fmtBoDate(x.closed_at) : ""})`}</option>`).join("");
+      pick.value = String(b.id);
+
+      document.getElementById("ecoBaleHeadline").textContent = `${b.name}${b.supplier ? " · " + b.supplier : ""}${closed ? " · Cerrado" : ""}`;
       document.getElementById("ecoRecoveryPct").textContent = `${Math.round(e.recPct)} % recuperado`;
       document.getElementById("ecoRecoveryPct").style.color = rec ? "var(--ok)" : "var(--warn)";
+      const inStore = products.filter(p => Number(p.bale_id) === Number(b.id) && (p.status === "disponible" || p.status === "reservada")).length;
+      const days = baleDays(b);
+      const dateBits = [];
+      if (b.created_at) dateBits.push(`Abierto ${fmtBoDate(b.created_at)}`);
+      if (closed && b.closed_at) dateBits.push(`Cerrado ${fmtBoDate(b.closed_at)}`);
+      if (days) dateBits.push(`${days} ${days === 1 ? "día" : "días"}${closed ? "" : " abierto"}`);
+      dateBits.push(`${inStore} ${inStore === 1 ? "polera" : "poleras"} en tienda`);
+      document.getElementById("ecoBaleDates").textContent = dateBits.join(" · ");
       const fill = document.getElementById("ecoProgressFill");
       fill.style.width = `${e.recPct}%`;
       fill.classList.toggle("pending", !rec);
-      document.getElementById("ecoRecoveryText").innerHTML = rec
-        ? `<span style="color:var(--ok);">Inversión 100 % recuperada (${fmtBs(e.totalInv)}). Todo lo nuevo es ganancia libre.</span>`
-        : `<span style="color:var(--warn);">Falta recuperar ${fmtBs(Math.abs(e.profit))} para cubrir este fardo.</span>`;
+      const stillNote = closed && inStore ? ` Lo que vendas de sus ${inStore} ${inStore === 1 ? "polera" : "poleras"} en tienda se sigue sumando aquí.` : "";
+      document.getElementById("ecoRecoveryText").innerHTML = closed
+        ? (rec
+          ? `<span style="color:var(--ok);">Cerró con la inversión recuperada (${fmtBs(e.totalInv)}) y ${fmtBs(e.profit, true)} de ganancia.${stillNote}</span>`
+          : `<span style="color:var(--warn);">Cerró sin recuperar todo: faltaron ${fmtBs(Math.abs(e.profit))}.${stillNote}</span>`)
+        : (rec
+          ? `<span style="color:var(--ok);">Inversión 100 % recuperada (${fmtBs(e.totalInv)}). Todo lo nuevo es ganancia libre.</span>`
+          : `<span style="color:var(--warn);">Falta recuperar ${fmtBs(Math.abs(e.profit))} para cubrir este fardo.</span>`);
 
       document.getElementById("ecoKpiGrid").innerHTML = `
         <div class="eco-kpi"><div class="eco-kpi-label">1. Plata invertida</div><div class="eco-kpi-val">${fmtBs(e.totalInv)}</div><div class="eco-kpi-sub">Fardo ${fmtBs(b.cost_bs)} + gastos ${fmtBs(e.extra)}</div></div>
-        <div class="eco-kpi"><div class="eco-kpi-label">2. Total vendido</div><div class="eco-kpi-val">${fmtBs(e.soldBs)}</div><div class="eco-kpi-sub">${e.soldCount} de ${e.useful} buenas</div></div>
-        <div class="eco-kpi"><div class="eco-kpi-label">3. Ganancia limpia</div><div class="eco-kpi-val" style="color:${rec ? "var(--ok)" : "var(--danger)"};">${fmtBs(e.profit, true)}</div><div class="eco-kpi-sub">${rec ? "¡Ya pagaste el fardo!" : "Recuperando capital"}</div></div>
+        <div class="eco-kpi"><div class="eco-kpi-label">2. Total vendido</div><div class="eco-kpi-val">${fmtBs(e.soldBs)}</div><div class="eco-kpi-sub">${e.soldCount} de ${e.useful} buenas · QR ${fmtBs(e.qrBs)} · Efec. ${fmtBs(e.cashBs)}</div></div>
+        <div class="eco-kpi"><div class="eco-kpi-label">3. Ganancia limpia</div><div class="eco-kpi-val" style="color:${rec ? "var(--ok)" : "var(--danger)"};">${fmtBs(e.profit, true)}</div><div class="eco-kpi-sub">${rec ? "¡Ya pagaste el fardo!" : (closed ? "No llegó a recuperarse" : "Recuperando capital")}</div></div>
         <div class="eco-kpi"><div class="eco-kpi-label">4. % Ganancia real</div><div class="eco-kpi-val" style="color:${rec ? "var(--ok)" : "var(--danger)"};">${hideAmounts ? "•• %" : `${e.profitPct >= 0 ? "+" : ""}${e.profitPct.toFixed(1)} %`}</div><div class="eco-kpi-sub">Sobre inversión total</div></div>
         <div class="eco-kpi"><div class="eco-kpi-label">5. Promedio referencial</div><div class="eco-kpi-val">${fmtBs(e.minCost)}</div><div class="eco-kpi-sub">Ref. por pieza útil · Merma: ${e.mermaCount}</div></div>
         <div class="eco-kpi"><div class="eco-kpi-label">6. Queda colgado</div><div class="eco-kpi-val">${e.remaining} poleras</div><div class="eco-kpi-sub">Remate Bs 10: ~${fmtBs(e.remaining * 10)}</div></div>
       `;
 
       const alerts = [];
-      if (rec) alerts.push(`<div class="eco-alert ok">Punto de equilibrio logrado: ya recuperaste ${fmtBs(e.totalInv)}.</div>`);
+      if (rec) alerts.push(`<div class="eco-alert ok">Punto de equilibrio logrado: ${closed ? "recuperó" : "ya recuperaste"} ${fmtBs(e.totalInv)}.</div>`);
       if (e.soldCount / e.useful >= 0.72 && e.remaining > 0) alerts.push(`<div class="eco-alert warn">Sugerencia remate: ya vendiste más del 72 % del fardo. Las ${e.remaining} restantes a Bs 10 suman ~${fmtBs(e.remaining * 10)}.</div>`);
       if (e.mermaPct >= 10) alerts.push(`<div class="eco-alert danger">Merma alta (${e.mermaPct.toFixed(1)} %): revisar calidad con el proveedor.</div>`);
       document.getElementById("ecoAlertsBox").innerHTML = alerts.join("");
 
+      // Detalle: cada venta del fardo (las prendas ya limpiadas del catálogo se muestran por su tipo)
+      const salesBox = document.getElementById("ecoBaleSalesBox");
+      const bSales = e.baleSales.slice().sort((x, y) => new Date(y.sold_at || y.created_at || 0) - new Date(x.sold_at || x.created_at || 0));
+      salesBox.hidden = !bSales.length;
+      document.getElementById("ecoBaleSalesSum").textContent = `Ventas de este fardo (${bSales.length})`;
+      document.getElementById("ecoBaleSalesList").innerHTML = bSales.length ? `
+        <table class="eco-table tabular">
+          <tr><th>Fecha</th><th>Prenda</th><th>Pago</th><th>Cobrado</th></tr>
+          ${bSales.map(s => {
+            const p = products.find(x => Number(x.id) === Number(s.product_id));
+            const what = p ? `${esc(p.code)} · ${esc(p.title)}` : esc(s.category || "Prenda");
+            return `<tr><td>${fmtBoDate(s.sold_at || s.created_at)}</td><td>${what}</td><td>${esc(s.pay_method || "")}</td><td><strong>${fmtBs(s.sold_price)}</strong></td></tr>`;
+          }).join("")}
+        </table>` : "";
+
+      document.getElementById("ecoBaleDataTitle").textContent = closed ? `Datos de ${b.name} (cerrado)` : "Datos del Fardo actual";
       document.getElementById("baleQuickPreview").textContent = `Inversión: ${fmtBs(e.totalInv)} · Útiles: ${e.useful} · Promedio ref.: ${fmtBs(e.minCost)}`;
 
       document.getElementById("ecoBaleHistory").innerHTML = `
         <table class="eco-table tabular">
           <tr><th>Fardo</th><th>Inv.</th><th>Vendido</th><th>Ganancia</th><th>%</th></tr>
-          ${bales.map(bl => {
+          ${ordered.map(bl => {
             const m = computeBaleMetrics(bl);
-            return `<tr><td><strong>${bl.name}${bl.is_active ? " (actual)" : ""}</strong></td><td>${fmtBs(m.totalInv)}</td><td>${fmtBs(m.soldBs)}</td><td style="color:${m.profit >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(m.profit, true)}</td><td><strong>${hideAmounts ? "••" : `${m.profitPct.toFixed(1)} %`}</strong></td></tr>`;
+            return `<tr class="bale-row${Number(bl.id) === Number(b.id) ? " on" : ""}" onclick="pickEcoBale(${Number(bl.id)}, true)"><td><strong>${esc(bl.name)}${bl.is_active ? " (actual)" : ""}</strong><div style="font-size:11.5px; color:var(--accent-fill); font-weight:800;">Ver ficha ›</div></td><td>${fmtBs(m.totalInv)}</td><td>${fmtBs(m.soldBs)}</td><td style="color:${m.profit >= 0 ? "var(--ok)" : "var(--danger)"}; font-weight:800;">${fmtBs(m.profit, true)}</td><td><strong>${hideAmounts ? "••" : `${m.profitPct.toFixed(1)} %`}</strong></td></tr>`;
           }).join("")}
         </table>
       `;
