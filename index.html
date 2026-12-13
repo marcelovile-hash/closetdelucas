@@ -2315,6 +2315,30 @@
     </div>
   </div>
 
+  <!-- Modal Corregir celular de un pedido -->
+  <div class="modal-backdrop" id="editPhoneModal" role="dialog" aria-modal="true" style="z-index:456;" onclick="if(event.target===this) closeEditPhoneModal()">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-head">
+        <h3 style="margin:0;">📱 Corregir celular</h3>
+        <button type="button" class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeEditPhoneModal()">✕</button>
+      </div>
+      <div id="editPhoneSummary" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;"></div>
+      <div class="field">
+        <label for="editPhoneInput">Celular correcto</label>
+        <input type="tel" id="editPhoneInput" autocomplete="off" inputmode="tel" placeholder="Ej. 72691003" onkeydown="if(event.key==='Enter') saveOrderPhoneCloud()" />
+        <div id="editPhoneHint" class="dest-hint-err" hidden>Escribe un celular válido (8 dígitos en Bolivia, o +código si es de otro país).</div>
+      </div>
+      <label id="editPhoneAllWrap" style="display:none; gap:8px; align-items:flex-start; font-size:13px; font-weight:700; margin-bottom:12px; cursor:pointer;">
+        <input type="checkbox" id="editPhoneAll" checked style="margin-top:2px;" />
+        <span id="editPhoneAllTxt"></span>
+      </label>
+      <div style="display:flex; gap:8px;">
+        <button type="button" class="btn" style="flex:1;" onclick="closeEditPhoneModal()">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnSaveOrderPhone" style="flex:1.4;" onclick="saveOrderPhoneCloud()">Guardar celular</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Pasar a reserva -->
   <div class="modal-backdrop" id="reservaModal" role="dialog" aria-modal="true" style="z-index:456;" onclick="if(event.target===this) closeReservaModal()">
     <div class="modal" style="max-width:420px;">
@@ -3988,6 +4012,7 @@
     let highlightOrderId = null;
     let activeDeliverOrderIds = [];
     let activeEditDestOrderId = null;
+    let activeEditPhoneOrderId = null;
     let selectedDeliveryMethod = "Recoge en persona";
     let pendingGuideFile = null;
     let pendingGuidePreviewUrl = "";
@@ -4659,6 +4684,7 @@
               ${b === "entregado" ? `
                 <button type="button" class="btn btn-sm" onclick="undoDeliveryCloud(${o.id})">↩ Volver a Por entregar</button>
               ` : ""}
+              ${b !== "rechazado" ? `<button type="button" class="btn btn-sm" onclick="openEditPhoneModal(${o.id})" title="Corregir el celular de este pedido">📱 Celular</button>` : ""}
               ${waHrefCard ? (b === "entregado" ? `<button type="button" class="btn btn-sm" onclick="enviarComprobanteEntregado(${o.id})">${waBtnCardLabel}</button>` : `<a class="btn btn-sm" href="${esc(waHrefCard)}" target="_blank" rel="noopener" style="text-decoration:none;">${waBtnCardLabel}</a>`) : ""}
             </div>`;
     }
@@ -5073,6 +5099,65 @@
         showToast("Error guardando destino: " + (err.message || "revisa conexión"));
       } finally {
         btn.disabled = false; btn.textContent = "Guardar destino";
+      }
+    }
+
+    /* Corregir el celular de un pedido. Opcional: también los otros pedidos que tienen el MISMO número viejo
+       (así el cliente queda unido en una sola tarjeta y su historial no se parte). */
+    function phoneKey8(v) { const d = String(v || "").replace(/\D/g, ""); return d.length >= 7 ? d.slice(-8) : ""; }
+    function otrosPedidosMismoCelular(o) {
+      const k = phoneKey8(o.customer_phone);
+      if (!k) return [];
+      return orders.filter(x => Number(x.id) !== Number(o.id) && phoneKey8(x.customer_phone) === k);
+    }
+    function openEditPhoneModal(orderId) {
+      const o = orders.find(x => Number(x.id) === Number(orderId));
+      if (!o) return;
+      activeEditPhoneOrderId = o.id;
+      document.getElementById("editPhoneSummary").innerHTML = `👤 <strong>${esc(o.customer_name)}</strong> · Actual: <strong>${esc(o.customer_phone || "Sin celular")}</strong>`;
+      const inp = document.getElementById("editPhoneInput");
+      inp.value = o.customer_phone || "";
+      document.getElementById("editPhoneHint").hidden = true;
+      const otros = otrosPedidosMismoCelular(o);
+      const wrap = document.getElementById("editPhoneAllWrap");
+      if (otros.length) {
+        document.getElementById("editPhoneAll").checked = true;
+        document.getElementById("editPhoneAllTxt").textContent = `Corregir también ${otros.length === 1 ? "el otro pedido" : "los otros " + otros.length + " pedidos"} con el número ${o.customer_phone} (incluye entregados)`;
+        wrap.style.display = "flex";
+      } else {
+        wrap.style.display = "none";
+      }
+      document.getElementById("editPhoneModal").classList.add("open");
+      setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    }
+    function closeEditPhoneModal() {
+      document.getElementById("editPhoneModal").classList.remove("open");
+      activeEditPhoneOrderId = null;
+    }
+    async function saveOrderPhoneCloud() {
+      const o = orders.find(x => Number(x.id) === Number(activeEditPhoneOrderId));
+      if (!o) return;
+      const newPhone = normPhone(document.getElementById("editPhoneInput")?.value || "");
+      const nDig = newPhone.replace(/\D/g, "").length;
+      if (nDig < 7 || nDig > 15) { document.getElementById("editPhoneHint").hidden = false; return; }
+      const allWrap = document.getElementById("editPhoneAllWrap");
+      const incluirOtros = allWrap.style.display !== "none" && document.getElementById("editPhoneAll").checked;
+      const ids = [Number(o.id), ...(incluirOtros ? otrosPedidosMismoCelular(o).map(x => Number(x.id)) : [])];
+      if (newPhone === String(o.customer_phone || "") && ids.length === 1) { closeEditPhoneModal(); return; }
+      const btn = document.getElementById("btnSaveOrderPhone");
+      btn.disabled = true; btn.textContent = "Guardando...";
+      try {
+        const { data: upd, error } = await sb.from("orders").update({ customer_phone: newPhone }).in("id", ids).select("id");
+        if (error) throw error;
+        if (!upd || !upd.length) throw new Error("la base no aceptó el cambio (¿sesión de administrador vencida?)");
+        closeEditPhoneModal();
+        highlightOrderId = Number(o.id);
+        await loadOwnerData();
+        showToast(`Celular actualizado: ${newPhone}${ids.length > 1 ? ` (${ids.length} pedidos)` : ""}`);
+      } catch (err) {
+        showToast("Error guardando celular: " + (err.message || "revisa conexión"));
+      } finally {
+        btn.disabled = false; btn.textContent = "Guardar celular";
       }
     }
 
@@ -7641,7 +7726,7 @@
     }
 
     document.addEventListener("keydown", e => {
-      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeSettingsModal(); closePhotosModal(); closeEditProdModal(); }
+      if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeSettingsModal(); closePhotosModal(); closeEditProdModal(); closeEditPhoneModal(); }
     });
 
     // Bloquear zoom global de página en iOS Safari (solo permitir zoom dentro del visor de fotos)
