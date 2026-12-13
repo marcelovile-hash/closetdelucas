@@ -1672,6 +1672,10 @@
             </label>
           </div>
           <div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">
+            <div id="checkoutPhoneReview" hidden>
+              Te escribiremos al <strong id="checkoutPhoneNumber"></strong>.
+              <button type="button" class="consent-inline-link" aria-label="Corregir celular" onclick="editCheckoutPhone()">Corregir</button>
+            </div>
             <button type="button" class="btn btn-primary" id="btnUnlockAndReserve" disabled onclick="unlockQrAndReserveOrder()">
               Ver QR para pagar →
             </button>
@@ -3973,7 +3977,16 @@
       const el = document.getElementById(first.id);
       if (el) { try { el.scrollIntoView({ block: "center", behavior: "smooth" }); el.focus({ preventScroll: true }); } catch (_) {} }
     }
+    function editCheckoutPhone() {
+      const input = document.getElementById("chkCustPhone");
+      input.focus();
+      input.select();
+    }
+
     function updateCheckoutConsentState() {
+      const phone = normPhone(document.getElementById("chkCustPhone").value);
+      document.getElementById("checkoutPhoneNumber").textContent = phonePretty(phone);
+      document.getElementById("checkoutPhoneReview").hidden = Boolean(phoneProblem(phone));
       saveCustDraft();
       const checksOk = document.getElementById("chkAcceptTerms").checked;
       const btnUnl = document.getElementById("btnUnlockAndReserve");
@@ -5457,21 +5470,8 @@
       } catch (_) {}
     }
 
-    // Antes de enviar el pedido el cliente revisa su número (una vez por número): evita el dígito equivocado
-    let phoneCheckedOk = "";
-    async function confirmCheckoutPhone() {
-      const el = document.getElementById("chkCustPhone");
-      const ph = normPhone(el.value);
-      if (ph && ph === phoneCheckedOk) return true;
-      const ok = await bigConfirm(`Te escribiremos por este número:\n📱 ${phonePretty(ph).replace(/ /g, "\u00A0")}\n\n¿Está bien escrito?`, { yes: "Sí, está bien", no: "Corregir" });
-      if (ok) { phoneCheckedOk = ph; return true; }
-      setTimeout(() => { el.focus(); el.select(); }, 50);
-      return false;
-    }
-
     async function unlockQrAndReserveOrder() {
       { const prob = checkoutProblems(); if (prob.length) { showCheckoutProblems(prob); return; } clearCheckoutProblems(); }
-      if (!await confirmCheckoutPhone()) return;
       const nameEl = document.getElementById("chkCustName");
       const phoneEl = document.getElementById("chkCustPhone");
       const custName = normName(nameEl.value);
@@ -5599,7 +5599,7 @@
     }
 
     async function confirmWhatsAppAction(type) {
-      if (type !== "paid") { const prob = checkoutProblems(); if (prob.length) { showCheckoutProblems(prob); return; } if (!await confirmCheckoutPhone()) return; }
+      if (type !== "paid") { const prob = checkoutProblems(); if (prob.length) { showCheckoutProblems(prob); return; } }
       let custName, custPhone, custCity, refCode, selectedItems, orderNotSaved = false;
 
       if (type === "paid" && checkoutOrderCreated && activeCheckoutSnap) {
