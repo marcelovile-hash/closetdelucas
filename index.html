@@ -1138,7 +1138,6 @@
     #lineRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
     #lineRow .chip { min-height: 46px; border-radius: 16px; }
     .chip.active { background: var(--struct); color: var(--struct-ink); border-color: transparent; --chip-bg: var(--struct); }
-    .chip .cnt { font-size: 11px; font-weight: 800; opacity: 0.75; }
     .search-input { border-radius: 999px; min-height: 48px; }
     .neu-card { border: 0; border-radius: 24px; }
     .card-img { aspect-ratio: 4 / 5; }
@@ -3201,14 +3200,13 @@
       if (totalBtns === 2) catRow.classList.add("cols-2");
       else if (totalBtns === 4) catRow.classList.add("cols-4");
 
-      const catCount = c => secProds.filter(p => p.category === c).length;
       const chipsHtml = [
-        `<button class="chip cat-chip ${selectedCategory === "Todas" ? "active" : ""}" data-cat="Todas" onclick="setCategory('Todas', this)" aria-label="Todas">${CATEGORY_SVGS["Todas"]}<span>Todas <small class="cnt">${secProds.length}</small></span></button>`,
+        `<button class="chip cat-chip ${selectedCategory === "Todas" ? "active" : ""}" data-cat="Todas" onclick="setCategory('Todas', this)" aria-label="Todas">${CATEGORY_SVGS["Todas"]}<span>Todas</span></button>`,
         ...orderedCats.map(cat => {
           const svg = CATEGORY_SVGS[cat] || CATEGORY_SVGS["Cuello Redondo"];
           const shortLbl = SHORT_CAT_LABELS[cat] || cat;
           const safeCat = cat.replace(/'/g, "\\'");
-          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" onclick="setCategory('${safeCat}', this)" aria-label="${esc(cat)}" title="${esc(cat)}">${svg}<span>${shortLbl} <small class="cnt">${catCount(cat)}</small></span></button>`;
+          return `<button class="chip cat-chip ${selectedCategory === cat ? "active" : ""}" data-cat="${esc(cat)}" onclick="setCategory('${safeCat}', this)" aria-label="${esc(cat)}" title="${esc(cat)}">${svg}<span>${shortLbl}</span></button>`;
         })
       ].join("");
 
