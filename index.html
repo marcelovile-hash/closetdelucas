@@ -454,9 +454,8 @@
     @keyframes fShine { 0%, 72% { left: -60%; } 100% { left: 130%; } }
     .fbtn .fn { min-width: 20px; height: 20px; border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 11.5px; display: grid; place-items: center; padding: 0 5px; }
     .fbtn .fn[hidden] { display: none; }
-    /* Flota sobre el catálogo: al abrir o cerrar no empuja las prendas */
-    .fpanel { position: absolute; top: 62px; left: 4px; right: 4px; z-index: 2; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--ease-out); }
-    .fpanel.open { grid-template-rows: 1fr; }
+    .fpanel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms var(--ease-out), margin 450ms var(--ease-out); }
+    .fpanel.open { grid-template-rows: 1fr; margin-top: 10px; }
     .fpanel > div { overflow: hidden; }
     .fpanel .pbox { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: var(--neu-out-sm); }
     .fpanel .ptop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -493,17 +492,6 @@
     .fsum::-webkit-scrollbar { display: none; }
     .fchip, .fclear { flex-shrink: 0; white-space: nowrap; }
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    /* Tallas a la vista, sin abrir «Filtrar» */
-    .size-quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px 12px; }
-    .size-quick[hidden] { display: none; }
-    .size-quick::-webkit-scrollbar { display: none; }
-    .size-quick .chip { flex: 0 0 auto; min-height: 44px; min-width: 52px; justify-content: center; font-weight: 800; }
-    /* Catálogo por tandas */
-    .more-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0 8px; }
-    .more-box[hidden], .more-box .btn[hidden] { display: none; }
-    .more-box p { margin: 0; font-size: 13px; color: var(--ink-muted); }
-    .more-box .btn { min-height: 50px; width: 100%; max-width: 340px; justify-content: center; }
-    #productGrid > article:focus { outline: none; }
     .filter-label { font-size: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; min-width: 80px; }
     .chip {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
@@ -1227,7 +1215,7 @@
     .store-header { margin-bottom: 14px; }
     .store-header > div:last-child { display: none !important; }
     .logo-box { width: 78px; height: 78px; }
-    .brand { gap: 14px; }
+    .brand { gap: 14px; margin-left: -2px; }   /* el borde del logo cae justo sobre el borde del buscador */
     .brand h1 { font-size: 25px; }
     .brand-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 3px; }
     .brand-sub .lema, .brand-sub .discreet-avail { margin: 0; white-space: nowrap; }
@@ -1415,13 +1403,7 @@
         <div class="fsum" id="fSum"></div>
       </section>
 
-      <div class="size-quick" id="sizeQuick" role="group" aria-label="Filtrar por talla" hidden></div>
-
       <section class="grid" id="productGrid"></section>
-      <div class="more-box" id="moreBox" hidden>
-        <p class="tabular" id="moreCount" role="status"></p>
-        <button type="button" class="btn btn-primary" id="moreBtn" onclick="showMoreProducts()"></button>
-      </div>
 
       <footer class="legal-footer" aria-label="Información legal">
         <button type="button" class="legal-link" onclick="openLegalModal('terms')">Términos y Condiciones</button>
@@ -2802,6 +2784,8 @@
         switchTheme(storeConfig.theme || "light", false);
         document.getElementById("headerPhoneText").textContent = storeConfig.phone || "69312877";
         document.getElementById("headerWaBtnText").textContent = `Escribir al ${storeConfig.phone || "69312877"}`;
+        // Captura antigua subida desde el panel (descentrada): se usa logo-marca.jpg. Un logo que se suba después sí se respeta.
+        if ((storeConfig.logo_url || "").endsWith("/logo/1798243292395-521ecr.jpg")) storeConfig.logo_url = null;
         if (storeConfig.logo_url) {
           document.getElementById("headerLogo").innerHTML = `<img src="${esc(storeConfig.logo_url)}" alt="Logo Closet de Lucas" />`;
         }
@@ -3270,8 +3254,8 @@
       return true;
     }
     function renderSizeFilters(tokens) {
-      const row = document.getElementById("sizeRow"), quick = document.getElementById("sizeQuick");
-      if (!row || !quick) return;
+      const row = document.getElementById("sizeRow");
+      if (!row) return;
       const counts = {};
       products.forEach(p => {
         if (!clientMatch(p, tokens, { size: true })) return;
@@ -3285,22 +3269,15 @@
       if (sizes.length <= 1) {           // con 0 o 1 talla no hace falta filtrar
         row.hidden = true;
         row.innerHTML = "";
-        quick.hidden = true;
-        quick.innerHTML = "";
         selectedSize = "Todos";
         return;
       }
       row.hidden = false;
       row.style.gridTemplateColumns = `repeat(${Math.min(sizes.length, 4)}, 1fr)`;   // solo aplica en celular (grilla)
-      const chips = sizes.map(s => {
+      row.innerHTML = `<span class="filter-label">Talla:</span>` + sizes.map(s => {
         const act = selectedSize === s;
         return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)}${cntDot(counts[s])}</button>`;
       }).join("");
-      row.innerHTML = `<span class="filter-label">Talla:</span>` + chips;
-      const focused = quick.contains(document.activeElement) ? document.activeElement.dataset.size : null;
-      quick.hidden = false;
-      quick.innerHTML = chips;
-      if (focused) [...quick.children].find(c => c.dataset.size === focused)?.focus({ preventScroll: true });
     }
     function cntDot(n) { return `<span class="cnt-dot${Number(n) ? "" : " zero"}">${n}</span>`; }
     /* La barra de la dueña también es fija: el buscador se pega justo debajo */
@@ -3341,27 +3318,6 @@
       clearTimeout(fAdvTimer);
       if (open) { fStep = 0; fShow(true); }
     }
-    /* El panel se cierra solo cuando el cliente pasa a ver prendas: al deslizar el catálogo o tocar fuera.
-       Solo cuentan gestos reales; elegir un filtro también mueve la página y no debe cerrarlo. */
-    (function () {
-      const isOpen = () => document.getElementById("fPanel").classList.contains("open");
-      const outside = t => !(t instanceof Element && t.closest(".filters-card"));
-      let x0 = 0, y0 = 0, scroll0 = 0, moving = false;
-      const opt = { passive: true };
-      document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; scroll0 = window.scrollY; moving = false; }, opt);
-      document.addEventListener("touchmove", e => {
-        const t = e.touches[0], dy = Math.abs(t.clientY - y0);
-        if (dy < 12 || dy < Math.abs(t.clientX - x0)) return;
-        moving = true;
-        if (isOpen() && outside(e.target)) fOpen(false);
-      }, opt);
-      document.addEventListener("wheel", e => { if (e.deltaY && isOpen() && outside(e.target)) fOpen(false); }, opt);
-      // Gesto que empezó sobre el panel pero terminó moviendo el catálogo
-      window.addEventListener("scroll", () => { if (moving && isOpen() && Math.abs(window.scrollY - scroll0) > 24) fOpen(false); }, opt);
-      // isConnected: algunos botones se redibujan al tocarlos y ya no están en la página cuando llega el clic aquí
-      // data-haptic: en iPhone cada botón dispara además un clic en un interruptor invisible; no es un toque del cliente
-      document.addEventListener("click", e => { if (isOpen() && e.target.isConnected && !e.target.closest("[data-haptic]") && outside(e.target)) fOpen(false); });
-    })();
     function fShow(fresh) {
       const rows = fRows();
       if (fStep >= rows.length) fStep = rows.length - 1;
@@ -3454,34 +3410,6 @@
       row.style.gridTemplateColumns = `repeat(${chips.filter(c => !c.hidden).length}, 1fr)`;   // solo aplica en celular (grilla)
     }
 
-    /* Catálogo por tandas: 24 llena filas completas con 2, 3 o 4 columnas.
-       Solo vuelve a la primera tanda si cambia un filtro, la búsqueda o el orden; no al tocar favoritos o carrito. */
-    const PAGE_SIZE = 24;
-    let shownCount = PAGE_SIZE, listKey = null, clientList = [];
-    function updateMoreBox() {
-      const total = clientList.length, shown = Math.min(shownCount, total), left = total - shown;
-      document.getElementById("moreBox").hidden = total <= PAGE_SIZE;
-      document.getElementById("moreCount").textContent = left ? `Viste ${shown} de ${total}` : `Viste las ${total} prendas`;
-      const btn = document.getElementById("moreBtn");
-      btn.hidden = !left;
-      btn.textContent = `Ver ${Math.min(PAGE_SIZE, left)} más`;
-    }
-    function showMoreProducts() {
-      const from = shownCount, grid = document.getElementById("productGrid");
-      shownCount += PAGE_SIZE;
-      grid.insertAdjacentHTML("beforeend", clientList.slice(from, shownCount).map(cardHtml).join(""));
-      updateMoreBox();
-      const first = grid.children[from];   // el teclado y el lector de pantalla siguen desde la primera nueva
-      if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
-    }
-    /* Si se filtra estando muy abajo, se vuelve al inicio de los resultados */
-    function scrollToResults() {
-      const grid = document.getElementById("productGrid"), card = document.querySelector("#viewClient .filters-card");
-      if (!grid.offsetParent) return;
-      const limit = card ? card.getBoundingClientRect().bottom : 0, top = grid.getBoundingClientRect().top;
-      if (top < limit - 1) window.scrollTo({ top: Math.max(0, window.scrollY + top - limit - 12), behavior: "instant" });
-    }
-
     function renderClient() {
       if (clientTab === "fav") renderFavs();
       renderStatusFilters();
@@ -3506,16 +3434,6 @@
       if (sortMode === "precio") filtered.sort((a, b) => Number(a.price) - Number(b.price));
       else if (sortMode === "estado") filtered.sort((a, b) => b.score - a.score || Number(a.price) - Number(b.price));
       else filtered.sort((a, b) => b.id - a.id);
-      // Lo que se puede comprar va primero; luego lo reservado por otros y al final lo vendido
-      const rank = p => p.status === "vendida" ? 2 : (p.status === "reservada" && !heldIds.has(Number(p.id))) ? 1 : 0;
-      filtered.sort((a, b) => rank(a) - rank(b));
-
-      const key = JSON.stringify([selectedSection, selectedCategory, selectedSize, statusFilter, sortMode, tokens]);
-      const listChanged = listKey !== null && key !== listKey;
-      if (key !== listKey) shownCount = PAGE_SIZE;
-      listKey = key;
-      clientList = filtered;
-      updateMoreBox();
 
       const grid = document.getElementById("productGrid");
       if (!filtered.length) {
@@ -3524,12 +3442,10 @@
           <button type="button" class="btn btn-sm btn-primary" onclick="resetClientFilters()">Limpiar búsqueda y filtros</button>
         </div>`;
         updateBagBar();
-        if (listChanged) scrollToResults();
         return;
       }
 
-      grid.innerHTML = filtered.slice(0, shownCount).map(cardHtml).join("");
-      if (listChanged) scrollToResults();
+      grid.innerHTML = filtered.map(cardHtml).join("");
       updateBagBar();
     }
 
@@ -7914,7 +7830,6 @@
       if (isIOS && !canVibrate) {
         sw = document.createElement("label");
         sw.setAttribute("aria-hidden", "true");
-        sw.setAttribute("data-haptic", "");
         sw.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
         var inp = document.createElement("input");
         inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
