@@ -460,7 +460,7 @@
     .fdots i.on { background: var(--accent-fill); }
     #fSteps > .filter-row { display: none !important; }
     #fSteps > .filter-row.fstep-on:not([hidden]) { display: grid !important; gap: 8px; width: 100%; }
-    #fSteps > #statusRow.fstep-on, #fSteps > #lineRow.fstep-on { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+    #fSteps > #statusRow.fstep-on { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
     #fSteps > #sizeRow.fstep-on { grid-template-columns: repeat(4, minmax(0, 1fr)); }
     #fSteps .filter-label { display: none !important; }
     #fSteps .chip { min-height: 48px; border-radius: 14px; font-weight: 800; font-size: 14px; justify-content: center; }
@@ -1079,14 +1079,13 @@
       .filters-card { padding: 10px; border-radius: 16px; gap: 9px; margin-bottom: 14px; }
       .filter-label { display: none; }
       .filter-row { display: grid; gap: 7px; width: 100%; }
-      #lineRow { grid-template-columns: repeat(3, 1fr); gap: 6px; }
       #catRow { grid-template-columns: repeat(3, 1fr); gap: 6px; }
       #catRow.cols-2 { grid-template-columns: repeat(2, 1fr); }
       #catRow.cols-4 { grid-template-columns: repeat(4, 1fr); }
       #sizeRow { grid-template-columns: repeat(4, 1fr); gap: 6px; }
       #sizeExtraRow { grid-template-columns: repeat(5, 1fr); gap: 6px; }
       #statusRow { grid-template-columns: repeat(3, 1fr); }
-      #lineRow .chip, #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
+      #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
       #statusRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
       .cat-chip { flex-direction: column; gap: 2px; padding: 6px 4px; min-height: 52px; font-size: 11px; line-height: 1.1; }
       .cat-chip .collar-svg { width: 24px; height: 24px; }
@@ -1139,9 +1138,7 @@
     .header-cart-btn, .header-wa-btn { display: none !important; }
     .filters-card { background: transparent; border: 0; box-shadow: none; padding: 0; margin-bottom: 14px; gap: 10px; }
     .filter-row .filter-label { flex: 0 0 100%; min-width: 0; margin-bottom: -2px; grid-column: 1 / -1; }
-    #lineRow .filter-label, #statusRow .filter-label { display: none; }
-    #lineRow { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-    #lineRow .chip { min-height: 46px; border-radius: 16px; }
+    #statusRow .filter-label { display: none; }
     .chip.active { background: var(--struct); color: var(--struct-ink); border-color: transparent; --chip-bg: var(--struct); }
     .search-input { border-radius: 999px; min-height: 48px; }
     .neu-card { border: 0; border-radius: 24px; }
@@ -1379,17 +1376,11 @@
           </button>
         </div>
         <div class="fpanel" id="fPanel"><div><div class="pbox">
-          <div class="ptop"><div><div class="pstep" id="fPstep">PASO 1 DE 3</div><div class="ptitle" id="fPtitle">¿Qué estás buscando?</div></div><button type="button" class="btn btn-sm x-btn" aria-label="Cerrar filtros" onclick="fOpen(false)">✕</button></div>
+          <div class="ptop"><div><div class="pstep" id="fPstep">PASO 1 DE 3</div><div class="ptitle" id="fPtitle">¿Qué talla usas?</div></div><button type="button" class="btn btn-sm x-btn" aria-label="Cerrar filtros" onclick="fOpen(false)">✕</button></div>
           <div class="fdots" id="fDots"></div>
           <div class="fsteps" id="fSteps">
-        <div class="filter-row" id="lineRow" hidden>
-          <span class="filter-label">Línea:</span>
-          <button class="chip active" data-sec="Todo" onclick="setSection('Todo', this)">Todo</button>
-          <button class="chip" data-sec="Casual" onclick="setSection('Casual', this)">Casual</button>
-          <button class="chip" data-sec="Deportiva" onclick="setSection('Deportiva', this)">Deportiva</button>
-        </div>
-        <div class="filter-row" id="catRow" hidden></div>
         <div class="filter-row" id="sizeRow" hidden></div>
+        <div class="filter-row" id="catRow" hidden></div>
         <div class="filter-row" id="statusRow">
           <span class="filter-label">Mostrar:</span>
           <button class="chip active" onclick="setStatusFilter('disponibles', this)">Disponibles</button>
@@ -3104,8 +3095,6 @@
     function resetClientFilters() {
       const inp = document.getElementById("searchInput");
       if (inp) { inp.value = ""; syncSearchClearBtn("searchInput"); }
-      window.__secForzada = false;
-      selectedSection = "Todo";
       selectedCategory = "Todas";
       selectedSize = "Todos";
       statusFilter = "disponibles";
@@ -3129,14 +3118,14 @@
       "Cuello en V": "Cuello V",
       "Tipo Polo": "Tipo Polo",
       "Camisa": "Camisa",
-      "Otra Casual": "Otra",
-      "Polera Deportiva": "Poleras",
+      "Otra Casual": "Otra casual",
+      "Polera Deportiva": "Deportiva",
       "Sin mangas": "Sin mangas",
       "Short": "Shorts",
       "Buzo": "Buzos",
       "Canguro": "Canguro",
       "Conjunto": "Conjunto",
-      "Otra Deportiva": "Otra"
+      "Otra Deportiva": "Otra deportiva"
     };
     const CATEGORY_SVGS = {
       "Todas": `<svg class="collar-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>`,
@@ -3151,17 +3140,6 @@
       "Camisa": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M13 11L18 9H30L35 11L43 18L38.5 24L34.5 21V40H13.5V21L9.5 24L5 18L13 11Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><line x1="24" y1="12" x2="24" y2="40" stroke="currentColor" stroke-width="2"/></svg>`,
       "Conjunto": `<svg class="collar-svg" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M14 7H34L38 14L34 17V25H14V17L10 14L14 7Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M15 28H33L35 41H26L24 34L22 41H13L15 28Z" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>`
     };
-    let selectedSection = "Todo";
-
-    function setSection(sec, el) {
-      window.__secForzada = false;
-      selectedSection = sec;
-      selectedCategory = "Todas";
-      document.querySelectorAll("#lineRow .chip").forEach(c => c.classList.toggle("active", c.dataset.sec === sec));
-      renderClient();
-      fAdvance();
-    }
-
     function setCategory(cat, el) {
       selectedCategory = cat;
       document.querySelectorAll("#catRow .chip").forEach(c => c.classList.toggle("active", c.dataset.cat === cat));
@@ -3169,45 +3147,18 @@
       fAdvance();
     }
 
-    function renderClientFilters() {
-      const visibleBase = products.filter(p => {
-        if (p.status === "merma") return false;
-        if (statusFilter === "disponibles" && p.status === "vendida") return false;
-        if (statusFilter === "oferta" && (!p.old_price || p.status === "vendida")) return false;
-        return true;
-      });
-      const hasCasual = visibleBase.some(p => (p.section || "Casual") === "Casual");
-      const hasDeportiva = visibleBase.some(p => (p.section || "Casual") === "Deportiva");
-      const hasBoth = hasCasual && hasDeportiva;
-
-      const lineRow = document.getElementById("lineRow");
+    /* Paso 2, «Tipo»: aparece recién con la talla elegida y solo ofrece lo que hay en esa talla (casual y deportivo juntos). */
+    function renderCategoryFilters(tokens) {
       const catRow = document.getElementById("catRow");
-      if (!lineRow || !catRow) return;
-
-      if (hasBoth) {
-        // Si la línea se había forzado porque la vista tenía una sola, se vuelve a lo que el cliente tenía elegido.
-        if (window.__secForzada) { selectedSection = window.__secPrevia || "Todo"; window.__secForzada = false; }
-        lineRow.hidden = false;
-        lineRow.querySelectorAll(".chip").forEach(c => c.classList.toggle("active", c.dataset.sec === selectedSection));
-      } else {
-        lineRow.hidden = true;
-        if (!window.__secForzada) { window.__secPrevia = selectedSection; window.__secForzada = true; }
-        selectedSection = hasDeportiva ? "Deportiva" : "Casual";
-      }
-
-      // En "Todo" cuando existen ambas líneas, ocultamos la fila 2 para ahorrar pantalla (Opción 1)
-      if (hasBoth && selectedSection === "Todo") {
+      if (!catRow) return;
+      // Si no hay paso de talla (todo lo que hay es de una sola), el tipo se ofrece directo
+      if (selectedSize === "Todos" && !document.getElementById("sizeRow").hidden) {
         catRow.hidden = true;
         selectedCategory = "Todas";
         return;
       }
-
-      const activeSec = selectedSection === "Todo" ? "Casual" : selectedSection;
-      // «Tipo» solo ofrece lo que existe con la talla y la búsqueda ya elegidas
-      const tokensCat = getClientTokens();
-      const secProds = products.filter(p => (p.section || "Casual") === activeSec && clientMatch(p, tokensCat, { section: true, category: true }));
-      const presentCatsSet = new Set(secProds.map(p => p.category).filter(Boolean));
-      const orderedCats = (SECTION_CATEGORIES[activeSec] || []).filter(c => presentCatsSet.has(c));
+      const presentCatsSet = new Set(products.filter(p => clientMatch(p, tokens, { category: true })).map(p => p.category).filter(Boolean));
+      const orderedCats = Object.values(SECTION_CATEGORIES).flat().filter(c => presentCatsSet.has(c));
       // Agregar cualquier categoría histórica no listada que tenga stock
       presentCatsSet.forEach(c => { if (!orderedCats.includes(c)) orderedCats.push(c); });
 
@@ -3238,7 +3189,7 @@
         })
       ].join("");
 
-      catRow.innerHTML = `<span class="filter-label">Tipo de ${activeSec.toLowerCase()}</span>${chipsHtml}`;
+      catRow.innerHTML = `<span class="filter-label">Tipo:</span>${chipsHtml}`;
     }
     /* ===== Filtros que se ajustan a lo ya elegido: solo se ofrece lo que tiene prendas ===== */
     const SIZE_ORDER = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
@@ -3248,11 +3199,10 @@
       const q = foldTxt(inp ? inp.value.trim() : "");
       return q ? q.split(/\s+/).filter(Boolean) : [];
     }
-    /* ¿La prenda cumple los filtros activos? `skip` permite ignorar uno ({size:true}, {category:true}, {section:true}) para contar qué opciones quedan. */
+    /* ¿La prenda cumple los filtros activos? `skip` permite ignorar uno ({size:true}, {category:true}) para contar qué opciones quedan. */
     function clientMatch(p, tokens, skip = {}) {
       if (p.status === "merma") return false;
       const pSec = p.section || "Casual";
-      if (!skip.section && selectedSection !== "Todo" && pSec !== selectedSection) return false;
       if (!skip.category && selectedCategory !== "Todas" && p.category !== selectedCategory) return false;
       if (!skip.size && selectedSize !== "Todos" && p.size !== selectedSize) return false;
       if (statusFilter === "disponibles" && p.status === "vendida") return false;
@@ -3280,13 +3230,13 @@
       if (!row) return;
       const counts = {};
       products.forEach(p => {
-        if (!clientMatch(p, tokens, { size: true })) return;
+        if (!clientMatch(p, tokens, { size: true, category: true })) return;   // la talla manda: el tipo elegido no esconde tallas
         const s = String(p.size || "").trim();
         if (s) counts[s] = (counts[s] || 0) + 1;
       });
       const sizes = SIZE_ORDER.filter(s => counts[s]);
       Object.keys(counts).forEach(s => { if (!sizes.includes(s)) sizes.push(s); });   // tallas no previstas con stock
-      // Si la talla elegida ya no tiene prendas con los demás filtros, se suelta (así nunca se llega a una pantalla vacía).
+      // Si la talla elegida ya no tiene prendas con la búsqueda o el estado elegidos, se suelta (así nunca se llega a una pantalla vacía).
       if (selectedSize !== "Todos" && !counts[selectedSize]) selectedSize = "Todos";
       if (sizes.length <= 1) {           // con 0 o 1 talla no hace falta filtrar
         row.hidden = true;
@@ -3335,8 +3285,8 @@
     })();
     /* ===== Filtros por pasos (V2): reutiliza las filas de siempre y las muestra una por una ===== */
     let fStep = 0, fAdvTimer = null, fNoAdv = false;
-    const F_IDS = ["lineRow", "catRow", "sizeRow", "statusRow"];
-    const F_TITLES = { lineRow: "¿Qué estás buscando?", catRow: "¿Qué tipo de prenda?", sizeRow: "¿Qué talla usas?", statusRow: "¿Qué quieres ver?" };
+    const F_IDS = ["sizeRow", "catRow", "statusRow"];
+    const F_TITLES = { sizeRow: "¿Qué talla usas?", catRow: "¿Qué tipo de prenda?", statusRow: "¿Qué quieres ver?" };
     function fRows() { return F_IDS.map(id => document.getElementById(id)).filter(r => r && !r.hidden); }
     function fOpen(open) {
       const p = document.getElementById("fPanel"); if (!p) return;
@@ -3398,24 +3348,21 @@
     }
     function fRemove(k) {
       fNoAdv = true;
-      if (k === "line") setSection("Todo");
-      else if (k === "cat") setCategory("Todas");
-      else if (k === "size") { selectedSize = "Todos"; renderClient(); }
+      if (k === "cat") setCategory("Todas");
+      else if (k === "size") { selectedSize = "Todos"; fStep = 0; renderClient(); }
       else if (k === "stock") setStatusFilter("disponibles", document.querySelector("#statusRow .chip"));
       fNoAdv = false;
     }
     function fClearAll() {
       fNoAdv = true;
-      selectedSection = "Todo"; selectedCategory = "Todas"; selectedSize = "Todos";
+      selectedCategory = "Todas"; selectedSize = "Todos";
       setStatusFilter("disponibles", document.querySelector("#statusRow .chip"));
-      document.querySelectorAll("#lineRow .chip").forEach(c => c.classList.toggle("active", c.dataset.sec === "Todo"));
       fNoAdv = false;
     }
     function updateFilterUI(count) {
       const act = [];
-      if (selectedSection !== "Todo" && !window.__secForzada) act.push(["line", selectedSection]);
-      if (selectedCategory !== "Todas") act.push(["cat", (typeof SHORT_CAT_LABELS !== "undefined" && SHORT_CAT_LABELS[selectedCategory]) || selectedCategory]);
       if (selectedSize !== "Todos") act.push(["size", "Talla " + selectedSize]);
+      if (selectedCategory !== "Todas") act.push(["cat", (typeof SHORT_CAT_LABELS !== "undefined" && SHORT_CAT_LABELS[selectedCategory]) || selectedCategory]);
       if (statusFilter === "oferta") act.push(["stock", "En oferta"]);
       else if (statusFilter === "todas") act.push(["stock", "Incluye vendidas"]);
       const sum = document.getElementById("fSum");
@@ -3433,7 +3380,7 @@
     function setSize(size) {
       selectedSize = selectedSize === size ? "Todos" : size;
       renderClient();
-      fAdvance();
+      if (selectedSize !== "Todos") fAdvance();   // al quitar la talla se queda en este paso
     }
     function setStatusFilter(mode, el) {
       statusFilter = mode;
@@ -3468,9 +3415,9 @@
     function renderClient() {
       if (clientTab === "fav") renderFavs();
       renderStatusFilters();
-      renderClientFilters();
       const tokens = getClientTokens();
-      renderSizeFilters(tokens);
+      renderSizeFilters(tokens);        // la talla va primero: de ella dependen los tipos
+      renderCategoryFilters(tokens);
       const hasPromo = storeConfig.promo_active && (storeConfig.promo_text || "").trim().length > 0;
       const availCount = products.filter(p => p.status === "disponible").length;
 
