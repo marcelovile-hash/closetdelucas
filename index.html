@@ -1007,16 +1007,28 @@
 
     .zoom-modal { max-width: 540px; padding: 16px; }
     .zoom-viewport {
-      position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: 60vh; border-radius: 16px;
+      position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: max(200px, min(60vh, calc(90dvh - 290px))); border-radius: 16px;
       background: var(--surface-alt); box-shadow: var(--neu-in); overflow: hidden;
       touch-action: none; -webkit-user-select: none; user-select: none; cursor: zoom-in;
     }
     .zoom-viewport.is-zoomed { cursor: grab; }
     .zoom-viewport.is-zoomed:active { cursor: grabbing; }
     .zoom-viewport img { width: 100%; height: 100%; object-fit: contain; display: block; transform-origin: center center; transition: transform 180ms var(--ease-out); pointer-events: none; will-change: transform; }
-    .zoom-viewport.dragging img { transition: none; }
-    .zoom-hint { text-align: center; font-size: 12px; color: var(--ink-muted); margin: 8px 0 10px; transition: opacity 180ms var(--ease-out); }
-    .zoom-hint.hidden-hint { opacity: 0.35; }
+    .zoom-viewport.dragging img, .zoom-viewport.dragging .zoom-track { transition: none; }
+    .zoom-track { display: flex; height: 100%; transition: transform 280ms var(--ease-out); will-change: transform; }
+    .zoom-slide { flex: 0 0 100%; min-width: 0; height: 100%; overflow: hidden; }
+    .zoom-count, .zoom-hint { position: absolute; background: var(--badge-bg); color: var(--badge-ink); border-radius: 999px; font-weight: 700; pointer-events: none; }
+    .zoom-count { top: 10px; right: 10px; padding: 4px 11px; font-size: 12.5px; }
+    .zoom-thumbs { display: flex; gap: 12px; justify-content: center; margin-top: 14px; }
+    .zoom-thumbs[hidden], .zoom-count[hidden] { display: none; }
+    .zoom-thumbs button { width: 60px; height: 68px; padding: 0; border: 0; border-radius: 13px; overflow: hidden; background: var(--surface-alt); box-shadow: 0 0 0 1px var(--border); cursor: pointer; }
+    .zoom-thumbs img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0.6; transition: opacity 180ms var(--ease-out); }
+    .zoom-thumbs button[aria-current="true"] { box-shadow: 0 0 0 2px var(--surface), 0 0 0 5px var(--accent-fill); }
+    .zoom-thumbs button[aria-current="true"] img { opacity: 1; }
+    .zoom-thumbs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 6px; }
+    .zoom-hint { left: 50%; bottom: 12px; transform: translateX(-50%); width: max-content; max-width: calc(100% - 20px); padding: 7px 14px; text-align: center; font-size: 12.5px; transition: opacity 300ms var(--ease-out); }
+    .zoom-hint.hidden-hint { opacity: 0; }
+    @media (prefers-reduced-motion: reduce) { .zoom-track, .zoom-viewport img { transition: none; } }
 
     /* Toast (por encima de los botones flotantes para que nunca los tape) */
     .toast {
@@ -1791,15 +1803,14 @@
         </div>
         <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeZoomModal()">✕</button>
       </div>
-      <div id="zoomPhotoTabs" style="display:none; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:10px;">
-        <button class="chip active" id="btnZoomPhoto1" onclick="selectZoomPhoto(1)">Foto 1</button>
-        <button class="chip" id="btnZoomPhoto2" onclick="selectZoomPhoto(2)" hidden>Foto 2</button>
-        <button class="chip" id="btnZoomPhoto3" onclick="selectZoomPhoto(3)" hidden>Foto 3</button>
+      <div class="zoom-viewport" id="zoomViewport">
+        <div class="zoom-track" id="zoomTrack"></div>
+        <div class="zoom-count" id="zoomCount" hidden></div>
+        <div class="zoom-hint hidden-hint" id="zoomHint"></div>
       </div>
-      <div class="zoom-viewport" id="zoomViewport"><img id="zoomImg" src="" alt="Vista ampliada" /></div>
-      <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:8px;" hidden></div>
-      <div id="zoomHint" class="zoom-hint">Pellizca con 2 dedos o toca dos veces para acercar</div>
-      <div id="zoomActions" style="display:flex; gap:8px;">
+      <div class="zoom-thumbs" id="zoomThumbs" role="group" aria-label="Fotos de la prenda" hidden></div>
+      <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:10px;" hidden></div>
+      <div id="zoomActions" style="display:flex; gap:8px; margin-top:14px;">
         <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir link</button>
         <button class="btn btn-primary" id="zoomBuyBtn" style="flex:1.4;" onclick="buyFromZoom()">La quiero</button>
       </div>
@@ -4172,13 +4183,11 @@
       activeZoomProduct = null;
       document.getElementById("zoomModalTitle").textContent = title || "Prenda del pedido";
       document.getElementById("zoomModalSub").textContent = sub || "";
-      document.getElementById("zoomImg").src = imgUrl;
-      document.getElementById("zoomPhotoTabs").style.display = "none";
+      setZoomPhotos([{ slot: 1, url: imgUrl }]);
       document.getElementById("zoomNoteBox").hidden = true;
       const buyBtn = document.getElementById("zoomBuyBtn");
       buyBtn.disabled = true;
       buyBtn.textContent = "Registro histórico";
-      resetZoom();
       document.getElementById("zoomModal").classList.add("open");
     }
 
@@ -5781,10 +5790,59 @@
 
     /* ================= ZOOM (PINCH 2 DEDOS + DOBLE TOQUE + ARRASTRE) ================= */
     let activeZoomProduct = null, zoomScale = 1, zoomX = 0, zoomY = 0;
+    let zoomPhotos = [], zoomIdx = 0, zoomHintTimer = 0, zoomPeek = [];   // zoomPhotos: [{ slot: 1|2|3, url }]
+    const zoomQuieto = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    function showZoomHint(text, next) {
+      const hint = document.getElementById("zoomHint");
+      clearTimeout(zoomHintTimer);
+      hint.textContent = text;
+      hint.classList.remove("hidden-hint");
+      zoomHintTimer = setTimeout(() => { if (next) showZoomHint(next); else hint.classList.add("hidden-hint"); }, 2600);
+    }
+    function stopZoomPeek() { zoomPeek.forEach(a => a.cancel()); zoomPeek = []; }
+    function moveZoomSlides(px, opts) {
+      stopZoomPeek();
+      if (zoomQuieto()) return;
+      zoomPeek = Array.from(document.getElementById("zoomTrack").children).map(s =>
+        s.animate([{ transform: "none" }, { transform: `translateX(${px}px)` }, { transform: "none" }], opts));
+    }
+    function setZoomTrack(dx) { document.getElementById("zoomTrack").style.transform = `translateX(calc(${-100 * zoomIdx}% + ${dx || 0}px))`; }
+    function setZoomPhotos(photos) {
+      stopZoomPeek();
+      zoomPhotos = photos; zoomIdx = 0;
+      const n = photos.length, many = n > 1;
+      document.getElementById("zoomTrack").innerHTML = photos.map((f, i) => `<div class="zoom-slide"><img src="${esc(f.url)}" alt="Foto ${i + 1} de ${n}" /></div>`).join("");
+      const thumbs = document.getElementById("zoomThumbs");
+      thumbs.hidden = !many;
+      thumbs.innerHTML = many ? photos.map((f, i) => `<button type="button" aria-label="Ver foto ${i + 1} de ${n}" onclick="goZoomPhoto(${i})"><img src="${esc(f.url)}" alt="" /></button>`).join("") : "";
+      document.getElementById("zoomCount").hidden = !many;
+      const track = document.getElementById("zoomTrack");
+      track.style.transition = "none";      // otra prenda: empieza en su primera foto, sin deslizarse desde la anterior
+      goZoomPhoto(0);
+      void track.offsetWidth;
+      track.style.transition = "";
+      const acercar = "Toca dos veces para acercar";
+      if (many) {
+        showZoomHint("Desliza para ver más fotos", acercar);
+        moveZoomSlides(-46, { duration: 850, delay: 450, easing: "ease-in-out" });   // se asoma la foto siguiente
+      } else showZoomHint(acercar);
+    }
+    function goZoomPhoto(i) {
+      stopZoomPeek();
+      const fuera = i < 0 || i >= zoomPhotos.length;
+      if (!fuera) {
+        resetZoom();
+        zoomIdx = i;
+        document.getElementById("zoomCount").textContent = `${i + 1} de ${zoomPhotos.length}`;
+        Array.from(document.getElementById("zoomThumbs").children).forEach((b, k) => b.setAttribute("aria-current", k === i ? "true" : "false"));
+        Array.from(document.getElementById("zoomTrack").children).forEach((s, k) => s.setAttribute("aria-hidden", k === i ? "false" : "true"));
+      }
+      setZoomTrack(0);
+    }
     function applyZoomTransform() {
       const vp = document.getElementById("zoomViewport");
-      const img = document.getElementById("zoomImg");
-      const hint = document.getElementById("zoomHint");
+      const slide = document.getElementById("zoomTrack").children[zoomIdx];
+      if (!slide) return;
       if (zoomScale <= 1.02) { zoomScale = 1; zoomX = 0; zoomY = 0; }
       else {
         const maxPanX = (vp.clientWidth * (zoomScale - 1)) / 2;
@@ -5792,25 +5850,17 @@
         zoomX = Math.max(-maxPanX, Math.min(maxPanX, zoomX));
         zoomY = Math.max(-maxPanY, Math.min(maxPanY, zoomY));
       }
+      const antes = vp.classList.contains("is-zoomed");
       vp.classList.toggle("is-zoomed", zoomScale > 1);
-      img.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
-      if (hint) {
-        hint.textContent = zoomScale > 1 ? "Arrastra para mover · Toca dos veces para volver" : "Pellizca con 2 dedos o toca dos veces para acercar";
-        hint.classList.toggle("hidden-hint", zoomScale > 1);
-      }
+      if (zoomScale > 1 && !antes) showZoomHint("Arrastra para mover · Toca dos veces para volver");
+      else if (zoomScale === 1 && antes) document.getElementById("zoomHint").classList.add("hidden-hint");
+      slide.firstElementChild.style.transform = `translate(${zoomX}px, ${zoomY}px) scale(${zoomScale})`;
     }
     function stepZoom(d) { zoomScale = Math.max(1, Math.min(4, zoomScale + d)); applyZoomTransform(); }
     function resetZoom() { zoomScale = 1; zoomX = 0; zoomY = 0; applyZoomTransform(); }
     function selectZoomPhoto(num) {
-      if (!activeZoomProduct) return;
-      document.getElementById("btnZoomPhoto1").classList.toggle("active", num === 1);
-      document.getElementById("btnZoomPhoto2").classList.toggle("active", num === 2);
-      document.getElementById("btnZoomPhoto3").classList.toggle("active", num === 3);
-      let src = activeZoomProduct.img_url;
-      if (num === 2 && activeZoomProduct.img2_url) src = activeZoomProduct.img2_url;
-      if (num === 3 && activeZoomProduct.img3_url) src = activeZoomProduct.img3_url;
-      document.getElementById("zoomImg").src = src;
-      resetZoom();
+      const i = zoomPhotos.findIndex(f => f.slot === num);
+      if (i >= 0) goZoomPhoto(i);
     }
     function openZoomModal(id, desdeCarrito) {
       const p = products.find(x => x.id === id);
@@ -5819,17 +5869,7 @@
       const meas = (p.width_cm && p.length_cm) ? ` · ${p.width_cm}×${p.length_cm} cm` : "";
       document.getElementById("zoomModalTitle").textContent = `${p.code} · ${(p.title || "").toUpperCase()}`;
       document.getElementById("zoomModalSub").textContent = `${p.category} · Talla ${p.size}${meas} · Estado ${p.score}/10 · Bs ${p.price}`;
-      document.getElementById("zoomImg").src = p.img_url;
-      const tabs = document.getElementById("zoomPhotoTabs");
-      const b2 = document.getElementById("btnZoomPhoto2");
-      const b3 = document.getElementById("btnZoomPhoto3");
-      const hasExtra = !!(p.img2_url || p.img3_url);
-      tabs.style.display = hasExtra ? "flex" : "none";
-      b2.hidden = !p.img2_url;
-      b3.hidden = !p.img3_url;
-      document.getElementById("btnZoomPhoto1").classList.add("active");
-      b2.classList.remove("active");
-      b3.classList.remove("active");
+      setZoomPhotos([p.img_url, p.img2_url, p.img3_url].map((url, i) => ({ slot: i + 1, url })).filter(f => f.url));
       const noteBox = document.getElementById("zoomNoteBox");
       noteBox.hidden = !p.note;
       if (p.note) noteBox.textContent = `Detalle: ${p.note}`;
@@ -5838,7 +5878,6 @@
       buyBtn.disabled = p.status === "vendida";
       buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
       document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
-      resetZoom();
       document.getElementById("zoomModal").classList.add("open");
       if (!desdeCarrito) contarVisita("prenda", p.id);
     }
@@ -5861,7 +5900,7 @@
     (function initZoomGestures() {
       const vp = document.getElementById("zoomViewport");
       const pointers = new Map();
-      let dragStartX = 0, dragStartY = 0, downX = 0, downY = 0, moved = false, wasPinching = false;
+      let dragStartX = 0, dragStartY = 0, downX = 0, downY = 0, downT = 0, moved = false, wasPinching = false, swiping = false;
       let pinchStartDist = 0, pinchStartScale = 1, pinchStartMidX = 0, pinchStartMidY = 0, pinchStartX = 0, pinchStartY = 0;
       let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
 
@@ -5870,6 +5909,7 @@
         return [arr[0], arr[1]];
       }
       function startPinch() {
+        if (swiping) { swiping = false; setZoomTrack(0); }
         const [a, b] = getTwoPointers();
         pinchStartDist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
         pinchStartScale = zoomScale;
@@ -5883,9 +5923,10 @@
 
       vp.addEventListener("pointerdown", e => {
         vp.setPointerCapture(e.pointerId);
+        stopZoomPeek();
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1) {
-          wasPinching = false; moved = false;
+          wasPinching = false; moved = false; swiping = false; downT = e.timeStamp;
           downX = e.clientX; downY = e.clientY;
           dragStartX = e.clientX - zoomX;
           dragStartY = e.clientY - zoomY;
@@ -5919,6 +5960,15 @@
             zoomX = e.clientX - dragStartX;
             zoomY = e.clientY - dragStartY;
             applyZoomTransform();
+          } else if (zoomPhotos.length > 1) {
+            // Tamaño normal: la foto sigue al dedo; en la primera y la última ofrece resistencia
+            const dx = e.clientX - downX;
+            if (!swiping && Math.abs(dx) > 8 && Math.abs(dx) > Math.abs(e.clientY - downY)) swiping = true;
+            if (swiping) {
+              vp.classList.add("dragging");
+              const tope = (dx > 0 && zoomIdx === 0) || (dx < 0 && zoomIdx === zoomPhotos.length - 1);
+              setZoomTrack(tope ? dx * 0.25 : dx);
+            }
           }
         }
       });
@@ -5934,6 +5984,12 @@
         }
         if (pointers.size === 0) {
           vp.classList.remove("dragging");
+          if (swiping) {
+            swiping = false;
+            const dx = e.clientX - downX, rapido = e.timeStamp - downT < 280 && Math.abs(dx) > 28;
+            const cambia = e.type === "pointerup" && (rapido || Math.abs(dx) > vp.clientWidth * 0.2);
+            goZoomPhoto(zoomIdx + (cambia ? (dx < 0 ? 1 : -1) : 0));
+          }
           if (!wasPinching && !moved && e.type === "pointerup") {
             const now = Date.now();
             if (now - lastTapTime < 300 && Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY) < 35) {
@@ -7913,6 +7969,7 @@
     }
 
     document.addEventListener("keydown", e => {
+      if ((e.key === "ArrowRight" || e.key === "ArrowLeft") && document.getElementById("zoomModal").classList.contains("open")) goZoomPhoto(zoomIdx + (e.key === "ArrowRight" ? 1 : -1));
       if (e.key === "Escape") { closeModal(); closePhoneModal(); closeZoomModal(); closeSaleModal(); closeLoginModal(); closeLegalModal(); closeNewBaleModal(); closeOriginModal(); closeSettingsModal(); closePhotosModal(); closeEditProdModal(); closeEditPhoneModal(); }
     });
 
