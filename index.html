@@ -488,9 +488,14 @@
     .filters-card { position: sticky; top: var(--ownerH, 0px); z-index: 120; margin-left: -4px; margin-right: -4px; padding: 8px 4px 10px !important;
       background: color-mix(in srgb, var(--bg) 93%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
     .fpanel.open > div { max-height: calc(100dvh - var(--ownerH, 0px) - 150px); overflow-y: auto; }
-    .fsum { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .fsum::-webkit-scrollbar { display: none; }
+    /* Los filtros elegidos se deslizan si no caben; «Limpiar todo» queda siempre entero a la derecha */
+    .fsum { flex-wrap: nowrap; align-items: center; }
+    .fsum-list { display: flex; gap: 5px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+    .fsum-list::-webkit-scrollbar { display: none; }
     .fchip, .fclear { flex-shrink: 0; white-space: nowrap; }
+    .fchip { background: var(--surface); padding: 0 5px 0 9px; gap: 4px; font-size: 12px; }
+    .fchip i { width: 18px; height: 18px; font-size: 9px; }
+    .fclear { padding: 0 9px; border-radius: 999px; background: var(--surface); color: var(--ink); font-weight: 800; }
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .filter-label { font-size: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; min-width: 80px; }
     .chip {
@@ -3318,6 +3323,33 @@
       clearTimeout(fAdvTimer);
       if (open) { fStep = 0; fShow(true); }
     }
+    /* El panel se minimiza solo cuando el cliente pasa a ver prendas (desliza el catálogo o toca fuera) y queda la línea de filtros elegidos.
+       Solo cuentan gestos reales: elegir un filtro también puede mover la página y no debe cerrarlo. */
+    (function () {
+      const panel = document.getElementById("fPanel"), card = panel.closest(".filters-card");
+      const isOpen = () => panel.classList.contains("open");
+      const outside = t => !(t instanceof Element && t.closest(".filters-card"));
+      // El alto del panel se descuenta del margen: abrir o cerrar no mueve las prendas
+      const base = parseFloat(getComputedStyle(card).marginBottom) || 0;
+      new ResizeObserver(() => {
+        const h = panel.offsetHeight;
+        card.style.marginBottom = h ? (base - h - (parseFloat(getComputedStyle(panel).marginTop) || 0)) + "px" : "";
+      }).observe(panel);
+      let x0 = 0, y0 = 0, scroll0 = 0, moving = false;
+      const opt = { passive: true };
+      document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; scroll0 = window.scrollY; moving = false; }, opt);
+      document.addEventListener("touchmove", e => {
+        const t = e.touches[0], dy = Math.abs(t.clientY - y0);
+        if (dy < 12 || dy < Math.abs(t.clientX - x0)) return;
+        moving = true;
+        if (isOpen() && outside(e.target)) fOpen(false);
+      }, opt);
+      document.addEventListener("wheel", e => { if (e.deltaY && isOpen() && outside(e.target)) fOpen(false); }, opt);
+      // Gesto que empezó sobre el panel pero terminó moviendo el catálogo
+      window.addEventListener("scroll", () => { if (moving && isOpen() && Math.abs(window.scrollY - scroll0) > 24) fOpen(false); }, opt);
+      // data-haptic: en iPhone cada botón dispara además un clic en un interruptor invisible; no es un toque del cliente
+      document.addEventListener("click", e => { if (isOpen() && e.target.isConnected && !e.target.closest("[data-haptic]") && outside(e.target)) fOpen(false); });
+    })();
     function fShow(fresh) {
       const rows = fRows();
       if (fStep >= rows.length) fStep = rows.length - 1;
@@ -3364,7 +3396,7 @@
       if (statusFilter === "oferta") act.push(["stock", "En oferta"]);
       else if (statusFilter === "todas") act.push(["stock", "Incluye vendidas"]);
       const sum = document.getElementById("fSum");
-      if (sum) sum.innerHTML = act.map(a => `<button type="button" class="fchip" onclick="fRemove('${a[0]}')" aria-label="Quitar filtro ${esc(a[1])}">${esc(a[1])}<i>✕</i></button>`).join("") + (act.length > 1 ? `<button type="button" class="fclear" onclick="fClearAll()">Limpiar todo</button>` : "");
+      if (sum) sum.innerHTML = !act.length ? "" : `<div class="fsum-list">` + act.map(a => `<button type="button" class="fchip" onclick="fRemove('${a[0]}')" aria-label="Quitar filtro ${esc(a[1])}">${esc(a[1])}<i>✕</i></button>`).join("") + `</div>` + (act.length > 1 ? `<button type="button" class="fclear" onclick="fClearAll()">Limpiar todo</button>` : "");
       const n = document.getElementById("filterN");
       if (n) { n.textContent = String(act.length); n.hidden = !act.length; }
       const c = document.getElementById("fCtaN");
@@ -7830,6 +7862,7 @@
       if (isIOS && !canVibrate) {
         sw = document.createElement("label");
         sw.setAttribute("aria-hidden", "true");
+        sw.setAttribute("data-haptic", "");
         sw.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
         var inp = document.createElement("input");
         inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
