@@ -57,7 +57,7 @@ language sql security definer set search_path = '' as $$
   delete from public.visit_events e where e.visitante = p_visitante;
 $$;
 
--- Resumen para el Panel: solo con sesión iniciada.
+-- Resumen para el Panel: solo con la sesión de la dueña.
 create or replace function public.resumen_visitas(p_dias int default 7) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -66,7 +66,10 @@ declare
   v_desde date := v_hoy - (v_dias - 1);
   r jsonb;
 begin
-  if auth.uid() is null then raise exception 'no_autorizado'; end if;
+  -- La dueña es la primera cuenta creada en el proyecto; cualquier otra cuenta queda fuera.
+  if auth.uid() is distinct from (select u.id from auth.users u order by u.created_at limit 1) or auth.uid() is null then
+    raise exception 'no_autorizado';
+  end if;
   with e as (
     select * from public.visit_events where dia between v_desde and v_hoy
   ), primera as (   -- origen y equipo con que llegó cada persona por primera vez en el período
