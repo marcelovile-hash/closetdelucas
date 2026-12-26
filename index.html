@@ -384,6 +384,8 @@
       background: var(--surface); box-shadow: var(--neu-out); overflow: hidden; flex-shrink: 0;
     }
     .logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; transform: scale(1.36); }
+    /* La ampliación es solo para logo.jpg (trae margen). Un logo subido desde el panel se muestra entero, sin cortar los bordes. */
+    .logo-box img:not([src="logo.jpg"]) { transform: none; }
     .logo-edit-btn {
       position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%;
       border: 2px solid var(--surface); background: var(--accent); color: var(--accent-ink);
