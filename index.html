@@ -383,9 +383,7 @@
       width: 110px; height: 110px; border-radius: 50%; padding: 0;
       background: var(--surface); box-shadow: var(--neu-out); overflow: hidden; flex-shrink: 0;
     }
-    .logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; transform: scale(1.36); }
-    /* La ampliación es solo para logo.jpg (trae margen). Un logo subido desde el panel se muestra entero, sin cortar los bordes. */
-    .logo-box img:not([src="logo.jpg"]) { transform: none; }
+    .logo-box img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
     .logo-edit-btn {
       position: absolute; right: -2px; bottom: -2px; width: 32px; height: 32px; border-radius: 50%;
       border: 2px solid var(--surface); background: var(--accent); color: var(--accent-ink);
@@ -1213,7 +1211,23 @@
     .fav-send { width: 100%; font-size: 16px; min-height: 50px; border-radius: 16px; }
     .fav-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-muted); text-align: center; }
     #viewFav[hidden] { display: none !important; }
-    @media (max-width: 720px) { .store-header { padding-right: 52px; } }
+    /* Encabezado: logo solo con la polera y disponibles junto al lema */
+    .store-header { margin-bottom: 14px; }
+    .store-header > div:last-child { display: none !important; }
+    .logo-box { width: 78px; height: 78px; }
+    .brand { gap: 14px; }
+    .brand h1 { font-size: 25px; }
+    .brand-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; margin-top: 3px; }
+    .brand-sub .lema, .brand-sub .discreet-avail { margin: 0; white-space: nowrap; }
+    .store-header:has(~ #viewClient[hidden]) .discreet-avail { display: none; }   /* solo en la tienda, no en el panel ni en favoritos */
+    @media (max-width: 350px) { .logo-box { width: 62px; height: 62px; } .brand { gap: 12px; } .brand h1 { font-size: 22px; } }
+    /* Con el engranaje de la dueña a la vista: dejarle sitio */
+    @media (max-width: 720px) {
+      .store-header:has(> .owner-gear-btn:not([hidden])) { padding-right: 56px; }
+      .store-header:has(> .owner-gear-btn:not([hidden])) .logo-box { width: 62px; height: 62px; }
+      .store-header:has(> .owner-gear-btn:not([hidden])) .brand { gap: 12px; }
+      .store-header:has(> .owner-gear-btn:not([hidden])) .brand h1 { font-size: 22px; }
+    }
     /* ===== V2 · Pago del cliente y panel de Ivanna (letra grande) ===== */
     .co-brand { display:flex; align-items:center; gap:12px; margin:0 0 12px; }
     .co-brand img { width:48px; height:48px; border-radius:50%; object-fit:cover; box-shadow:var(--neu-out-sm); flex:none; }
@@ -1298,12 +1312,15 @@
       <div class="brand">
         <div class="logo-wrap">
           <div class="logo-box" id="headerLogo" onclick="onLogoSecretTap()">
-            <img src="logo.jpg" alt="Logo oficial Closet de Lucas" />
+            <img src="logo-marca.jpg" alt="Logo oficial Closet de Lucas" />
           </div>
         </div>
         <div>
           <h1>Closet de Lucas</h1>
-          <div class="lema">Casual para él</div>
+          <div class="brand-sub">
+            <div class="lema">Casual para él</div>
+            <div class="discreet-avail tabular" id="discreetAvail">Cargando…</div>
+          </div>
           <div class="header-links">
             <a class="header-link" href="https://www.tiktok.com/@closettdelucas" target="_blank" rel="noopener" aria-label="TikTok @closettdelucas">
               <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -1345,7 +1362,6 @@
         <div class="msg" id="promoText"></div>
         <div class="promo-stats tabular" id="clientStats"></div>
       </div>
-      <div class="discreet-avail tabular" id="discreetAvail">Cargando catálogo...</div>
 
       <section class="filters-card" aria-label="Filtros del catálogo">
         <div class="fbar">
@@ -2055,7 +2071,7 @@
         <label>Logo de la tienda</label>
         <div style="display:flex; align-items:center; gap:12px; padding:10px; border-radius:12px; box-shadow:var(--neu-in);">
           <div class="logo-box" style="width:64px; height:64px; flex-shrink:0;">
-            <img id="logoModalPreview" src="logo.jpg" alt="Vista previa del logo" />
+            <img id="logoModalPreview" src="logo-marca.jpg" alt="Vista previa del logo" />
           </div>
           <div style="flex:1; display:flex; flex-direction:column; gap:6px;">
             <label for="logoModalFile" class="btn btn-sm btn-primary" style="cursor:pointer;">Cambiar logo</label>
@@ -6507,7 +6523,7 @@
     function openSettingsModal() {
       if (!currentUser) return;
       fillConfigInputs();
-      document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
+      document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo-marca.jpg";
       refreshBackupStatus();
       refreshPushStatus();
       settingsSnap = settingsValues();
@@ -6529,13 +6545,13 @@
     }
     async function handleLogoFilePicked(e) {
       await uploadConfigImage(e, "logo");
-      document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo.jpg";
+      document.getElementById("logoModalPreview").src = storeConfig.logo_url || "logo-marca.jpg";
       e.target.value = "";
     }
     async function resetOfficialLogo() {
       storeConfig.logo_url = null;
-      document.getElementById("headerLogo").innerHTML = `<img src="logo.jpg" alt="Logo oficial Closet de Lucas" />`;
-      document.getElementById("logoModalPreview").src = "logo.jpg";
+      document.getElementById("headerLogo").innerHTML = `<img src="logo-marca.jpg" alt="Logo oficial Closet de Lucas" />`;
+      document.getElementById("logoModalPreview").src = "logo-marca.jpg";
       if (await saveConfigToCloud(true)) showToast("Logo oficial restaurado");
     }
 
