@@ -454,8 +454,9 @@
     @keyframes fShine { 0%, 72% { left: -60%; } 100% { left: 130%; } }
     .fbtn .fn { min-width: 20px; height: 20px; border-radius: 10px; background: var(--bg); color: var(--ink); font-size: 11.5px; display: grid; place-items: center; padding: 0 5px; }
     .fbtn .fn[hidden] { display: none; }
-    .fpanel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 450ms var(--ease-out), margin 450ms var(--ease-out); }
-    .fpanel.open { grid-template-rows: 1fr; margin-top: 10px; }
+    /* Flota sobre el catálogo: al abrir o cerrar no empuja las prendas */
+    .fpanel { position: absolute; top: 62px; left: 4px; right: 4px; z-index: 2; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 300ms var(--ease-out); }
+    .fpanel.open { grid-template-rows: 1fr; }
     .fpanel > div { overflow: hidden; }
     .fpanel .pbox { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 14px; box-shadow: var(--neu-out-sm); }
     .fpanel .ptop { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
@@ -492,9 +493,9 @@
     .fsum::-webkit-scrollbar { display: none; }
     .fchip, .fclear { flex-shrink: 0; white-space: nowrap; }
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-    /* Tallas a la vista, sin abrir «Filtrar» (se ocultan mientras el panel está abierto para no repetirlas) */
+    /* Tallas a la vista, sin abrir «Filtrar» */
     .size-quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px 12px; }
-    .size-quick[hidden], .filters-card:has(.fpanel.open) + .size-quick { display: none; }
+    .size-quick[hidden] { display: none; }
     .size-quick::-webkit-scrollbar { display: none; }
     .size-quick .chip { flex: 0 0 auto; min-height: 44px; min-width: 52px; justify-content: center; font-weight: 800; }
     /* Catálogo por tandas */
@@ -3340,6 +3341,26 @@
       clearTimeout(fAdvTimer);
       if (open) { fStep = 0; fShow(true); }
     }
+    /* El panel se cierra solo cuando el cliente pasa a ver prendas: al deslizar el catálogo o tocar fuera.
+       Solo cuentan gestos reales; elegir un filtro también mueve la página y no debe cerrarlo. */
+    (function () {
+      const isOpen = () => document.getElementById("fPanel").classList.contains("open");
+      const outside = t => !(t instanceof Element && t.closest(".filters-card"));
+      let x0 = 0, y0 = 0, scroll0 = 0, moving = false;
+      const opt = { passive: true };
+      document.addEventListener("touchstart", e => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; scroll0 = window.scrollY; moving = false; }, opt);
+      document.addEventListener("touchmove", e => {
+        const t = e.touches[0], dy = Math.abs(t.clientY - y0);
+        if (dy < 12 || dy < Math.abs(t.clientX - x0)) return;
+        moving = true;
+        if (isOpen() && outside(e.target)) fOpen(false);
+      }, opt);
+      document.addEventListener("wheel", e => { if (e.deltaY && isOpen() && outside(e.target)) fOpen(false); }, opt);
+      // Gesto que empezó sobre el panel pero terminó moviendo el catálogo
+      window.addEventListener("scroll", () => { if (moving && isOpen() && Math.abs(window.scrollY - scroll0) > 24) fOpen(false); }, opt);
+      // isConnected: algunos botones se redibujan al tocarlos y ya no están en la página cuando llega el clic aquí
+      document.addEventListener("click", e => { if (isOpen() && e.target.isConnected && outside(e.target)) fOpen(false); });
+    })();
     function fShow(fresh) {
       const rows = fRows();
       if (fStep >= rows.length) fStep = rows.length - 1;
