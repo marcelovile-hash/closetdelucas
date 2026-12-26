@@ -974,6 +974,11 @@
     .eco-alert.ok { background: var(--ok-soft); color: var(--ok); }
     .eco-alert.warn { background: var(--warn-soft); color: var(--warn); }
     .eco-alert.danger { background: var(--danger-soft); color: var(--danger); }
+    .vis-row { display: grid; grid-template-columns: minmax(84px, 34%) 1fr 34px; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 700; padding: 4px 0; }
+    .vis-row > :last-child { text-align: right; }
+    .vis-bar { height: 10px; border-radius: 5px; background: var(--surface-alt); overflow: hidden; }
+    .vis-bar i { display: block; height: 100%; border-radius: 5px; background: var(--accent-fill); }
+    .vis-h { font-size: 15px; margin: 18px 0 6px; }
     .eco-table-wrap { width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
     .eco-table { width: 100%; border-collapse: collapse; font-size: 13px; }
     .eco-table th, .eco-table td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
@@ -1430,6 +1435,7 @@
           <button class="chip active" id="tabAdminOrd" onclick="switchAdminTab('ord')">1. Pedidos <span class="orders-badge-dot" id="ordTabBadge" hidden>0</span></button>
           <button class="chip" id="tabAdminInv" onclick="switchAdminTab('inv')">2. Inventario</button>
           <button class="chip" id="tabAdminEco" onclick="switchAdminTab('eco')">3. Económico</button>
+          <button class="chip" id="tabAdminVis" onclick="switchAdminTab('vis')">4. Visitas</button>
         </div>
         <button class="btn btn-sm" id="btnHideMoney" onclick="toggleHideAmounts()">Ocultar montos</button>
       </div>
@@ -1480,6 +1486,26 @@
           <div id="orderDestBar" class="dest-filter-bar" hidden></div>
           <div id="orderMonthBar" class="ord-glass" hidden></div>
           <div id="ordersModuleList"></div>
+        </div>
+      </div>
+
+      <!-- ================= PESTAÑA VISITAS ================= -->
+      <div id="adminTabVis" hidden>
+        <div class="panel-box" style="margin-bottom:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <h2 style="margin:0;">Visitas a la tienda</h2>
+            <select id="visDias" aria-label="Período" onchange="renderVisits()" style="width:auto; min-width:160px; padding:8px 12px;">
+              <option value="7">Últimos 7 días</option>
+              <option value="30">Últimos 30 días</option>
+              <option value="90">Últimos 90 días</option>
+            </select>
+          </div>
+          <div id="visBox" aria-live="polite"></div>
+        </div>
+        <div class="panel-box">
+          <h2>Para no contarse ustedes</h2>
+          <p style="font-size:13.5px; margin:0 0 10px;"><strong>Este navegador ya no se cuenta</strong>, porque entraste al Panel desde aquí. En los otros celulares de la tienda, abran una vez este enlace en el mismo navegador donde ven la página.</p>
+          <button class="btn" onclick="copyNoContarLink()">Copiar enlace «no contar»</button>
         </div>
       </div>
 
@@ -1755,11 +1781,11 @@
         • Fines de semana y feriados: <strong>10:00 AM a 10:00 PM</strong>
       </div>
       <div style="display:flex; flex-direction:column; gap:10px;">
-        <a id="linkWhatsAppDirect" class="btn btn-primary" href="#" target="_blank" rel="noopener" style="text-decoration:none;">
+        <a id="linkWhatsAppDirect" onclick="contarVisita('contacto')" class="btn btn-primary" href="#" target="_blank" rel="noopener" style="text-decoration:none;">
           <svg style="width:20px;height:20px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>
           Abrir WhatsApp ahora
         </a>
-        <a id="linkCallDirect" class="btn" href="#" style="text-decoration:none;">Llamar al <span id="phoneModalCallNum" class="tabular">69312877</span></a>
+        <a id="linkCallDirect" onclick="contarVisita('contacto')" class="btn" href="#" style="text-decoration:none;">Llamar al <span id="phoneModalCallNum" class="tabular">69312877</span></a>
       </div>
     </div>
   </div>
@@ -3019,6 +3045,7 @@
       }
       setLoginGuard({ fails: 0, lockedUntil: 0 });
       currentUser = data.user;
+      marcarNoContar();
       closeLoginModal();
       document.getElementById("ownerBar").hidden = false;
       await loadOwnerData();
@@ -3054,6 +3081,7 @@
         if (!adminAbiertoUnaVez) { adminAbiertoUnaVez = true; switchAdminTab("ord"); }
         else if (adminTab === "ord") renderOrdersModule();
         else if (adminTab === "eco") renderEconomy();
+        else if (adminTab === "vis") renderVisits();
         else renderAdmin();
         if (currentUser) loadOwnerData();
       }
@@ -3597,6 +3625,7 @@
       m += `\n\n💰 *Total:* Bs ${disp.reduce((a, p) => a + Number(p.price), 0)}`;
       if (res.length) m += "\n\n📌 Reservadas (avísame si se liberan): " + res.map(p => p.code).join(", ");
       m += `\n\n📸 *Mira las fotos aquí:*\n${location.origin}${location.pathname}#favs=${list.map(p => p.id).join(",")}`;
+      contarVisita("contacto");
       window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(m)}`, "_blank", "noopener");
     }
     function setClientTab(t) {
@@ -3746,6 +3775,7 @@
     function openBagCheckout(skipHold) {
       const items = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);
       if (!items.length) { showToast("Tu carrito está vacío. Elige una polera primero."); return; }
+      contarVisita("carrito");
       isBagCheckoutMode = true;
       activeModalProduct = null;
       const total = items.reduce((s, p) => s + Number(p.price), 0);
@@ -3835,10 +3865,12 @@
         `
       },
       cookies: {
-        title: "Política de Cookies (v1.0 — Bolivia)",
+        title: "Política de Cookies (v1.1 — Bolivia)",
         html: `
           <p><strong>Closet de Lucas NO utiliza cookies de publicidad, analítica ni rastreo de terceros.</strong></p>
-          <p>El navegador únicamente guarda datos técnicos mínimos (almacenamiento local) para recordar tu pedido temporal o mantener la sesión privada de la administradora. Al no existir rastreo comercial ni perfiles publicitarios, no se requiere banner invasivo de consentimiento de cookies bajo la normativa vigente en Bolivia.</p>
+          <p>El navegador únicamente guarda datos técnicos mínimos (almacenamiento local) para recordar tu pedido temporal o mantener la sesión privada de la administradora.</p>
+          <p><strong>Conteo propio de visitas:</strong> para saber cuántas personas entran, la tienda guarda en tu navegador un código al azar y registra con él la fecha, las prendas que abres, si abres el carrito o pasas a contactarnos, el tipo de equipo y desde dónde llegaste (por ejemplo, Instagram). El registro de visitas no incluye tu nombre ni tu celular, no se comparte con anunciantes y se conserva alrededor de 6 meses.</p>
+          <p>Al no existir rastreo comercial ni perfiles publicitarios, no se requiere banner invasivo de consentimiento de cookies bajo la normativa vigente en Bolivia.</p>
         `
       }
     };
@@ -5535,6 +5567,7 @@
       const origTxt = unlBtn.textContent;
       unlBtn.textContent = "Apartando tu pedido...";
 
+      contarVisita("contacto");
       const refCode = genRefCode();
       const itemIds = selectedItems.map(p => p.id);
       let rpcRes = null, rpcErr = null, orderNotSaved = false;
@@ -5658,6 +5691,7 @@
         phoneEl.value = custPhone;
         saveCustDraft();
 
+        contarVisita("contacto");
         refCode = genRefCode();
         selectedItems = isBagCheckoutMode
           ? bagIds.map(id => products.find(x => x.id === id)).filter(Boolean)
@@ -5859,6 +5893,7 @@
       document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
       resetZoom();
       document.getElementById("zoomModal").classList.add("open");
+      if (!desdeCarrito) contarVisita("prenda", p.id);
     }
     function closeZoomModal() { document.getElementById("zoomModal").classList.remove("open"); }
     function shareActiveZoomProduct() { if (activeZoomProduct) shareProductLink(activeZoomProduct.id); }
@@ -6933,6 +6968,127 @@
       showToast(`${safeToClean.length} vendida(s) limpiadas del catálogo`);
     }
 
+    /* ================= VISITAS (contador propio y anónimo; ver supabase/visitas.sql) ================= */
+    // Si el contador falla o no está activado en la base, la tienda sigue funcionando igual.
+    const visEnviados = new Set();
+    let visCola = Promise.resolve();      // en orden: el borrado de «no contar» siempre va después de lo ya enviado
+    function visCodigo() {
+      try {
+        let v = localStorage.getItem("cdl_visita_id");
+        if (!/^[0-9a-f]{32}$/.test(v || "")) { v = newToken(); localStorage.setItem("cdl_visita_id", v); }
+        return v;
+      } catch (_) { return (window.__cdlVis = window.__cdlVis || newToken()); }
+    }
+    function visNoContar() {
+      if (currentUser || window.__cdlNoContar || navigator.webdriver) return true;
+      if (/bot|crawl|spider|slurp|headless|lighthouse|facebookexternalhit/i.test(navigator.userAgent || "")) return true;
+      try { return localStorage.getItem("cdl_no_contar") === "1"; } catch (_) { return false; }
+    }
+    const visOrigen = (() => {
+      const q = new URLSearchParams(location.search);
+      let host = "";
+      try { host = document.referrer ? new URL(document.referrer).hostname : ""; } catch (_) {}
+      if (host === location.hostname) host = "";
+      const t = `${q.get("utm_source") || q.get("de") || ""} ${host} ${navigator.userAgent || ""}`.toLowerCase();
+      if (/instagram/.test(t)) return "instagram";
+      if (/tiktok|musical_ly|bytedance/.test(t)) return "tiktok";
+      if (/whatsapp|wa\.me/.test(t)) return "whatsapp";
+      if (/facebook|fban|fbav|fb\.me/.test(t) || q.has("fbclid")) return "facebook";
+      if (/(^|\.)google\./.test(host)) return "google";
+      return host ? "otro" : "directo";
+    })();
+    function visEquipo() {
+      const u = navigator.userAgent || "";
+      if (/iPhone|iPad|iPod/.test(u)) return "iphone";
+      if (/Android/.test(u)) return "android";
+      return /Windows|Macintosh|Linux|CrOS/.test(u) ? "computadora" : "otro";
+    }
+    function contarVisita(tipo, productId = 0) {
+      try {
+        if (visNoContar()) return;
+        const clave = `${boToday()}|${tipo}|${productId}`;
+        if (visEnviados.has(clave)) return;
+        visEnviados.add(clave);
+        const datos = { p_visitante: visCodigo(), p_tipo: tipo, p_product_id: Number(productId) || 0, p_origen: visOrigen, p_equipo: visEquipo() };
+        // Se envía de inmediato (la página puede pasar a WhatsApp enseguida); la cola solo recuerda cuándo terminó.
+        const envio = Promise.resolve(sb.rpc("registrar_visita", datos)).then(r => { if (r && r.error) visEnviados.delete(clave); }, () => { visEnviados.delete(clave); });
+        visCola = Promise.all([visCola, envio]);
+      } catch (_) {}
+    }
+    /* Marca este navegador como «de la tienda» y borra lo que ya hubiera contado */
+    function marcarNoContar() {
+      window.__cdlNoContar = true;
+      let id = window.__cdlVis || "";
+      try {
+        localStorage.setItem("cdl_no_contar", "1");
+        id = localStorage.getItem("cdl_visita_id") || id;
+      } catch (_) {}
+      if (!id) return Promise.resolve(true);
+      return visCola.then(() => sb.rpc("borrar_mis_visitas", { p_visitante: id })).then(r => {
+        if (r && r.error) return false;
+        try { localStorage.removeItem("cdl_visita_id"); } catch (_) {}
+        return true;
+      }).catch(() => false);
+    }
+    function revisarEnlaceNoContar() {
+      if (location.hash !== "#nocontar") return;
+      history.replaceState(null, "", location.pathname + location.search);
+      marcarNoContar().then(() => showToast("Listo: este navegador ya no se cuenta en las visitas."));
+    }
+    async function copyNoContarLink() {
+      const url = `${location.origin}${location.pathname}#nocontar`;
+      try { await navigator.clipboard.writeText(url); showToast("Enlace copiado. Ábrelo una vez en el otro celular."); }
+      catch (_) { window.prompt("Copia este enlace:", url); }
+    }
+    let visPedido = 0;
+    async function renderVisits() {
+      const box = document.getElementById("visBox");
+      if (!box || !currentUser) return;
+      const n = ++visPedido;
+      const aviso = t => { box.innerHTML = `<div style="font-size:13.5px; color:var(--ink-muted); font-weight:700; padding:8px 0;">${t}</div>`; };
+      if (!box.innerHTML) aviso("Cargando visitas...");
+      let res;
+      try { res = await sb.rpc("resumen_visitas", { p_dias: Number(document.getElementById("visDias").value) }); }
+      catch (e) { res = { error: e }; }
+      if (n !== visPedido) return;        // llegó tarde: ya se pidió otro período
+      if (res.error || !res.data) {
+        const falta = res.error && (res.error.code === "PGRST202" || res.error.code === "42883");
+        aviso(falta ? "El contador todavía no está activado: falta ejecutar el archivo supabase/visitas.sql en Supabase."
+                    : "No se pudieron cargar las visitas. Revisa tu conexión y vuelve a abrir esta pestaña.");
+        return;
+      }
+      const d = res.data;
+      if (!d.desde_registro) { aviso("Aún no hay visitas de clientes registradas. Se cuentan desde que se activó el contador."); return; }
+      const fila = (txt, v, max) => `<div class="vis-row"><span>${esc(txt)}</span><span class="vis-bar"><i style="width:${max ? Math.round(v / max * 100) : 0}%"></i></span><span>${Number(v)}</span></div>`;
+      const lista = (arr, nombres) => { const m = Math.max(0, ...arr.map(x => x.n)); return arr.map(x => fila(nombres[x.k] || x.k, x.n, m)).join(""); };
+      const fecha = iso => { const [, m, dd] = iso.split("-"); return `${dd}/${m}`; };
+      const dias = d.por_dia.filter(x => x.dia >= d.desde_registro).reverse();
+      const maxDia = Math.max(0, ...dias.map(x => x.n));
+      const prendas = d.prendas.map(x => {
+        const p = products.find(q => Number(q.id) === Number(x.id));
+        return `<tr><td>${p ? `<strong>${esc(p.code)}</strong> · ${esc(p.title)}` : "Prenda eliminada"}</td><td>${p ? esc(p.status) : "—"}</td><td>${Number(x.n)}</td></tr>`;
+      }).join("");
+      box.innerHTML = `<div class="tabular">
+        <div class="kpi-row">
+          <div class="kpi"><strong>${Number(d.hoy)}</strong><span>Visitantes hoy</span></div>
+          <div class="kpi"><strong>${Number(d.visitantes)}</strong><span>Visitantes en ${Number(d.dias)} días</span></div>
+          <div class="kpi"><strong>${Number(d.volvieron)}</strong><span>Volvieron otro día</span></div>
+          <div class="kpi"><strong>${Number(d.contacto)}</strong><span>Fueron a pagar o escribir</span></div>
+        </div>
+        <h3 class="vis-h">¿Hasta dónde llegan?</h3>
+        ${fila("Entraron", d.visitantes, d.visitantes)}${fila("Abrieron una prenda", d.vieron, d.visitantes)}${fila("Abrieron el carrito", d.carrito, d.visitantes)}${fila("Fueron a pagar o escribir", d.contacto, d.visitantes)}
+        <h3 class="vis-h">Visitantes por día</h3>
+        <div style="max-height:260px; overflow-y:auto;">${dias.map(x => fila(fecha(x.dia), x.n, maxDia)).join("")}</div>
+        <h3 class="vis-h">Prendas más vistas</h3>
+        ${prendas ? `<div class="eco-table-wrap"><table class="eco-table"><tr><th>Prenda</th><th>Estado</th><th>Personas</th></tr>${prendas}</table></div>` : `<div style="font-size:13px; color:var(--ink-muted);">Nadie abrió una prenda en este período.</div>`}
+        <h3 class="vis-h">¿De dónde llegan?</h3>
+        ${lista(d.origenes, { instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", whatsapp: "WhatsApp", google: "Google", otro: "Otra página", directo: "Directo o sin dato" })}
+        <h3 class="vis-h">¿Con qué entran?</h3>
+        ${lista(d.equipos, { iphone: "iPhone o iPad", android: "Android", computadora: "Computadora", otro: "Otro" })}
+        <p style="font-size:12.5px; color:var(--ink-muted); margin:14px 0 0;">Contando desde el ${fecha(d.desde_registro)}. Es una aproximación: cada navegador cuenta como una persona, así que alguien que entra desde Instagram y después desde Chrome aparece dos veces.</p>
+      </div>`;
+    }
+
     /* ================= ECONÓMICO / GANANCIAS ================= */
     function switchAdminTab(tab, opts = {}) {
       if (multiSel && tab !== "inv") { multiSel = null; updateMultiBar(); }
@@ -6940,6 +7096,8 @@
       document.getElementById("adminTabInv").hidden = tab !== "inv";
       document.getElementById("adminTabOrd").hidden = tab !== "ord";
       document.getElementById("adminTabEco").hidden = tab !== "eco";
+      document.getElementById("adminTabVis").hidden = tab !== "vis";
+      document.getElementById("tabAdminVis").classList.toggle("active", tab === "vis");
       document.getElementById("tabAdminInv").classList.toggle("active", tab === "inv");
       document.getElementById("tabAdminOrd").classList.toggle("active", tab === "ord");
       document.getElementById("tabAdminEco").classList.toggle("active", tab === "eco");
@@ -6953,7 +7111,8 @@
           else orderStatusFilter = "entregado";
         }
         renderOrdersModule();
-      } else renderEconomy();
+      } else if (tab === "vis") renderVisits();
+      else renderEconomy();
     }
     function toggleHideAmounts() {
       hideAmounts = !hideAmounts;
@@ -7817,21 +7976,24 @@
       }, { passive: false });
     });
 
-    window.addEventListener("hashchange", openDeepLinkedProduct);
+    window.addEventListener("hashchange", () => { revisarEnlaceNoContar(); openDeepLinkedProduct(); });
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "visible") {
         if (currentUser) loadOwnerData();
-        else loadPublicData();
+        else { loadPublicData(); contarVisita("visita"); }   // vuelve otro día sin recargar: cuenta ese día
       }
     });
 
     (async function boot() {
       restoreBag();
+      revisarEnlaceNoContar();
       const { data: { session } } = await sb.auth.getSession();
       if (session && session.user) {
         currentUser = session.user;
+        marcarNoContar();
         document.getElementById("ownerBar").hidden = false;
       }
+      contarVisita("visita");
       await loadPublicData();
       if (currentUser) {
         await loadOwnerData();
