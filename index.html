@@ -3359,7 +3359,8 @@
       // Gesto que empezó sobre el panel pero terminó moviendo el catálogo
       window.addEventListener("scroll", () => { if (moving && isOpen() && Math.abs(window.scrollY - scroll0) > 24) fOpen(false); }, opt);
       // isConnected: algunos botones se redibujan al tocarlos y ya no están en la página cuando llega el clic aquí
-      document.addEventListener("click", e => { if (isOpen() && e.target.isConnected && outside(e.target)) fOpen(false); });
+      // data-haptic: en iPhone cada botón dispara además un clic en un interruptor invisible; no es un toque del cliente
+      document.addEventListener("click", e => { if (isOpen() && e.target.isConnected && !e.target.closest("[data-haptic]") && outside(e.target)) fOpen(false); });
     })();
     function fShow(fresh) {
       const rows = fRows();
@@ -7913,6 +7914,7 @@
       if (isIOS && !canVibrate) {
         sw = document.createElement("label");
         sw.setAttribute("aria-hidden", "true");
+        sw.setAttribute("data-haptic", "");
         sw.style.cssText = "position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;overflow:hidden";
         var inp = document.createElement("input");
         inp.type = "checkbox"; inp.setAttribute("switch", ""); inp.tabIndex = -1;
