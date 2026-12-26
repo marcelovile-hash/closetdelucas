@@ -492,6 +492,17 @@
     .fsum::-webkit-scrollbar { display: none; }
     .fchip, .fclear { flex-shrink: 0; white-space: nowrap; }
     .filter-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    /* Tallas a la vista, sin abrir «Filtrar» (se ocultan mientras el panel está abierto para no repetirlas) */
+    .size-quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px; margin: 0 -4px 12px; }
+    .size-quick[hidden], .filters-card:has(.fpanel.open) + .size-quick { display: none; }
+    .size-quick::-webkit-scrollbar { display: none; }
+    .size-quick .chip { flex: 0 0 auto; min-height: 44px; min-width: 52px; justify-content: center; font-weight: 800; }
+    /* Catálogo por tandas */
+    .more-box { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 0 8px; }
+    .more-box[hidden], .more-box .btn[hidden] { display: none; }
+    .more-box p { margin: 0; font-size: 13px; color: var(--ink-muted); }
+    .more-box .btn { min-height: 50px; width: 100%; max-width: 340px; justify-content: center; }
+    #productGrid > article:focus { outline: none; }
     .filter-label { font-size: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.05em; min-width: 80px; }
     .chip {
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; flex-shrink: 0;
@@ -1403,7 +1414,13 @@
         <div class="fsum" id="fSum"></div>
       </section>
 
+      <div class="size-quick" id="sizeQuick" role="group" aria-label="Filtrar por talla" hidden></div>
+
       <section class="grid" id="productGrid"></section>
+      <div class="more-box" id="moreBox" hidden>
+        <p class="tabular" id="moreCount" role="status"></p>
+        <button type="button" class="btn btn-primary" id="moreBtn" onclick="showMoreProducts()"></button>
+      </div>
 
       <footer class="legal-footer" aria-label="Información legal">
         <button type="button" class="legal-link" onclick="openLegalModal('terms')">Términos y Condiciones</button>
@@ -3252,8 +3269,8 @@
       return true;
     }
     function renderSizeFilters(tokens) {
-      const row = document.getElementById("sizeRow");
-      if (!row) return;
+      const row = document.getElementById("sizeRow"), quick = document.getElementById("sizeQuick");
+      if (!row || !quick) return;
       const counts = {};
       products.forEach(p => {
         if (!clientMatch(p, tokens, { size: true })) return;
@@ -3267,15 +3284,22 @@
       if (sizes.length <= 1) {           // con 0 o 1 talla no hace falta filtrar
         row.hidden = true;
         row.innerHTML = "";
+        quick.hidden = true;
+        quick.innerHTML = "";
         selectedSize = "Todos";
         return;
       }
       row.hidden = false;
       row.style.gridTemplateColumns = `repeat(${Math.min(sizes.length, 4)}, 1fr)`;   // solo aplica en celular (grilla)
-      row.innerHTML = `<span class="filter-label">Talla:</span>` + sizes.map(s => {
+      const chips = sizes.map(s => {
         const act = selectedSize === s;
         return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)}${cntDot(counts[s])}</button>`;
       }).join("");
+      row.innerHTML = `<span class="filter-label">Talla:</span>` + chips;
+      const focused = quick.contains(document.activeElement) ? document.activeElement.dataset.size : null;
+      quick.hidden = false;
+      quick.innerHTML = chips;
+      if (focused) [...quick.children].find(c => c.dataset.size === focused)?.focus({ preventScroll: true });
     }
     function cntDot(n) { return `<span class="cnt-dot${Number(n) ? "" : " zero"}">${n}</span>`; }
     /* La barra de la dueña también es fija: el buscador se pega justo debajo */
@@ -3408,6 +3432,34 @@
       row.style.gridTemplateColumns = `repeat(${chips.filter(c => !c.hidden).length}, 1fr)`;   // solo aplica en celular (grilla)
     }
 
+    /* Catálogo por tandas: 24 llena filas completas con 2, 3 o 4 columnas.
+       Solo vuelve a la primera tanda si cambia un filtro, la búsqueda o el orden; no al tocar favoritos o carrito. */
+    const PAGE_SIZE = 24;
+    let shownCount = PAGE_SIZE, listKey = null, clientList = [];
+    function updateMoreBox() {
+      const total = clientList.length, shown = Math.min(shownCount, total), left = total - shown;
+      document.getElementById("moreBox").hidden = total <= PAGE_SIZE;
+      document.getElementById("moreCount").textContent = left ? `Viste ${shown} de ${total}` : `Viste las ${total} prendas`;
+      const btn = document.getElementById("moreBtn");
+      btn.hidden = !left;
+      btn.textContent = `Ver ${Math.min(PAGE_SIZE, left)} más`;
+    }
+    function showMoreProducts() {
+      const from = shownCount, grid = document.getElementById("productGrid");
+      shownCount += PAGE_SIZE;
+      grid.insertAdjacentHTML("beforeend", clientList.slice(from, shownCount).map(cardHtml).join(""));
+      updateMoreBox();
+      const first = grid.children[from];   // el teclado y el lector de pantalla siguen desde la primera nueva
+      if (first) { first.tabIndex = -1; first.focus({ preventScroll: true }); }
+    }
+    /* Si se filtra estando muy abajo, se vuelve al inicio de los resultados */
+    function scrollToResults() {
+      const grid = document.getElementById("productGrid"), card = document.querySelector("#viewClient .filters-card");
+      if (!grid.offsetParent) return;
+      const limit = card ? card.getBoundingClientRect().bottom : 0, top = grid.getBoundingClientRect().top;
+      if (top < limit - 1) window.scrollTo({ top: Math.max(0, window.scrollY + top - limit - 12), behavior: "instant" });
+    }
+
     function renderClient() {
       if (clientTab === "fav") renderFavs();
       renderStatusFilters();
@@ -3432,6 +3484,16 @@
       if (sortMode === "precio") filtered.sort((a, b) => Number(a.price) - Number(b.price));
       else if (sortMode === "estado") filtered.sort((a, b) => b.score - a.score || Number(a.price) - Number(b.price));
       else filtered.sort((a, b) => b.id - a.id);
+      // Lo que se puede comprar va primero; luego lo reservado por otros y al final lo vendido
+      const rank = p => p.status === "vendida" ? 2 : (p.status === "reservada" && !heldIds.has(Number(p.id))) ? 1 : 0;
+      filtered.sort((a, b) => rank(a) - rank(b));
+
+      const key = JSON.stringify([selectedSection, selectedCategory, selectedSize, statusFilter, sortMode, tokens]);
+      const listChanged = listKey !== null && key !== listKey;
+      if (key !== listKey) shownCount = PAGE_SIZE;
+      listKey = key;
+      clientList = filtered;
+      updateMoreBox();
 
       const grid = document.getElementById("productGrid");
       if (!filtered.length) {
@@ -3440,10 +3502,12 @@
           <button type="button" class="btn btn-sm btn-primary" onclick="resetClientFilters()">Limpiar búsqueda y filtros</button>
         </div>`;
         updateBagBar();
+        if (listChanged) scrollToResults();
         return;
       }
 
-      grid.innerHTML = filtered.map(cardHtml).join("");
+      grid.innerHTML = filtered.slice(0, shownCount).map(cardHtml).join("");
+      if (listChanged) scrollToResults();
       updateBagBar();
     }
 
