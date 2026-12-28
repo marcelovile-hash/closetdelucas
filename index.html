@@ -1006,6 +1006,30 @@
     .wa-preview { background: var(--ok-soft); border-radius: var(--radius-sm); padding: 12px; font-size: 13.5px; margin: 10px 0; color: var(--ok); font-weight: 700; box-shadow: var(--neu-in); }
 
     .zoom-modal { max-width: 540px; padding: 16px; }
+    /* El visor se adapta a cualquier pantalla: título, detalle y botones ocupan lo suyo y la foto usa el alto que queda, sin barra para bajar */
+    #zoomModal .zoom-modal { display: flex; flex-direction: column; max-height: calc(100vh - 28px); max-height: calc(100dvh - 28px); }
+    #zoomModal .zoom-modal > * { flex: 0 0 auto; }
+    #zoomModal .zoom-modal > .zoom-viewport { flex: 0 1 auto; min-height: 150px; max-height: none; }
+    #zoomNoteBox { font-size: 13px; color: var(--ink-muted); text-align: center; margin-top: 10px; cursor: pointer;
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+    #zoomNoteBox[hidden] { display: none; }
+    #zoomNoteBox.abierta { -webkit-line-clamp: unset; display: block; }
+    #zoomActions .btn { padding-left: 10px; padding-right: 10px; }
+    @media (max-height: 640px) {
+      .zoom-modal { padding: 12px 14px; }
+      .zoom-thumbs { margin-top: 10px; }
+      .zoom-thumbs button { width: 44px; height: 50px; border-radius: 10px; }
+      #zoomNoteBox { margin-top: 8px; -webkit-line-clamp: 2; }
+      #zoomActions { margin-top: 10px !important; }
+    }
+    /* Celular acostado: la foto a la izquierda y lo demás a la derecha */
+    @media (orientation: landscape) and (max-height: 500px) {
+      #zoomModal .zoom-modal { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr; column-gap: 16px; max-width: 720px; height: calc(100dvh - 28px); }
+      #zoomModal .zoom-modal > * { grid-column: 2; }
+      #zoomModal .zoom-modal > .modal-grip { display: none; }
+      #zoomModal .zoom-modal > .zoom-viewport { grid-column: 1; grid-row: 1 / -1; height: 100%; min-height: 0; aspect-ratio: auto; }
+      #zoomActions { align-self: end; }
+    }
     .zoom-viewport {
       position: relative; width: 100%; aspect-ratio: 4 / 5; max-height: max(200px, min(60vh, calc(90dvh - 290px))); border-radius: 16px;
       background: var(--surface-alt); box-shadow: var(--neu-in); overflow: hidden;
@@ -1824,9 +1848,9 @@
         <div class="zoom-hint hidden-hint" id="zoomHint"></div>
       </div>
       <div class="zoom-thumbs" id="zoomThumbs" role="group" aria-label="Fotos de la prenda" hidden></div>
-      <div id="zoomNoteBox" style="font-size:13px; color:var(--ink-muted); text-align:center; margin-top:10px;" hidden></div>
+      <div id="zoomNoteBox" onclick="this.classList.toggle('abierta')" hidden></div>
       <div id="zoomActions" style="display:flex; gap:8px; margin-top:14px;">
-        <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir link</button>
+        <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir</button>
         <button class="btn btn-primary" id="zoomBuyBtn" style="flex:1.4;" onclick="buyFromZoom()">La quiero</button>
       </div>
     </div>
@@ -5909,15 +5933,16 @@
       activeZoomProduct = p;
       const meas = (p.width_cm && p.length_cm) ? ` · ${p.width_cm}×${p.length_cm} cm` : "";
       document.getElementById("zoomModalTitle").textContent = `${p.code} · ${(p.title || "").toUpperCase()}`;
-      document.getElementById("zoomModalSub").textContent = `${p.category} · Talla ${p.size}${meas} · Estado ${p.score}/10 · Bs ${p.price}`;
+      document.getElementById("zoomModalSub").textContent = `${p.category} · Talla ${p.size}${meas} · Estado ${p.score}/10 · Bs\u00a0${p.price}`;
       setZoomPhotos([p.img_url, p.img2_url, p.img3_url].map((url, i) => ({ slot: i + 1, url })).filter(f => f.url));
       const noteBox = document.getElementById("zoomNoteBox");
       noteBox.hidden = !p.note;
+      noteBox.classList.remove("abierta");
       if (p.note) noteBox.textContent = `Detalle: ${p.note}`;
       const buyBtn = document.getElementById("zoomBuyBtn");
       const inBag = bagIds.includes(p.id);
       buyBtn.disabled = p.status === "vendida";
-      buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
+      buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ Ver carrito" : "Agregar al carrito"));
       document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
       const desde = desdeCarrito ? null : zoomCardImg();
       const desdeRect = desde && desde.getBoundingClientRect();
