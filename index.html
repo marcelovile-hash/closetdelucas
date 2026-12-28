@@ -1030,6 +1030,17 @@
     .zoom-hint.hidden-hint { opacity: 0; }
     @media (prefers-reduced-motion: reduce) { .zoom-track, .zoom-viewport img { transition: none; } }
 
+    /* Foto que viaja entre la tarjeta y el visor, check que se dibuja y cierre deslizando hacia abajo */
+    .zoom-ghost { position: fixed; z-index: 480; margin: 0; pointer-events: none; will-change: transform, clip-path; }
+    #zoomModal.flying .zoom-track, #zoomModal.flying .zoom-hint { visibility: hidden; }
+    .chk-draw { stroke-dasharray: 1; animation: chkDraw 320ms var(--ease-out) 100ms both; }
+    @keyframes chkDraw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+    .modal-grip { display: none; width: 40px; height: 5px; border-radius: 3px; background: var(--ink-muted); opacity: 0.45; margin: -8px auto 10px; }
+    @media (pointer: coarse) { .modal-grip { display: block; } }
+    @media (prefers-reduced-motion: no-preference) { #waModal.open .modal { animation: sheetUp 320ms var(--ease-drawer); } }
+    @keyframes sheetUp { from { transform: translateY(60px); } to { transform: none; } }
+    @media (prefers-reduced-motion: reduce) { .chk-draw { animation: none; } }
+
     /* Toast (por encima de los botones flotantes para que nunca los tape) */
     .toast {
       position: fixed; bottom: max(92px, calc(84px + env(safe-area-inset-bottom, 0px))); left: 50%; transform: translate(-50%, 14px) scale(0.96);
@@ -1257,6 +1268,8 @@
     #coThanks { position:fixed; inset:0; z-index:700; background:var(--bg); display:none; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; gap:12px; }
     #coThanks.open { display:flex; }
     #coThanks .co-ok { width:76px; height:76px; border-radius:50%; background:var(--ok-soft); color:var(--ok); display:grid; place-items:center; font-size:38px; font-weight:800; }
+    #coThanks .co-ok svg { width:44px; height:44px; }
+    #coThanks .co-ok .chk-draw { animation-duration:480ms; animation-delay:220ms; }
     #coThanks h2 { font-family:var(--font-head); font-size:28px; margin:0; }
     #coThanks p { margin:0; color:var(--ink-muted); font-weight:700; max-width:320px; line-height:1.4; }
     /* Panel de Ivanna: letra grande por defecto, «A+» la agranda más */
@@ -1665,9 +1678,10 @@
   <!-- Modal Pago QR + WhatsApp -->
   <div class="modal-backdrop" id="waModal" role="dialog" aria-modal="true" onclick="if(event.target===this && !checkoutOrderCreated) closeModal()">
     <div class="modal">
-      <div class="co-brand"><img src="logo.jpg" alt="Closet de Lucas" /><div><b>Closet de Lucas</b><small>Casual para él</small></div></div>
-      <div class="co-steps" aria-hidden="true"><span class="on"></span><span id="coStep2Bar"></span><span></span></div>
-      <div class="modal-head">
+      <div class="modal-grip" data-drag aria-hidden="true"></div>
+      <div class="co-brand" data-drag><img src="logo.jpg" alt="Closet de Lucas" /><div><b>Closet de Lucas</b><small>Casual para él</small></div></div>
+      <div class="co-steps" data-drag aria-hidden="true"><span class="on"></span><span id="coStep2Bar"></span><span></span></div>
+      <div class="modal-head" data-drag>
         <h3 id="modalTitle" style="margin:0;">Pagar por QR o Reservar</h3>
         <button class="btn btn-sm x-btn" aria-label="Cerrar" onclick="closeModal()">✕</button>
       </div>
@@ -1763,7 +1777,7 @@
 
   <div id="coThanks" role="dialog" aria-modal="true">
     <div class="co-brand" style="margin:0;"><img src="logo.jpg" alt="Closet de Lucas" /><div><b>Closet de Lucas</b><small>Casual para él</small></div></div>
-    <div class="co-ok">✓</div>
+    <div class="co-ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path class="chk-draw" pathLength="1" d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
     <h2>¡Gracias, <span id="coThanksName"></span>!</h2>
     <p>Ivanna está revisando tu pago. Te avisará por WhatsApp cuando esté confirmado.</p>
     <span class="co-code" id="coThanksCode"></span>
@@ -1796,7 +1810,8 @@
   <!-- Visor de Zoom -->
   <div class="modal-backdrop" id="zoomModal" role="dialog" aria-modal="true" style="z-index:470;" onclick="if(event.target===this) closeZoomModal()">
     <div class="modal zoom-modal">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
+      <div class="modal-grip" data-drag aria-hidden="true"></div>
+      <div data-drag style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; margin-bottom:10px;">
         <div>
           <h3 id="zoomModalTitle" style="margin:0; font-size:17px;">Detalle</h3>
           <div id="zoomModalSub" style="font-size:13px; color:var(--ink-muted); font-weight:700; margin-top:2px;"></div>
@@ -3457,6 +3472,29 @@
       updateBagBar();
     }
 
+    /* `nuevo`: el check se dibuja solo cuando se acaba de agregar, no al volver a pintar el catálogo */
+    function plusIcon(inBag, nuevo) {
+      return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inBag ? `<path ${nuevo ? 'class="chk-draw" pathLength="1" ' : ""}d="M5 12.5l4.5 4.5L19 7.5"/>` : `<path d="M12 5v14M5 12h14"/>`}</svg>`;
+    }
+    /* Actualiza carrito y favoritos en las tarjetas ya pintadas, sin volver a dibujar todo el catálogo */
+    function syncCards() {
+      document.querySelectorAll("#productGrid .neu-card[data-id], #favGrid .neu-card[data-id]").forEach(card => {
+        const id = Number(card.dataset.id), plus = card.querySelector(".plus-btn"), heart = card.querySelector(".fav-heart");
+        const inBag = bagIds.includes(id), isFav = favIds.includes(id);
+        if (plus && plus.classList.contains("in") !== inBag) {
+          plus.classList.toggle("in", inBag);
+          plus.setAttribute("aria-label", inBag ? "Quitar del carrito" : "Agregar al carrito");
+          plus.setAttribute("aria-pressed", String(inBag));
+          plus.innerHTML = plusIcon(inBag, inBag);
+        }
+        if (heart && heart.classList.contains("on") !== isFav) {
+          heart.classList.toggle("on", isFav);
+          heart.setAttribute("aria-label", isFav ? "Quitar de favoritos" : "Guardar en favoritos");
+          heart.setAttribute("aria-pressed", String(isFav));
+          heart.querySelector("svg").setAttribute("fill", isFav ? "currentColor" : "none");
+        }
+      });
+    }
     function cardHtml(p) {
         const badgeLabel = p.status === "disponible" ? "Disponible" : p.status === "reservada" ? "Reservada" : "Vendida";
         const isSold = p.status === "vendida";
@@ -3469,9 +3507,9 @@
         const totalPhotos = [p.img_url, p.img2_url, p.img3_url].filter(Boolean).length;
         const pSec = p.section || "Casual";
         const isFav = favIds.includes(p.id);
-        const plusBtn = `<button class="plus-btn ${inBag ? "in" : ""}" type="button" onclick="toggleBag(${p.id})" aria-label="${inBag ? "Quitar del carrito" : "Agregar al carrito"}" aria-pressed="${inBag}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inBag ? `<path d="M5 12.5l4.5 4.5L19 7.5"/>` : `<path d="M12 5v14M5 12h14"/>`}</svg></button>`;
+        const plusBtn = `<button class="plus-btn ${inBag ? "in" : ""}" type="button" onclick="toggleBag(${p.id})" aria-label="${inBag ? "Quitar del carrito" : "Agregar al carrito"}" aria-pressed="${inBag}">${plusIcon(inBag)}</button>`;
         return `
-          <article class="neu-card ${isSold ? "is-sold" : ""}">
+          <article class="neu-card ${isSold ? "is-sold" : ""}" data-id="${Number(p.id)}">
             <div class="card-img" onclick="openZoomModal(${p.id})">
               <img src="${esc(p.img_url)}" alt="${esc(p.title)}" loading="lazy" decoding="async" />
               <span class="code-badge tabular">${esc(p.code)}</span>
@@ -3515,7 +3553,8 @@
       try { localStorage.setItem("cdl_favs", JSON.stringify(favIds)); localStorage.setItem("cdl_favs_t", String(Date.now())); } catch (_) {}
       /* Si vaciaste tus favoritos estando dentro de la lista, vuelve sola a la tienda (igual que el carrito) */
       if (clientTab === "fav" && !window.__sharedFavIds && favProducts().length === 0) { setClientTab("tienda"); renderClient(); updateNavBadges(); return; }
-      if (clientTab === "fav") renderFavs(); else renderClient();
+      if (clientTab === "fav") renderFavs();
+      syncCards();
       updateNavBadges();
     }
     function favProducts() {
@@ -3616,7 +3655,8 @@
         bagIds.push(id);
         showToast("Agregada al carrito");
       }
-      renderClient();
+      updateBagBar();
+      syncCards();
     }
     let lastCartFabCount = 0;
     function updateBagBar() {
@@ -3764,7 +3804,8 @@
 
     function removeFromBagInModal(id) {
       bagIds = bagIds.filter(x => x !== id);
-      renderClient();
+      updateBagBar();
+      syncCards();
       if (!bagIds.length) closeModal(); else openBagCheckout();
     }
 
@@ -5878,10 +5919,111 @@
       buyBtn.disabled = p.status === "vendida";
       buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ En el carrito · Ver carrito" : `Agregar al carrito · Bs ${p.price}`));
       document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
+      const desde = desdeCarrito ? null : zoomCardImg();
+      const desdeRect = desde && desde.getBoundingClientRect();
+      landZoomPhoto();
+      resetSheet(document.querySelector("#zoomModal .modal"));
+      zoomFromCard = !desdeCarrito;
       document.getElementById("zoomModal").classList.add("open");
+      if (desde) flyZoomPhoto(desde, desdeRect, true);
       if (!desdeCarrito) contarVisita("prenda", p.id);
     }
-    function closeZoomModal() { document.getElementById("zoomModal").classList.remove("open"); }
+    function closeZoomModal() {
+      const m = document.getElementById("zoomModal");
+      if (!m.classList.contains("open")) return;
+      landZoomPhoto();
+      const img = zoomFromCard && zoomScale === 1 ? zoomCardImg() : null;
+      if (img) flyZoomPhoto(img, img.getBoundingClientRect(), false);
+      m.classList.remove("open");
+    }
+    /* La foto viaja de la tarjeta al visor y de vuelta. Si algo no calza (foto sin cargar, otra foto, tarjeta fuera de pantalla) solo queda el fundido de siempre. */
+    let zoomGhost = null, zoomFromCard = false;
+    function zoomCardImg() {
+      const foto = zoomPhotos[zoomIdx];
+      if (!activeZoomProduct || !foto || zoomQuieto() || !Element.prototype.animate) return null;
+      return Array.from(document.querySelectorAll(`.neu-card[data-id="${Number(activeZoomProduct.id)}"] .card-img img`)).find(im => {
+        const r = im.getBoundingClientRect();
+        return im.getAttribute("src") === foto.url && im.complete && im.naturalWidth && r.width && r.bottom > 0 && r.top < window.innerHeight;
+      }) || null;
+    }
+    function landZoomPhoto() {
+      if (zoomGhost) { zoomGhost.remove(); zoomGhost = null; }
+      document.getElementById("zoomModal").classList.remove("flying");
+    }
+    function flyZoomPhoto(cardImg, card, abriendo) {
+      const vp = document.getElementById("zoomViewport").getBoundingClientRect();
+      const k = Math.min(vp.width / cardImg.naturalWidth, vp.height / cardImg.naturalHeight);
+      const w = cardImg.naturalWidth * k, h = cardImg.naturalHeight * k;
+      const x = vp.left + (vp.width - w) / 2, y = vp.top + (vp.height - h) / 2;
+      const e = Math.max(card.width / w, card.height / h);      // la tarjeta recorta la foto; el visor la muestra entera
+      const chica = {
+        transform: `translate(${card.left + card.width / 2 - x - w / 2}px, ${card.top + card.height / 2 - y - h / 2}px) scale(${e})`,
+        clipPath: `inset(${Math.max(0, (h - card.height / e) / 2)}px ${Math.max(0, (w - card.width / e) / 2)}px round ${14 / e}px)`
+      };
+      const grande = { transform: "translate(0px, 0px) scale(1)", clipPath: "inset(0px 0px round 14px)" };
+      const g = document.createElement("img");
+      g.className = "zoom-ghost"; g.alt = ""; g.src = cardImg.currentSrc || cardImg.src;
+      Object.assign(g.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
+      document.body.appendChild(g);
+      zoomGhost = g;
+      document.getElementById("zoomModal").classList.add("flying");
+      const fin = () => { if (zoomGhost === g) landZoomPhoto(); };
+      g.animate(abriendo ? [chica, grande] : [grande, chica], { duration: abriendo ? 340 : 260, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "both" }).onfinish = () => {
+        const real = abriendo && document.querySelector("#zoomTrack img");
+        if (real && real.decode) Promise.race([real.decode().catch(() => {}), new Promise(ok => setTimeout(ok, 400))]).then(fin);
+        else fin();
+      };
+    }
+    /* ===== Cerrar deslizando hacia abajo (carrito y visor) ===== */
+    function resetSheet(modal) {
+      if (modal._sheetAnim) { modal._sheetAnim.cancel(); modal._sheetAnim = null; }
+      modal.style.transform = "";
+    }
+    function dragSheet(modal, dy) { resetSheet(modal); modal.style.transform = `translateY(${Math.max(0, dy)}px)`; }
+    function sheetMustClose(dy, ms) { return dy > 120 || (dy > 45 && dy / Math.max(1, ms) > 0.5); }
+    function endSheet(backdrop, modal, dy, cierra, cerrar) {
+      dy = Math.max(0, dy);
+      if (cierra) cerrar();
+      const cerrado = !backdrop.classList.contains("open"), vuela = backdrop.classList.contains("flying");
+      if (zoomQuieto() || !modal.animate) { resetSheet(modal); return; }
+      const a = modal.animate(
+        [{ transform: `translateY(${dy}px)` }, { transform: `translateY(${cerrado ? (vuela ? dy : dy + 260) : 0}px)` }],
+        { duration: cerrado ? 220 : 320, easing: "cubic-bezier(0.32, 0.72, 0, 1)", fill: "forwards" });
+      modal._sheetAnim = a;
+      a.onfinish = () => { if (modal._sheetAnim === a) resetSheet(modal); };
+    }
+    /* Desde la parte de arriba de la ventana, y solo si no está desplazada: así no se cierra al bajar o al llenar los datos */
+    function initSheetDrag(id, cerrar, permitido) {
+      const backdrop = document.getElementById(id), modal = backdrop.querySelector(".modal");
+      let x0 = 0, y0 = 0, t0 = 0, dy = 0, estado = "";
+      modal.addEventListener("touchstart", e => {
+        if (estado === "arrastra") { estado = ""; endSheet(backdrop, modal, dy, false); }
+        const z = e.target.closest("[data-drag]");
+        estado = z && !e.target.closest("button") && e.touches.length === 1 && modal.scrollTop <= 1 && permitido() ? "espera" : "";
+        x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = e.timeStamp; dy = 0;
+      }, { passive: true });
+      modal.addEventListener("touchmove", e => {
+        if (!estado) return;
+        const dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
+        if (estado === "espera") {
+          if (dy < -4 || Math.abs(dx) > Math.max(8, dy)) { estado = ""; return; }
+          if (dy > 0 && e.cancelable) e.preventDefault();      // si no, el navegador toma el gesto para desplazar la página
+          if (dy < 6) return;
+          estado = "arrastra";
+        }
+        if (e.cancelable) e.preventDefault();
+        dragSheet(modal, dy);
+      }, { passive: false });
+      const fin = e => {
+        if (estado === "arrastra") endSheet(backdrop, modal, dy, e.type === "touchend" && permitido() && sheetMustClose(dy, e.timeStamp - t0), cerrar);
+        estado = "";
+      };
+      modal.addEventListener("touchend", fin);
+      modal.addEventListener("touchcancel", fin);
+    }
+    initSheetDrag("zoomModal", () => closeZoomModal(), () => true);
+    // Con el pedido ya apartado no se cierra por accidente: ahí solo con la ✕, que pregunta antes
+    initSheetDrag("waModal", () => closeModal(), () => !checkoutOrderCreated);
     function shareActiveZoomProduct() { if (activeZoomProduct) shareProductLink(activeZoomProduct.id); }
     function buyFromZoom() {
       if (!activeZoomProduct) return;
@@ -5890,7 +6032,8 @@
       if (p.status === "reservada") { openWhatsAppProduct(p.id); return; }
       if (!bagIds.includes(p.id)) {
         bagIds.push(p.id);
-        renderClient();
+        updateBagBar();
+        syncCards();
         showToast(`${p.code} agregada al carrito`);
       } else {
         openBagCheckout();
@@ -5899,8 +6042,9 @@
 
     (function initZoomGestures() {
       const vp = document.getElementById("zoomViewport");
+      const backdrop = document.getElementById("zoomModal"), modal = backdrop.querySelector(".modal");
       const pointers = new Map();
-      let dragStartX = 0, dragStartY = 0, downX = 0, downY = 0, downT = 0, moved = false, wasPinching = false, swiping = false;
+      let dragStartX = 0, dragStartY = 0, downX = 0, downY = 0, downT = 0, moved = false, wasPinching = false, swiping = false, bajando = false;
       let pinchStartDist = 0, pinchStartScale = 1, pinchStartMidX = 0, pinchStartMidY = 0, pinchStartX = 0, pinchStartY = 0;
       let lastTapTime = 0, lastTapX = 0, lastTapY = 0;
 
@@ -5910,6 +6054,7 @@
       }
       function startPinch() {
         if (swiping) { swiping = false; setZoomTrack(0); }
+        if (bajando) { bajando = false; endSheet(backdrop, modal, 0, false); }
         const [a, b] = getTwoPointers();
         pinchStartDist = Math.hypot(b.x - a.x, b.y - a.y) || 1;
         pinchStartScale = zoomScale;
@@ -5924,9 +6069,10 @@
       vp.addEventListener("pointerdown", e => {
         vp.setPointerCapture(e.pointerId);
         stopZoomPeek();
+        landZoomPhoto();
         pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
         if (pointers.size === 1) {
-          wasPinching = false; moved = false; swiping = false; downT = e.timeStamp;
+          wasPinching = false; moved = false; swiping = false; bajando = false; downT = e.timeStamp;
           downX = e.clientX; downY = e.clientY;
           dragStartX = e.clientX - zoomX;
           dragStartY = e.clientY - zoomY;
@@ -5960,6 +6106,9 @@
             zoomX = e.clientX - dragStartX;
             zoomY = e.clientY - dragStartY;
             applyZoomTransform();
+          } else if (bajando || (!swiping && e.pointerType !== "mouse" && e.clientY - downY > 12 && e.clientY - downY > Math.abs(e.clientX - downX) * 1.3)) {
+            bajando = true;                     // hacia abajo: la ventana sigue al dedo para cerrarse
+            dragSheet(modal, e.clientY - downY);
           } else if (zoomPhotos.length > 1) {
             // Tamaño normal: la foto sigue al dedo; en la primera y la última ofrece resistencia
             const dx = e.clientX - downX;
@@ -5984,6 +6133,12 @@
         }
         if (pointers.size === 0) {
           vp.classList.remove("dragging");
+          if (bajando) {
+            bajando = false;
+            const dy = e.clientY - downY;
+            const cierra = e.type === "pointerup" && sheetMustClose(dy, e.timeStamp - downT);
+            endSheet(backdrop, modal, e.type === "pointerup" ? dy : 0, cierra, closeZoomModal);
+          }
           if (swiping) {
             swiping = false;
             const dx = e.clientX - downX, rapido = e.timeStamp - downT < 280 && Math.abs(dx) > 28;
