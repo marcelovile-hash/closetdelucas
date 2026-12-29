@@ -2551,7 +2551,8 @@
     let isBagCheckoutMode = false;
     let toastTimer = null;
 
-    /* ---- Reserva temporal del carrito (20 min) + carrito que sobrevive a recargas ---- */
+    /* ---- Reserva temporal del carrito (HOLD_MIN) + carrito que sobrevive a recargas ---- */
+    const HOLD_MIN = 10;   // minutos que se apartan las prendas al abrir el carrito (el servidor acepta de 5 a 30)
     let heldIds = new Set();
     let holdExpiresAt = 0;
     let holdTimerInt = null;
@@ -2581,8 +2582,8 @@
         const d = JSON.parse(localStorage.getItem("cdl_bag") || "null");
         if (!d || !Array.isArray(d.b) || Date.now() - (d.t || 0) > 6 * 3600 * 1000) return;
         bagIds = d.b.map(Number).filter(Boolean);
-        // La reserva en el servidor dura 20 min: pasado ese tiempo ya no se considera «mía».
-        heldIds = Date.now() - (d.t || 0) > 20 * 60 * 1000 ? new Set() : new Set((d.h || []).map(Number).filter(Boolean));
+        // La reserva en el servidor dura HOLD_MIN minutos: pasado ese tiempo ya no se considera «mía».
+        heldIds = Date.now() - (d.t || 0) > HOLD_MIN * 60 * 1000 ? new Set() : new Set((d.h || []).map(Number).filter(Boolean));
       } catch (_) {}
     }
     function setHoldTimer(ts) {
@@ -2609,7 +2610,7 @@
       const ids = bagIds.slice();
       if (!ids.length) return;
       try {
-        const { data, error } = await sb.rpc("hold_cart", { p_ids: ids, p_token: getHoldToken(), p_minutes: 20 });
+        const { data, error } = await sb.rpc("hold_cart", { p_ids: ids, p_token: getHoldToken(), p_minutes: HOLD_MIN });
         if (error || !data || !data.ok) { setHoldTimer(0); return; }   // sin reserva temporal: el flujo sigue como antes
         heldIds = new Set((data.held_ids || []).map(Number));
         products.forEach(p => { if (heldIds.has(Number(p.id))) p.status = "reservada"; });
@@ -3842,7 +3843,7 @@
         : `Envía tu pedido por WhatsApp al ${storeConfig.phone} para confirmar y coordinar el pago.`;
       resetCheckoutConsent();
       document.getElementById("waModal").classList.add("open");
-      // Aparta las prendas 20 min mientras el cliente paga (solo si hay QR para pagar)
+      // Aparta las prendas HOLD_MIN minutos mientras el cliente paga (solo si hay QR para pagar)
       if (!skipHold) { if (qrVisible) holdBag(); else setHoldTimer(0); }
     }
 
