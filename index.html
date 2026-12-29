@@ -1220,13 +1220,14 @@
     .btn-primary { font-weight: 800; }
     .cart-fab { display: none !important; }
     .container { padding-bottom: 120px; }
-    /* V2: dos botones flotantes abajo a la derecha (corazón de favoritos y carrito). Sin barra, sin cambios de ancho. */
+    /* V2: corazón de favoritos flotante a la derecha y, cuando hay prendas elegidas, barra del carrito a todo el ancho con total y «Finalizar compra». */
     .v2-nav {
-      position: fixed; right: 16px; bottom: max(18px, env(safe-area-inset-bottom, 18px)); z-index: 130;
-      display: flex; flex-direction: column; align-items: center; gap: 12px;
+      position: fixed; left: 12px; right: 12px; bottom: max(14px, env(safe-area-inset-bottom, 14px)); z-index: 130;
+      display: flex; flex-direction: column; align-items: center; gap: 12px; pointer-events: none;
     }
     .v2-nav[hidden] { display: none !important; }
     .v2-nav button {
+      pointer-events: auto;
       position: relative; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; padding: 0;
       transition: transform 160ms var(--ease-out), background-color 220ms ease, color 220ms ease;
       box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
@@ -1236,14 +1237,24 @@
     .v2-nav button:not([hidden]) { animation: fabIn 320ms var(--ease-out); }
     @keyframes fabIn { from { opacity: 0; transform: translateY(14px) scale(0.85); } to { opacity: 1; transform: none; } }
     .v2-nav button .nav-lbl { display: none; }
-    .v2-nav button[data-tab="fav"] { width: 48px; height: 48px; background: var(--surface); color: var(--heart); border: 1px solid var(--border); }
+    .v2-nav button[data-tab="fav"] { align-self: flex-end; margin-right: 4px; width: 48px; height: 48px; background: var(--surface); color: var(--heart); border: 1px solid var(--border); }
     .v2-nav button[data-tab="fav"] svg { width: 22px; height: 22px; color: var(--heart); fill: currentColor; fill-opacity: 0; }
     .v2-nav button[data-tab="fav"].has-items svg { fill-opacity: 1; }
     .v2-nav button[data-tab="fav"].on { border: 2px solid var(--accent-fill); }
-    #navBagBtn { width: 60px; height: 60px; background: var(--struct); color: var(--struct-ink); border: 2px solid var(--accent-fill); }
-    #navBagBtn svg { width: 26px; height: 26px; }
-    #navBagBtn.has-items { background: var(--accent-fill); color: var(--accent-ink); border-color: var(--bg); }
+    #navBagBtn { width: 100%; max-width: 520px; min-height: 64px; padding: 8px 8px 8px 10px; border-radius: 20px; display: flex; align-items: center; gap: 10px;
+      background: var(--toast-bg); color: var(--toast-ink); text-align: left; font-family: var(--font-body); }
+    #navBagBtn:active { transform: scale(0.98); }
+    .bb-fotos { display: flex; flex-shrink: 0; }
+    .bb-fotos img { width: 42px; height: 46px; border-radius: 11px; object-fit: cover; border: 2px solid var(--toast-bg); background: var(--surface-alt); }
+    .bb-fotos img + img { margin-left: -22px; }
+    .bb-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.2; white-space: nowrap; }
+    .bb-txt span { font-size: 12.5px; font-weight: 700; opacity: 0.85; }
+    .bb-txt b { font-family: var(--font-head); font-size: 18px; font-weight: 800; }
+    .bb-cta { flex-shrink: 0; min-height: 48px; padding: 0 15px; border-radius: 14px; background: var(--accent-fill); color: var(--accent-ink); font-size: 14.5px; font-weight: 800; display: flex; align-items: center; white-space: nowrap; }
+    @media (max-width: 350px) { .bb-fotos img + img { display: none; } .bb-cta { padding: 0 11px; font-size: 13.5px; } }
     .v2-nav button.has-items.bump { animation: navBump 520ms var(--ease-out); }
+    .v2-nav #navBagBtn.has-items.bump { animation-name: bagBump; }
+    @keyframes bagBump { 0% { transform: scale(1); } 40% { transform: scale(1.035); } 100% { transform: scale(1); } }
     @keyframes navBump { 0% { transform: scale(1); } 40% { transform: scale(1.14); } 100% { transform: scale(1); } }
     @media (prefers-reduced-motion: reduce) { .v2-nav button, .v2-nav button.has-items.bump { animation: none !important; transition: none; } }
     .nav-badge {
@@ -1668,8 +1679,10 @@
     <button type="button" data-tab="fav" aria-label="Favoritos" aria-pressed="false" onclick="setClientTab(clientTab === 'fav' ? 'tienda' : 'fav')">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-9.2-9.3C1.6 7.8 3.6 4.5 7 4.5c2 0 3.5 1 5 3 1.5-2 3-3 5-3 3.4 0 5.4 3.3 4.2 6.7C19.5 15.9 12 20.5 12 20.5z"/></svg><span class="nav-lbl">Favoritos</span><i class="nav-badge tabular" id="navFavBadge" hidden>0</i>
     </button>
-    <button type="button" id="navBagBtn" aria-label="Carrito" onclick="openBagCheckout()">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h3l2.2 11h10.6l2-8H6.3"/><circle cx="9.5" cy="19.5" r="1.3"/><circle cx="17" cy="19.5" r="1.3"/></svg><span class="nav-lbl">Carrito</span><i class="nav-badge tabular" id="navBagBadge" hidden>0</i>
+    <button type="button" id="navBagBtn" onclick="openBagCheckout()" hidden>
+      <span class="bb-fotos" id="bbFotos" aria-hidden="true"></span>
+      <span class="bb-txt"><span id="bbCant"></span><b class="tabular" id="bbTotal"></b></span>
+      <span class="bb-cta">Finalizar compra</span>
     </button>
   </nav>
 
@@ -3587,13 +3600,18 @@
       return favIds.map(id => products.find(x => x.id === id)).filter(p => p && p.status !== "merma");
     }
     function updateNavBadges() {
-      const bf = document.getElementById("navFavBadge"), bb = document.getElementById("navBagBadge");
-      const nf = favProducts().length, nb = bagIds.length;
+      const bf = document.getElementById("navFavBadge");
+      const enBolsa = bagIds.map(id => products.find(x => x.id === id)).filter(Boolean);   // sin catálogo cargado aún no hay total que mostrar
+      const nf = favProducts().length, nb = enBolsa.length;
       if (bf) { bf.textContent = String(nf); bf.hidden = !nf; }
-      if (bb) { bb.textContent = String(nb); bb.hidden = !nb; }
       const cb = document.getElementById("navBagBtn"), fb = document.querySelector('.v2-nav [data-tab="fav"]');
       if (cb) {
         cb.hidden = nb === 0;
+        document.getElementById("bbCant").textContent = `${nb} ${nb === 1 ? "prenda" : "prendas"}`;
+        document.getElementById("bbTotal").textContent = `Bs ${enBolsa.reduce((a, p) => a + Number(p.price), 0)}`;
+        const fotos = enBolsa.slice(-2).map(p => `<img src="${esc(p.img_url)}" alt="">`).join("");
+        const cajaFotos = document.getElementById("bbFotos");
+        if (cajaFotos.dataset.f !== fotos) { cajaFotos.dataset.f = fotos; cajaFotos.innerHTML = fotos; }
         cb.classList.toggle("has-items", nb > 0);
         if (nb > lastNavBagCount) { cb.classList.remove("bump"); void cb.offsetWidth; cb.classList.add("bump"); }
         lastNavBagCount = nb;
