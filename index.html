@@ -461,7 +461,9 @@
     #fSteps > .filter-row { display: none !important; }
     #fSteps > .filter-row.fstep-on:not([hidden]) { display: grid !important; gap: 8px; width: 100%; }
     #fSteps > #statusRow.fstep-on { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
-    #fSteps > #sizeRow.fstep-on { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    /* Las tallas van siempre a la vista, en una sola línea debajo del buscador */
+    #sizeRow { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 10px; max-width: 560px; }
+    #sizeRow .chip { justify-content: center; padding: 6px 2px; min-height: 42px; font-size: 13.5px; font-weight: 800; }
     #fSteps .filter-label { display: none !important; }
     #fSteps .chip { min-height: 48px; border-radius: 14px; font-weight: 800; font-size: 14px; justify-content: center; }
     #fSteps .fstep-on.fresh .chip, #fSteps .fstep-on.fresh .cat-chip { animation: fPop 500ms cubic-bezier(.34,1.56,.64,1) both; animation-delay: calc(var(--i, 0) * 65ms + 60ms); }
@@ -481,7 +483,7 @@
     /* Buscador + Filtrar fijos arriba al bajar por el catálogo */
     .filters-card { position: sticky; top: var(--ownerH, 0px); z-index: 120; margin-left: -4px; margin-right: -4px; padding: 8px 4px 10px !important;
       background: color-mix(in srgb, var(--bg) 93%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-    .fpanel.open > div { max-height: calc(100dvh - var(--ownerH, 0px) - 150px); overflow-y: auto; }
+    .fpanel.open > div { max-height: calc(100dvh - var(--ownerH, 0px) - 205px); overflow-y: auto; }
     /* Los filtros elegidos se deslizan si no caben; «Limpiar todo» queda siempre entero a la derecha */
     .fsum { flex-wrap: nowrap; align-items: center; }
     .fsum-list { display: flex; gap: 5px; flex: 0 1 auto; min-width: 0; overflow-x: auto; scrollbar-width: none; }
@@ -1014,7 +1016,12 @@
       display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
     #zoomNoteBox[hidden] { display: none; }
     #zoomNoteBox.abierta { -webkit-line-clamp: unset; display: block; }
-    #zoomActions .btn { padding-left: 10px; padding-right: 10px; }
+    #zoomActions .btn { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; gap: 6px; white-space: nowrap; }
+    #zoomActions #zoomShareBtn { flex: 0 0 46px; padding: 0; }
+    #zoomActions #zoomBuyBtn { flex-grow: 1.35; }
+    .garantia { font-size: 12.5px; line-height: 1.35; color: var(--ink-muted); text-align: center; }
+    #zoomActions .garantia { flex: 1 0 100%; }
+    @media (max-width: 350px) { #zoomActions { gap: 6px !important; } #zoomActions .btn { font-size: 12px; padding-left: 5px; padding-right: 5px; } #zoomActions #zoomShareBtn { flex-basis: 40px; } #zoomAskBtn svg { width: 16px !important; } }
     @media (max-height: 640px) {
       .zoom-modal { padding: 12px 14px; }
       .zoom-thumbs { margin-top: 10px; }
@@ -1129,10 +1136,9 @@
       #catRow { grid-template-columns: repeat(3, 1fr); gap: 6px; }
       #catRow.cols-2 { grid-template-columns: repeat(2, 1fr); }
       #catRow.cols-4 { grid-template-columns: repeat(4, 1fr); }
-      #sizeRow { grid-template-columns: repeat(4, 1fr); gap: 6px; }
       #sizeExtraRow { grid-template-columns: repeat(5, 1fr); gap: 6px; }
       #statusRow { grid-template-columns: repeat(3, 1fr); }
-      #sizeRow .chip, #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
+      #sizeExtraRow .chip { padding: 6px 2px; font-size: 12.5px; min-height: 36px; }
       #statusRow .chip { padding: 6px 4px; font-size: 12px; min-height: 36px; }
       .cat-chip { flex-direction: column; gap: 2px; padding: 6px 4px; min-height: 52px; font-size: 11px; line-height: 1.1; }
       .cat-chip .collar-svg { width: 24px; height: 24px; }
@@ -1424,11 +1430,11 @@
             Filtrar<span class="fn" id="filterN" hidden>0</span>
           </button>
         </div>
+        <div class="filter-row" id="sizeRow" role="group" aria-label="Filtrar por talla" hidden></div>
         <div class="fpanel" id="fPanel"><div><div class="pbox">
-          <div class="ptop"><div><div class="pstep" id="fPstep">PASO 1 DE 3</div><div class="ptitle" id="fPtitle">¿Qué talla usas?</div></div><button type="button" class="btn btn-sm x-btn" aria-label="Cerrar filtros" onclick="fOpen(false)">✕</button></div>
+          <div class="ptop"><div><div class="pstep" id="fPstep">PASO 1 DE 2</div><div class="ptitle" id="fPtitle">¿Qué tipo de prenda?</div></div><button type="button" class="btn btn-sm x-btn" aria-label="Cerrar filtros" onclick="fOpen(false)">✕</button></div>
           <div class="fdots" id="fDots"></div>
           <div class="fsteps" id="fSteps">
-        <div class="filter-row" id="sizeRow" hidden></div>
         <div class="filter-row" id="catRow" hidden></div>
         <div class="filter-row" id="statusRow">
           <span class="filter-label">Mostrar:</span>
@@ -1756,6 +1762,7 @@
               Te escribiremos al <strong id="checkoutPhoneNumber"></strong>.
               <button type="button" class="consent-inline-link" aria-label="Corregir celular" onclick="editCheckoutPhone()">Corregir</button>
             </div>
+            <div class="garantia"><span>🛡️ <b>Garantía de 48 horas:</b> cambio o devolución total si llega con un daño grave no avisado, otra talla u otra prenda. <button type="button" class="consent-inline-link" onclick="openLegalModal('refunds')">Ver condiciones</button></span></div>
             <button type="button" class="btn btn-primary" id="btnUnlockAndReserve" disabled onclick="unlockQrAndReserveOrder()">
               Ver QR para pagar →
             </button>
@@ -1849,9 +1856,11 @@
       </div>
       <div class="zoom-thumbs" id="zoomThumbs" role="group" aria-label="Fotos de la prenda" hidden></div>
       <div id="zoomNoteBox" onclick="this.classList.toggle('abierta')" hidden></div>
-      <div id="zoomActions" style="display:flex; gap:8px; margin-top:14px;">
-        <button class="btn" style="flex:1;" onclick="shareActiveZoomProduct()">Compartir</button>
-        <button class="btn btn-primary" id="zoomBuyBtn" style="flex:1.4;" onclick="buyFromZoom()">La quiero</button>
+      <div id="zoomActions" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+        <div class="garantia" id="zoomGarantia"><span>🛡️ <b>Garantía de 48 horas:</b> cambio o devolución total si llega con un daño grave no avisado, otra talla u otra prenda. <button type="button" class="consent-inline-link" onclick="openLegalModal('refunds')">Ver condiciones</button></span></div>
+        <button class="btn" id="zoomShareBtn" aria-label="Compartir" title="Compartir" onclick="shareActiveZoomProduct()"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg></button>
+        <button class="btn" id="zoomAskBtn" aria-label="Preguntar por esta prenda por WhatsApp" onclick="askFromZoom()"><svg style="width:19px;height:19px;flex-shrink:0;" viewBox="0 0 32 32" aria-hidden="true"><path fill="#25D366" d="M16 2.7A13.1 13.1 0 0 0 4.7 22.4L2.9 29.1l6.9-1.8A13.1 13.1 0 1 0 16 2.7z"/><path fill="#FFFFFF" d="M22.5 18.8c-.3-.2-2-.9-2.3-1-.3-.1-.5-.2-.7.2-.2.3-.9 1.1-1.1 1.3-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.7-1.7-1-.9-1.7-2-1.9-2.3-.2-.3 0-.5.2-.7.2-.2.3-.4.5-.6.2-.2.2-.3.3-.6.1-.2 0-.4-.1-.6-.1-.2-.7-1.8-1-2.4-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.2 1.4 3.5c.2.2 2.4 3.7 5.8 5.1.8.4 1.5.6 2 .7.8.3 1.6.2 2.2.1.7-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.3-.7-.5z"/></svg>Preguntar</button>
+        <button class="btn btn-primary" id="zoomBuyBtn" onclick="buyFromZoom()">La quiero</button>
       </div>
     </div>
   </div>
@@ -2194,7 +2203,7 @@
   </div>
 
   <!-- Modal Documentos Legales (Normativa Bolivia) -->
-  <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" style="z-index:460;" onclick="if(event.target===this) closeLegalModal()">
+  <div class="modal-backdrop" id="legalModal" role="dialog" aria-modal="true" style="z-index:475;" onclick="if(event.target===this) closeLegalModal()">
     <div class="modal" style="max-width:540px;">
       <div class="modal-head">
         <h3 id="legalModalTitle" style="margin:0;">Documento Legal</h3>
@@ -3197,16 +3206,10 @@
       fAdvance();
     }
 
-    /* Paso 2, «Tipo»: aparece recién con la talla elegida y solo ofrece lo que hay en esa talla (casual y deportivo juntos). */
+    /* «Tipo»: si hay una talla elegida, solo ofrece lo que hay en esa talla (casual y deportivo juntos). */
     function renderCategoryFilters(tokens) {
       const catRow = document.getElementById("catRow");
       if (!catRow) return;
-      // Si no hay paso de talla (todo lo que hay es de una sola), el tipo se ofrece directo
-      if (selectedSize === "Todos" && !document.getElementById("sizeRow").hidden) {
-        catRow.hidden = true;
-        selectedCategory = "Todas";
-        return;
-      }
       const presentCatsSet = new Set(products.filter(p => clientMatch(p, tokens, { category: true })).map(p => p.category).filter(Boolean));
       const orderedCats = Object.values(SECTION_CATEGORIES).flat().filter(c => presentCatsSet.has(c));
       // Agregar cualquier categoría histórica no listada que tenga stock
@@ -3295,8 +3298,7 @@
         return;
       }
       row.hidden = false;
-      row.style.gridTemplateColumns = `repeat(${Math.min(sizes.length, 4)}, 1fr)`;   // solo aplica en celular (grilla)
-      row.innerHTML = `<span class="filter-label">Talla:</span>` + sizes.map(s => {
+      row.innerHTML = sizes.map(s => {
         const act = selectedSize === s;
         return `<button class="chip ${act ? "active" : ""}" data-size="${esc(s)}" onclick="setSize('${esc(s)}')" aria-pressed="${act}" aria-label="Talla ${esc(s)}, ${counts[s]} ${counts[s] === 1 ? "prenda" : "prendas"}">${esc(s)}</button>`;
       }).join("");
@@ -3335,8 +3337,8 @@
     })();
     /* ===== Filtros por pasos (V2): reutiliza las filas de siempre y las muestra una por una ===== */
     let fStep = 0, fAdvTimer = null, fNoAdv = false;
-    const F_IDS = ["sizeRow", "catRow", "statusRow"];
-    const F_TITLES = { sizeRow: "¿Qué talla usas?", catRow: "¿Qué tipo de prenda?", statusRow: "¿Qué quieres ver?" };
+    const F_IDS = ["catRow", "statusRow"];
+    const F_TITLES = { catRow: "¿Qué tipo de prenda?", statusRow: "¿Qué quieres ver?" };
     function fRows() { return F_IDS.map(id => document.getElementById(id)).filter(r => r && !r.hidden); }
     function fOpen(open) {
       const p = document.getElementById("fPanel"); if (!p) return;
@@ -3399,7 +3401,6 @@
     function fRemove(k) {
       fNoAdv = true;
       if (k === "cat") setCategory("Todas");
-      else if (k === "size") { selectedSize = "Todos"; fStep = 0; renderClient(); }
       else if (k === "stock") setStatusFilter("disponibles", document.querySelector("#statusRow .chip"));
       fNoAdv = false;
     }
@@ -3411,7 +3412,6 @@
     }
     function updateFilterUI(count) {
       const act = [];
-      if (selectedSize !== "Todos") act.push(["size", "Talla " + selectedSize]);
       if (selectedCategory !== "Todas") act.push(["cat", (typeof SHORT_CAT_LABELS !== "undefined" && SHORT_CAT_LABELS[selectedCategory]) || selectedCategory]);
       if (statusFilter === "oferta") act.push(["stock", "En oferta"]);
       else if (statusFilter === "todas") act.push(["stock", "Incluye vendidas"]);
@@ -3430,7 +3430,9 @@
     function setSize(size) {
       selectedSize = selectedSize === size ? "Todos" : size;
       renderClient();
-      if (selectedSize !== "Todos") fAdvance();   // al quitar la talla se queda en este paso
+      // Si ya había bajado por el catálogo, vuelve a la primera prenda de esa talla
+      const falta = document.getElementById("productGrid").getBoundingClientRect().top - document.getElementById("sizeRow").getBoundingClientRect().bottom;
+      if (falta < 0) window.scrollBy(0, falta - 10);
     }
     function setStatusFilter(mode, el) {
       statusFilter = mode;
@@ -4253,6 +4255,8 @@
       const buyBtn = document.getElementById("zoomBuyBtn");
       buyBtn.disabled = true;
       buyBtn.textContent = "Registro histórico";
+      document.getElementById("zoomAskBtn").hidden = true;
+      document.getElementById("zoomGarantia").hidden = true;
       document.getElementById("zoomModal").classList.add("open");
     }
 
@@ -5943,6 +5947,9 @@
       const inBag = bagIds.includes(p.id);
       buyBtn.disabled = p.status === "vendida";
       buyBtn.textContent = p.status === "vendida" ? "Vendida" : (p.status === "reservada" ? "📌 Avísame si se libera" : (inBag ? "✓ Ver carrito" : "Agregar al carrito"));
+      // Reservada ya ofrece «Avísame»; vendida no se pregunta
+      document.getElementById("zoomAskBtn").hidden = p.status !== "disponible";
+      document.getElementById("zoomGarantia").hidden = p.status !== "disponible";
       document.getElementById("zoomActions").style.display = desdeCarrito ? "none" : "flex";
       const desde = desdeCarrito ? null : zoomCardImg();
       const desdeRect = desde && desde.getBoundingClientRect();
@@ -6050,6 +6057,15 @@
     // Con el pedido ya apartado no se cierra por accidente: ahí solo con la ✕, que pregunta antes
     initSheetDrag("waModal", () => closeModal(), () => !checkoutOrderCreated);
     function shareActiveZoomProduct() { if (activeZoomProduct) shareProductLink(activeZoomProduct.id); }
+    /* Pregunta directa por WhatsApp desde la ficha: sin formulario y con la prenda ya escrita */
+    function askFromZoom() {
+      const p = activeZoomProduct;
+      if (!p) return;
+      const url = `${location.origin}${location.pathname}#polera-${p.code.replace("#", "")}`;
+      const m = `Hola *Closet de Lucas* 👋\nQuiero preguntar por esta prenda:\n\n${waItem(p.code, p.title, p.size, p.price)}\n\n📸 ${url}\n\nMi pregunta: `;
+      contarVisita("contacto");
+      window.open(`https://wa.me/${getWaBasePhone()}?text=${encodeURIComponent(m)}`, "_blank", "noopener");
+    }
     function buyFromZoom() {
       if (!activeZoomProduct) return;
       const p = activeZoomProduct;
