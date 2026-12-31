@@ -5,6 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Closet de Lucas — Catálogo de Poleras</title>
   <meta name="description" content="Catálogo actualizado de poleras en Closet de Lucas. Filtra por cuello, talla y estado. Compra directo por WhatsApp o QR." />
+  <!-- Vista previa del enlace en WhatsApp, Facebook, etc. La imagen va con dirección completa; si se cambia, usar otro nombre de archivo (WhatsApp guarda la anterior). -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Closet de Lucas" />
+  <meta property="og:locale" content="es_BO" />
+  <meta property="og:url" content="https://closetdelucas.pages.dev/" />
+  <meta property="og:title" content="Closet de Lucas · Poleras para hombre en Santa Cruz" />
+  <meta property="og:description" content="Poleras seleccionadas para él. Elige tu talla y pide por WhatsApp o QR. Envíos a toda Bolivia." />
+  <meta property="og:image" content="https://closetdelucas.pages.dev/vista-previa.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Tres poleras de Closet de Lucas: azul con puntos, mostaza y verde" />
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="theme-color" content="#F6F2EA" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Closet de Lucas" />
@@ -1501,6 +1514,12 @@
         <div class="kpi-row tabular" id="adminKpis"></div>
 
         <div class="panel-box">
+          <h2 style="margin:0;">Links por talla</h2>
+          <div style="font-size:12.5px; color:var(--ink-muted); font-weight:700; margin-bottom:10px;">Toca una talla para copiar su link y pégalo en WhatsApp.</div>
+          <div id="linksTalla" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        </div>
+
+        <div class="panel-box">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
               <h2 id="adminInvTitle" style="margin:0;">Poleras disponibles</h2>
@@ -2844,6 +2863,19 @@
       return data.publicUrl;
     }
 
+    /* Link por talla (/talla/L llega como ?talla=L): abre la tienda ya filtrada. Devuelve la talla si está agotada. */
+    function aplicarTallaDelEnlace() {
+      const q = new URLSearchParams(location.search);
+      if (!q.has("talla")) return "";
+      const talla = q.get("talla").toUpperCase();
+      q.delete("talla"); q.delete("de");          // una sola vez: después manda lo que toque el cliente
+      history.replaceState(null, "", location.pathname + (q.toString() ? `?${q}` : "") + location.hash);
+      if (!SIZE_ORDER.includes(talla)) return "";
+      if (!products.some(p => p.size === talla && p.status === "disponible")) return talla;
+      selectedSize = talla;
+      return "";
+    }
+
     async function loadPublicData() {
       let cfgRes, prodRes;
       try {
@@ -2876,7 +2908,9 @@
       }
       products = prods || [];
       pruneFavs();
+      const tallaAgotada = aplicarTallaDelEnlace();
       renderClient();
+      if (tallaAgotada) showToast(`Por ahora no queda nada en talla ${tallaAgotada}. Te mostramos las demás.`);
       openDeepLinkedProduct();
       restoreActiveQrOrderIfAny();
     }
@@ -2936,6 +2970,67 @@
       renderAdmin();
       renderEconomy();
       renderConsentLogs();
+      clearTimeout(tarjetasTallaTimer);
+      tarjetasTallaTimer = setTimeout(actualizarTarjetasTalla, 4000);   // sin estorbar lo que ella esté haciendo
+    }
+
+    /* ===== Links por talla para WhatsApp ===== */
+    let tarjetasTallaTimer = 0, tarjetasTallaEnCurso = false;
+    const deTalla = t => products.filter(p => p.size === t && p.status === "disponible").sort((a, b) => b.id - a.id);
+    function renderLinksTalla() {
+      const box = document.getElementById("linksTalla");
+      if (!box) return;
+      box.innerHTML = SIZE_ORDER.map(t => [t, deTalla(t).length]).filter(x => x[1])
+        .map(([t, n]) => `<button type="button" class="chip" onclick="copiarLinkTalla('${t}')" aria-label="Copiar link de la talla ${t}, ${n} disponibles">${t} · ${n}</button>`).join("");
+    }
+    async function copiarLinkTalla(t) {
+      // La fecha al final hace que WhatsApp arme la tarjeta del día en vez de repetir una guardada.
+      const url = `${location.origin}/talla/${t}?d=${boToday().slice(5).replace("-", "")}`;
+      try { await navigator.clipboard.writeText(url); showToast(`Link de la talla ${t} copiado. Pégalo en WhatsApp.`); }
+      catch (_) { window.prompt("Copia este enlace:", url); }
+    }
+    async function dibujarTarjetaTalla(talla, prendas) {
+      const cargar = async src => { const r = await fetch(src); if (!r.ok) throw new Error("foto"); return createImageBitmap(await r.blob()); };
+      const c = document.createElement("canvas"); c.width = 1200; c.height = 630;
+      const cx = c.getContext("2d"), izq = 340, sep = 8;
+      cx.fillStyle = "#F6F2EA"; cx.fillRect(0, 0, 1200, 630);
+      const logo = await cargar("logo-marca.jpg");
+      cx.save(); cx.beginPath(); cx.arc(114, 124, 64, 0, 7); cx.clip(); cx.drawImage(logo, 50, 60, 128, 128); cx.restore();
+      await Promise.all([document.fonts.load('700 60px "Rubik"', "Talla"), document.fonts.load('700 200px "Rubik"', "2XL")]).catch(() => {});
+      cx.fillStyle = "#1D1E23"; cx.textBaseline = "alphabetic";
+      cx.font = '700 60px "Rubik", sans-serif'; cx.fillText("Talla", 50, 290);
+      let px = 210; do { px -= 5; cx.font = `700 ${px}px "Rubik", sans-serif`; } while (cx.measureText(talla).width > izq - 80);
+      cx.fillText(talla, 46, 325 + px * 0.72);
+      const n = [0, 1, 2, 3, 4, 4, 6][Math.min(6, prendas.length)], cols = n === 4 ? 2 : Math.min(n, 3), filas = n > 3 ? 2 : 1;
+      const w = (1200 - izq - sep * (cols - 1)) / cols, h = (630 - sep * (filas - 1)) / filas;
+      for (let i = 0; i < n; i++) {
+        const img = await cargar(prendas[i].img_url), k = Math.max(w / img.width, h / img.height);
+        const x = izq + (i % cols) * (w + sep), y = Math.floor(i / cols) * (h + sep);
+        cx.drawImage(img, (img.width - w / k) / 2, (img.height - h / k) * 0.2, w / k, h / k, x, y, w, h);
+        img.close();
+      }
+      return new Promise((ok, mal) => c.toBlob(b => b ? ok(b) : mal(new Error("imagen")), "image/jpeg", 0.8));
+    }
+    /* Rehace la foto de una talla solo si cambiaron sus prendas más nuevas. Es un extra: si falla, se reintenta en la próxima carga. */
+    async function actualizarTarjetasTalla() {
+      if (!currentUser || tarjetasTallaEnCurso) return;
+      tarjetasTallaEnCurso = true;
+      let hechas = {};
+      try { hechas = JSON.parse(localStorage.getItem("cdl_tarjetas_talla") || "{}") || {}; } catch (_) {}
+      for (const t of SIZE_ORDER) {
+        const prendas = deTalla(t).filter(p => p.img_url).slice(0, 6);
+        const firma = prendas.map(p => `${p.id}:${p.img_url}`).join("|");
+        if (!prendas.length || hechas[t] === firma) continue;
+        try {
+          const blob = await dibujarTarjetaTalla(t, prendas);
+          if (!currentUser) break;
+          const { error } = await sb.storage.from("closet-media").upload(`tallas/${t}.jpg`, blob, { contentType: "image/jpeg", upsert: true, cacheControl: "300" });
+          if (error) throw error;
+          hechas[t] = firma;
+          localStorage.setItem("cdl_tarjetas_talla", JSON.stringify(hechas));
+        } catch (e) { console.warn("Tarjeta de talla", t, e); }
+      }
+      tarjetasTallaEnCurso = false;
     }
 
     function fillConfigInputs() {
@@ -6916,6 +7011,7 @@
       return (ord && getOrderBucket(ord) === "pendiente") ? "porconfirmar" : "reservada";
     }
     function renderAdmin() {
+      renderLinksTalla();
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
       const total = products.length;
       const disp = products.filter(p => p.status === "disponible").length;
